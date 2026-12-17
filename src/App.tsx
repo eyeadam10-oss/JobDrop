@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react';
 import AuthModal from '@/auth/AuthModal';
 import { useAuth } from '@/auth/authContext';
@@ -7,6 +7,7 @@ import AppSidebar from '@/components/layout/AppSidebar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
 import AdminControl from '@/features/admin/AdminControl';
+import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ConfirmationCard from '@/features/local/ConfirmationCard';
 import PostRequestForm from '@/features/local/PostRequestForm';
@@ -14,19 +15,18 @@ import RequestsBoard from '@/features/local/RequestsBoard';
 import ReportModal from '@/features/report/ReportModal';
 import SettingsPage from '@/features/settings/SettingsPage';
 import { useAppData } from '@/hooks/useAppData';
-import { useTheme } from '@/hooks/useTheme';
 import { cx, errorMessage, scrollToTop } from '@/lib/utils';
-import type { NewServiceRequest, Page, ServiceRequest } from '@/types';
-
-/** Visitors land here first. */
-const HOME_PAGE: Page = 'jobs-dashboard';
+import type { NewServiceRequest, Page, ServiceRequest, Trade } from '@/types';
 
 export default function App() {
   const auth = useAuth();
   const data = useAppData(auth.profile, auth.ready);
-  const { theme, toggleTheme } = useTheme();
 
-  const [requestedPage, setRequestedPage] = useState<Page>(HOME_PAGE);
+  /** The page asked for, or null to pick automatically: the front page for visitors, JobAlert for members. */
+  const [requestedPage, setRequestedPage] = useState<Page | null>(null);
+  /** Filters handed to a board when it is opened from the front page. */
+  const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
+  const [jobSearch, setJobSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lastPosted, setLastPosted] = useState<ServiceRequest | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
@@ -35,8 +35,40 @@ export default function App() {
   /** Error from a button action (remove, change status…), shown above the page. */
   const [notice, setNotice] = useState('');
 
-  // A page the visitor may not open (e.g. after logging out) falls back to the home page.
-  const page = canViewPage(requestedPage, auth.profile) ? requestedPage : HOME_PAGE;
+  const automaticPage: Page = auth.signedIn ? 'jobs-dashboard' : 'home';
+
+  // Decide the first page once the saved login has been checked, then keep it, so logging in
+  // from the front page (e.g. to leave a review) does not jump somewhere else.
+  useEffect(() => {
+    if (auth.ready && requestedPage === null) setRequestedPage(auth.signedIn ? 'jobs-dashboard' : 'home');
+  }, [auth.ready, auth.signedIn, requestedPage]);
+
+  const wanted = requestedPage ?? automaticPage;
+  // A page the visitor may not open (e.g. after logging out) falls back to the automatic one.
+  const page = canViewPage(wanted, auth.profile) ? wanted : automaticPage;
+
+  const navigate = (next: Page) => {
+    setRequestedPage(next);
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  const openTrade = (trade: Trade) => {
+    setBoardTrade(trade);
+    navigate('local-board');
+  };
+
+  const searchJobs = (query: string) => {
+    setJobSearch(query);
+    navigate('jobs-dashboard');
+  };
+
+  // Opening a board from the sidebar starts without the front page's filters.
+  const navigateFromMenu = (next: Page) => {
+    setBoardTrade('All');
+    setJobSearch('');
+    navigate(next);
+  };
 
   const runAction = (action: Promise<unknown>) => {
     setNotice('');
@@ -46,7 +78,7 @@ export default function App() {
   const openReport = (targetName = '') => setReportTarget(targetName);
 
   const signOut = () => {
-    setRequestedPage(HOME_PAGE);
+    setRequestedPage('home');
     setLastPosted(null);
     runAction(auth.signOut());
   };
@@ -63,14 +95,14 @@ export default function App() {
 
   const showOnBoard = (id: string) => {
     setHighlightId(id);
-    setRequestedPage('local-board');
-    scrollToTop();
+    setBoardTrade('All');
+    navigate('local-board');
   };
 
   const renderPage = () => {
     if (!auth.ready || data.loading) {
       return (
-        <p className="flex items-center justify-center gap-2 py-24 text-sm text-slate-500 dark:text-slate-400">
+        <p className="flex items-center justify-center gap-2 py-24 text-sm text-ink-500 dark:text-ink-400">
           <Loader2 className="h-5 w-5 animate-spin" /> Loading…
         </p>
       );
@@ -80,8 +112,8 @@ export default function App() {
       return (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center dark:border-red-500/30 dark:bg-red-500/10">
           <AlertTriangle className="mx-auto h-8 w-8 text-red-600 dark:text-red-400" />
-          <h1 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">JobDrop couldn't load the jobs</h1>
-          <p className="mx-auto mt-1 max-w-md text-sm text-slate-600 dark:text-slate-300">
+          <h1 className="mt-3 text-lg font-bold text-ink-900 dark:text-white">JobDrop couldn't load the jobs</h1>
+          <p className="mx-auto mt-1 max-w-md text-sm text-ink-600 dark:text-ink-300">
             Check your internet connection and try again. If this keeps happening, the database may not be set up yet ({data.loadError}).
           </p>
           <button type="button" onClick={data.reload} className={cx(primaryButtonClass, 'mt-5 px-5 py-2.5 text-sm')}>
@@ -107,6 +139,8 @@ export default function App() {
       case 'local-board':
         return (
           <RequestsBoard
+            key={boardTrade}
+            initialTrade={boardTrade}
             requests={data.requests}
             workers={data.workers}
             highlightId={highlightId}
@@ -114,7 +148,7 @@ export default function App() {
             onRemoveRequest={(id) => runAction(removeRequest(id))}
             onReport={openReport}
             onAddWorker={data.addWorker}
-            onGoToPost={() => setRequestedPage('local-post')}
+            onGoToPost={() => navigate('local-post')}
           />
         );
 
@@ -122,6 +156,8 @@ export default function App() {
       case 'jobs-advertise':
         return (
           <JobAdverts
+            key={jobSearch}
+            initialSearch={jobSearch}
             adverts={data.adverts}
             view={page === 'jobs-dashboard' ? 'dashboard' : 'advertise'}
             onViewChange={(view) => setRequestedPage(view === 'dashboard' ? 'jobs-dashboard' : 'jobs-advertise')}
@@ -133,7 +169,7 @@ export default function App() {
         );
 
       case 'settings':
-        return <SettingsPage theme={theme} onThemeToggle={toggleTheme} onReport={() => openReport()} onSignOut={signOut} />;
+        return <SettingsPage onReport={() => openReport()} onSignOut={signOut} />;
 
       case 'admin':
         return (
@@ -145,40 +181,82 @@ export default function App() {
             reports={data.reports}
             reviews={data.reviews}
             onUpdateReport={(id, status) => runAction(data.updateReportStatus(id, status))}
+            onSetReviewApproved={(id, approved) => runAction(data.setReviewApproved(id, approved))}
             onRemoveReview={(id) => runAction(data.removeReview(id))}
             onReport={openReport}
           />
         );
+
+      case 'home':
+        return null; // Rendered full-width below, without the sidebar.
     }
   };
 
+  const modals = (
+    <>
+      {reportTarget !== null && <ReportModal targetName={reportTarget} onClose={() => setReportTarget(null)} onSubmit={data.addReport} />}
+      {auth.authPrompt && (
+        <AuthModal
+          key={`${auth.authPrompt.mode}-${auth.authPrompt.reason ?? ''}-${auth.authPrompt.role ?? ''}`}
+          prompt={auth.authPrompt}
+          onClose={auth.closeAuth}
+        />
+      )}
+    </>
+  );
+
+  // Returning members should not see the front page flash before their dashboard.
+  if (requestedPage === null && !auth.ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-ink-50 dark:bg-ink-950">
+        <Loader2 className="h-6 w-6 animate-spin text-accent-600 dark:text-accent-400" aria-label="Loading JobDrop" />
+      </div>
+    );
+  }
+
+  if (page === 'home') {
+    return (
+      <div className="min-h-screen bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100">
+        <HomePage
+          requests={data.requests}
+          adverts={data.adverts}
+          loading={!auth.ready || data.loading}
+          onNavigate={navigateFromMenu}
+          onOpenTrade={openTrade}
+          onSearchJobs={searchJobs}
+        />
+        {modals}
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 antialiased transition-colors dark:bg-slate-950 dark:text-slate-100">
+    <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
       <AppSidebar
         page={page}
         counts={{ requests: data.requests.length, adverts: data.adverts.length }}
-        theme={theme}
         mobileOpen={mobileMenuOpen}
-        onNavigate={setRequestedPage}
-        onThemeToggle={toggleTheme}
+        onNavigate={navigateFromMenu}
         onMobileToggle={() => setMobileMenuOpen((open) => !open)}
         onMobileClose={() => setMobileMenuOpen(false)}
         onSignOut={signOut}
       />
 
       <div className="min-w-0 lg:pl-64">
-        <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
           {auth.profileError && <Banner tone="amber" message={auth.profileError} />}
           {notice && <Banner tone="red" message={notice} onDismiss={() => setNotice('')} />}
           {renderPage()}
         </main>
-        <footer className="border-t border-slate-200 py-6 text-center text-xs text-slate-400 transition-colors dark:border-slate-800 dark:text-slate-500">
-          JobDrop · LocalBridge for quick jobs and JobAlert for employment
+        <footer className="border-t border-ink-200 py-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500">
+          <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
+            JobDrop
+          </button>{' '}
+          · LocalBridge for quick jobs and JobAlert for employment
         </footer>
       </div>
 
-      {reportTarget !== null && <ReportModal targetName={reportTarget} onClose={() => setReportTarget(null)} onSubmit={data.addReport} />}
-      {auth.authPrompt && <AuthModal key={`${auth.authPrompt.mode}-${auth.authPrompt.reason ?? ''}`} prompt={auth.authPrompt} onClose={auth.closeAuth} />}
+      {modals}
     </div>
   );
 }

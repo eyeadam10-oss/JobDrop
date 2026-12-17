@@ -20,5 +20,40 @@ export function joinWithOr(items: string[]): string {
 }
 
 export function scrollToTop(): void {
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+}
+
+export function scrollToId(id: string): void {
+  document.getElementById(id)?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+}
+
+export function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+}
+
+const fullNumber = new Intl.NumberFormat('en-GB');
+const compactNumber = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+
+/** 1284 → "1,284"; 12_900 → "12.9K". In full under 10,000, compact above. */
+export function formatCount(value: number): string {
+  return Math.abs(value) < 10_000 ? fullNumber.format(Math.round(value)) : compactNumber.format(value);
+}
+
+/** "2026-12-17" → "17 Dec". */
+export function formatDay(isoDay: string, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' }): string {
+  const date = new Date(`${isoDay.slice(0, 10)}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? isoDay : date.toLocaleDateString('en-GB', options);
+}
+
+/** A timestamp as "5 min ago", "3 h ago", "2 days ago" or a date. */
+export function timeAgo(isoTime: string): string {
+  const minutes = Math.round((Date.now() - new Date(isoTime).getTime()) / 60_000);
+  if (!Number.isFinite(minutes)) return '';
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  return formatDay(isoTime);
 }

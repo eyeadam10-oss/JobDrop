@@ -15,6 +15,8 @@ export interface AuthPrompt {
   mode: AuthMode;
   /** Why the window opened, e.g. "Log in to apply for jobs." */
   reason?: string;
+  /** Account type to pre-select on the sign-up form. */
+  role?: Role;
 }
 
 export interface AuthContextValue {
@@ -30,7 +32,7 @@ export interface AuthContextValue {
   signOut: () => Promise<void>;
   updateProfile: (changes: { fullName: string; phone: string }) => Promise<void>;
   authPrompt: AuthPrompt | null;
-  openAuth: (mode?: AuthMode, reason?: string) => void;
+  openAuth: (mode?: AuthMode, reason?: string, role?: Role) => void;
   closeAuth: () => void;
 }
 

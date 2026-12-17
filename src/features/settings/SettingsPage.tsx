@@ -1,20 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import {
-  Bell,
-  Check,
-  FileText,
-  LogOut,
-  Mail,
-  MessageCircle,
-  Moon,
-  Phone,
-  RotateCcw,
-  ShieldCheck,
-  Sun,
-  TriangleAlert,
-  UserRound,
-  type LucideIcon,
-} from 'lucide-react';
+import { Bell, Check, FileText, LogOut, Mail, MessageCircle, Palette, Phone, RotateCcw, ShieldCheck, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { Field, FormError } from '@/components/ui/Field';
@@ -23,7 +8,8 @@ import { cardClass, dangerOutlineButtonClass, inputClass, primaryButtonClass, se
 import { CHANNELS, ROLE_LABELS, STORAGE_KEYS } from '@/constants';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { cx, errorMessage } from '@/lib/utils';
-import type { AppSettings, ContactChannel, Profile, Theme } from '@/types';
+import { ThemeOptions } from '@/theme/ThemePicker';
+import type { AppSettings, ContactChannel, Profile } from '@/types';
 
 const DEFAULT_SETTINGS: AppSettings = {
   emailAlerts: true,
@@ -34,13 +20,11 @@ const DEFAULT_SETTINGS: AppSettings = {
 };
 
 interface Props {
-  theme: Theme;
-  onThemeToggle: () => void;
   onReport: () => void;
   onSignOut: () => void;
 }
 
-export default function SettingsPage({ theme, onThemeToggle, onReport, onSignOut }: Props) {
+export default function SettingsPage({ onReport, onSignOut }: Props) {
   const { profile } = useAuth();
   const [settings, setSettings] = useLocalStorage<AppSettings>(STORAGE_KEYS.settings, DEFAULT_SETTINGS);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -64,21 +48,8 @@ export default function SettingsPage({ theme, onThemeToggle, onReport, onSignOut
         </SettingsSection>
       )}
 
-      <SettingsSection icon={Sun} title="Appearance" description="Choose how JobDrop looks on this device.">
-        <button
-          type="button"
-          onClick={onThemeToggle}
-          className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 text-left transition hover:border-teal-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-teal-500 sm:max-w-md"
-        >
-          <span className="flex items-center gap-3">
-            {theme === 'dark' ? <Moon className="h-5 w-5 text-amber-400" /> : <Sun className="h-5 w-5 text-teal-700 dark:text-teal-400" />}
-            <span>
-              <span className="block text-sm font-bold text-slate-900 dark:text-white">{theme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span>
-              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">Synced with the sidebar toggle</span>
-            </span>
-          </span>
-          <span className="rounded-full bg-teal-100 px-2.5 py-1 text-xs font-semibold text-teal-800 dark:bg-teal-500/15 dark:text-teal-300">Active</span>
-        </button>
+      <SettingsSection icon={Palette} title="Appearance" description="Choose light or dark mode and a colour theme. Your choice is saved on this device.">
+        <ThemeOptions columns={3} />
       </SettingsSection>
 
       <SettingsSection icon={Bell} title="Notifications Preferences" description="Choose which updates are useful to you.">
@@ -105,7 +76,7 @@ export default function SettingsPage({ theme, onThemeToggle, onReport, onSignOut
       </SettingsSection>
 
       <SettingsSection icon={ShieldCheck} title="Privacy & Data" description="Where JobDrop keeps your information.">
-        <div className="rounded-xl bg-slate-50 p-4 text-sm leading-relaxed text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        <div className="rounded-xl bg-ink-50 p-4 text-sm leading-relaxed text-ink-600 dark:bg-ink-800 dark:text-ink-300">
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
           on public posts. Preferences on this page stay on this device. Files are not uploaded; only selected filenames are kept.
         </div>
@@ -119,7 +90,7 @@ export default function SettingsPage({ theme, onThemeToggle, onReport, onSignOut
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-300 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-600"
+                className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-ink-700 ring-1 ring-ink-300 dark:bg-ink-900 dark:text-ink-300 dark:ring-ink-600"
               >
                 Cancel
               </button>
@@ -180,14 +151,14 @@ function AccountForm({ profile, onSignOut }: { profile: Profile; onSignOut: () =
 
   return (
     <form onSubmit={save} noValidate>
-      <dl className="grid gap-3 rounded-xl bg-slate-50 p-4 text-sm dark:bg-slate-800 sm:grid-cols-2">
+      <dl className="grid gap-3 rounded-xl bg-ink-50 p-4 text-sm dark:bg-ink-800 sm:grid-cols-2">
         <div>
-          <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Email</dt>
-          <dd className="mt-0.5 font-medium text-slate-900 dark:text-white">{profile.email}</dd>
+          <dt className="text-xs font-semibold text-ink-500 dark:text-ink-400">Email</dt>
+          <dd className="mt-0.5 font-medium text-ink-900 dark:text-white">{profile.email}</dd>
         </div>
         <div>
-          <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Account type</dt>
-          <dd className="mt-0.5 font-medium text-slate-900 dark:text-white">
+          <dt className="text-xs font-semibold text-ink-500 dark:text-ink-400">Account type</dt>
+          <dd className="mt-0.5 font-medium text-ink-900 dark:text-white">
             {ROLE_LABELS[profile.role]}
             {profile.isAdmin && ' · Admin'}
           </dd>
@@ -222,10 +193,10 @@ function SettingsSection({ icon: Icon, title, description, children }: { icon: L
   return (
     <section className={cx(cardClass, 'p-5 sm:p-7')}>
       <div className="flex items-start gap-3">
-        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-teal-700 dark:text-teal-400" />
+        <Icon className="mt-0.5 h-5 w-5 shrink-0 text-accent-700 dark:text-accent-400" />
         <div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{description}</p>
+          <h2 className="text-lg font-bold text-ink-900 dark:text-white">{title}</h2>
+          <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{description}</p>
         </div>
       </div>
       <div className="mt-5">{children}</div>
@@ -235,12 +206,12 @@ function SettingsSection({ icon: Icon, title, description, children }: { icon: L
 
 function Guideline({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-      <p className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-        <Check className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+    <div className="rounded-xl border border-ink-200 p-4 dark:border-ink-700">
+      <p className="flex items-center gap-2 text-sm font-bold text-ink-900 dark:text-white">
+        <Check className="h-4 w-4 text-accent-700 dark:text-accent-400" />
         {title}
       </p>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">{text}</p>
+      <p className="mt-2 text-sm leading-relaxed text-ink-600 dark:text-ink-400">{text}</p>
     </div>
   );
 }

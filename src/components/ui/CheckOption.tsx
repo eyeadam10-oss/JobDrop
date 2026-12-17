@@ -17,22 +17,22 @@ export function CheckOption({ checked, onChange, label, description, icon }: Che
         'flex cursor-pointer gap-3 rounded-xl border p-3 transition',
         description ? 'items-start' : 'items-center',
         checked
-          ? 'border-teal-500 bg-teal-50 dark:border-teal-400 dark:bg-teal-500/10'
-          : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800',
+          ? 'border-accent-500 bg-accent-50 dark:border-accent-400 dark:bg-accent-500/10'
+          : 'border-ink-200 bg-ink-50 dark:border-ink-700 dark:bg-ink-800',
       )}
     >
       <input
         type="checkbox"
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
-        className={cx('h-4 w-4 accent-teal-600', description && 'mt-0.5')}
+        className={cx('h-4 w-4 accent-accent-600', description && 'mt-0.5')}
       />
       <span>
-        <span className="flex items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">
+        <span className="flex items-center gap-2 text-sm font-semibold text-ink-900 dark:text-white">
           {icon}
           {label}
         </span>
-        {description && <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{description}</span>}
+        {description && <span className="mt-0.5 block text-xs text-ink-500 dark:text-ink-400">{description}</span>}
       </span>
     </label>
   );

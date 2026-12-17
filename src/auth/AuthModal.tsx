@@ -15,28 +15,28 @@ export default function AuthModal({ prompt, onClose }: { prompt: AuthPrompt; onC
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-ink-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'login' ? 'Log in' : 'Create an account'}
     >
-      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white shadow-2xl dark:bg-slate-900 sm:rounded-2xl">
-        <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-6">
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white shadow-2xl dark:bg-ink-900 sm:rounded-2xl">
+        <div className="flex items-start justify-between border-b border-ink-200 px-5 py-4 dark:border-ink-800 sm:px-6">
           <div>
-            <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">JobDrop account</p>
-            <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{mode === 'login' ? 'Log in' : 'Create an account'}</h2>
+            <p className="text-sm font-semibold text-accent-700 dark:text-accent-400">JobDrop account</p>
+            <h2 className="mt-1 text-lg font-bold text-ink-900 dark:text-white">{mode === 'login' ? 'Log in' : 'Create an account'}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-ink-500 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-800">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="px-5 py-6 sm:px-6">
           {prompt.reason && (
-            <p className="mb-5 rounded-xl bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800 dark:bg-teal-500/10 dark:text-teal-300">{prompt.reason}</p>
+            <p className="mb-5 rounded-xl bg-accent-50 px-4 py-3 text-sm font-medium text-accent-800 dark:bg-accent-500/10 dark:text-accent-300">{prompt.reason}</p>
           )}
 
-          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="tablist">
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-ink-100 p-1 dark:bg-ink-800" role="tablist">
             {(['login', 'signup'] as const).map((option) => (
               <button
                 key={option}
@@ -46,7 +46,7 @@ export default function AuthModal({ prompt, onClose }: { prompt: AuthPrompt; onC
                 onClick={() => setMode(option)}
                 className={cx(
                   'rounded-lg px-3 py-2 text-sm font-semibold transition',
-                  mode === option ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
+                  mode === option ? 'bg-white text-ink-900 shadow-sm dark:bg-ink-900 dark:text-white' : 'text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white',
                 )}
               >
                 {option === 'login' ? 'Log in' : 'Create account'}
@@ -54,7 +54,7 @@ export default function AuthModal({ prompt, onClose }: { prompt: AuthPrompt; onC
             ))}
           </div>
 
-          {mode === 'login' ? <LoginForm onDone={onClose} /> : <SignUpForm onDone={onClose} onGoToLogin={() => setMode('login')} />}
+          {mode === 'login' ? <LoginForm onDone={onClose} /> : <SignUpForm initialRole={prompt.role ?? null} onDone={onClose} onGoToLogin={() => setMode('login')} />}
         </div>
       </div>
     </div>
@@ -101,9 +101,9 @@ function LoginForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function SignUpForm({ onDone, onGoToLogin }: { onDone: () => void; onGoToLogin: () => void }) {
+function SignUpForm({ initialRole, onDone, onGoToLogin }: { initialRole: Role | null; onDone: () => void; onGoToLogin: () => void }) {
   const { signUp } = useAuth();
-  const [role, setRole] = useState<Role | null>(null);
+  const [role, setRole] = useState<Role | null>(initialRole);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -146,8 +146,8 @@ function SignUpForm({ onDone, onGoToLogin }: { onDone: () => void; onGoToLogin: 
     return (
       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
         <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-        <h3 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">Check your email</h3>
-        <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <h3 className="mt-3 text-lg font-bold text-ink-900 dark:text-white">Check your email</h3>
+        <p className="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-300">
           We sent a confirmation link to <span className="font-semibold">{confirmEmailSentTo}</span>. Open it, then come back and log in.
         </p>
         <button type="button" onClick={onGoToLogin} className={cx(primaryButtonClass, 'mt-5 px-4 py-2.5 text-sm')}>
@@ -170,12 +170,12 @@ function SignUpForm({ onDone, onGoToLogin }: { onDone: () => void; onGoToLogin: 
               className={cx(
                 'rounded-xl border p-3 text-left transition',
                 role === option
-                  ? 'border-teal-500 bg-teal-50 ring-1 ring-teal-500 dark:border-teal-400 dark:bg-teal-500/10 dark:ring-teal-400'
-                  : 'border-slate-200 bg-white hover:border-teal-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-teal-500',
+                  ? 'border-accent-500 bg-accent-50 ring-1 ring-accent-500 dark:border-accent-400 dark:bg-accent-500/10 dark:ring-accent-400'
+                  : 'border-ink-200 bg-white hover:border-accent-400 dark:border-ink-700 dark:bg-ink-800 dark:hover:border-accent-500',
               )}
             >
-              <span className="block text-sm font-bold text-slate-900 dark:text-white">{ROLE_LABELS[option]}</span>
-              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{ROLE_DESCRIPTIONS[option]}</span>
+              <span className="block text-sm font-bold text-ink-900 dark:text-white">{ROLE_LABELS[option]}</span>
+              <span className="mt-0.5 block text-xs text-ink-500 dark:text-ink-400">{ROLE_DESCRIPTIONS[option]}</span>
             </button>
           ))}
         </div>

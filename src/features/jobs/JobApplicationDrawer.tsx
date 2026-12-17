@@ -60,13 +60,13 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
   };
 
   return (
-    <div className="fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Apply for ${advert.title}`}>
-      <aside className="ml-auto flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl dark:bg-slate-900">
-        <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-7">
+    <div className="fixed inset-0 z-30 bg-ink-950/50 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={`Apply for ${advert.title}`}>
+      <aside className="ml-auto flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl dark:bg-ink-900">
+        <div className="flex items-start justify-between border-b border-ink-200 px-5 py-4 dark:border-ink-800 sm:px-7">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-teal-700 dark:text-teal-400">Apply now</p>
-            <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{advert.title}</h2>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-400">Apply now</p>
+            <h2 className="mt-1 text-lg font-bold text-ink-900 dark:text-white">{advert.title}</h2>
+            <p className="mt-0.5 text-sm text-ink-500 dark:text-ink-400">
               {advert.employer} · {advert.location}
             </p>
           </div>
@@ -74,7 +74,7 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
             type="button"
             onClick={onClose}
             aria-label="Close application form"
-            className="rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white"
           >
             <X className="h-5 w-5" />
           </button>
@@ -84,8 +84,8 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
           {submitted ? (
             <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
               <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-              <h3 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">Application submitted</h3>
-              <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <h3 className="mt-3 text-lg font-bold text-ink-900 dark:text-white">Application submitted</h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-300">
                 Your application has been recorded for this advert. The employer can now review your details.
               </p>
               <button type="button" onClick={onClose} className={cx(primaryButtonClass, 'mt-5 px-4 py-2.5 text-sm')}>
@@ -94,7 +94,7 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
             </div>
           ) : (
             <form onSubmit={submit} className="space-y-5">
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">{advert.description}</p>
+              <p className="text-sm leading-relaxed text-ink-600 dark:text-ink-300">{advert.description}</p>
               <Field label="Full Name" required>
                 <input value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="Your name" className={inputClass} />
               </Field>
@@ -146,8 +146,8 @@ function RequirementBox({ title, hint, children }: { title: string; hint: string
   return (
     <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
       <div>
-        <p className="text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
-        <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{hint}</p>
+        <p className="text-sm font-semibold text-ink-900 dark:text-white">{title}</p>
+        <p className="mt-1 text-xs text-ink-600 dark:text-ink-400">{hint}</p>
       </div>
       {children}
     </div>
@@ -164,7 +164,7 @@ function FilePicker({ label, fileName, onChange }: { label: string; fileName: st
         onChange={(event) => onChange(event.target.files?.[0]?.name ?? '')}
         className={fileInputClass}
       />
-      {fileName && <p className="text-xs font-medium text-teal-700 dark:text-teal-400">Selected: {fileName}</p>}
+      {fileName && <p className="text-xs font-medium text-accent-700 dark:text-accent-400">Selected: {fileName}</p>}
     </>
   );
 }

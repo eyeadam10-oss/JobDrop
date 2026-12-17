@@ -27,7 +27,7 @@ export function RemoveToggleButton({ confirming, onClick, label }: { confirming:
         'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition',
         confirming
           ? 'bg-red-600 text-white hover:bg-red-700'
-          : 'bg-white text-red-600 ring-1 ring-red-200 hover:bg-red-50 dark:bg-slate-800 dark:text-red-400 dark:ring-red-500/30 dark:hover:bg-red-500/10',
+          : 'bg-white text-red-600 ring-1 ring-red-200 hover:bg-red-50 dark:bg-ink-800 dark:text-red-400 dark:ring-red-500/30 dark:hover:bg-red-500/10',
       )}
     >
       {confirming ? <X className="h-3.5 w-3.5" /> : <Trash2 className="h-3.5 w-3.5" />}
@@ -60,7 +60,7 @@ export function RemoveConfirmPanel({ question, onConfirm, onCancel }: { question
               'rounded-full px-3 py-1 text-xs font-medium ring-1 transition',
               reason === option
                 ? 'bg-red-600 text-white ring-red-600'
-                : 'bg-white text-red-700 ring-red-200 hover:bg-red-100 dark:bg-slate-900 dark:text-red-300 dark:ring-red-500/40 dark:hover:bg-red-500/15',
+                : 'bg-white text-red-700 ring-red-200 hover:bg-red-100 dark:bg-ink-900 dark:text-red-300 dark:ring-red-500/40 dark:hover:bg-red-500/15',
             )}
           >
             {option}
@@ -74,7 +74,7 @@ export function RemoveConfirmPanel({ question, onConfirm, onCancel }: { question
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 ring-1 ring-slate-300 transition hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-600 dark:hover:bg-slate-800"
+          className="rounded-lg bg-white px-4 py-1.5 text-xs font-semibold text-ink-700 ring-1 ring-ink-300 transition hover:bg-ink-50 dark:bg-ink-900 dark:text-ink-300 dark:ring-ink-600 dark:hover:bg-ink-800"
         >
           Cancel
         </button>

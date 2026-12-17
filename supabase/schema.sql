@@ -7,6 +7,8 @@
 -- It creates the tables, the security rules (row level security) that
 -- decide who can see and change what, and the automatic steps
 -- (triggers) the app relies on. It is safe to run again.
+--
+-- Then run 002_front_page.sql (visit counter, public stats, site reviews).
 -- =====================================================================
 
 

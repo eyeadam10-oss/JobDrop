@@ -5,13 +5,12 @@ export type RequestStatus = 'new' | 'contacting' | 'matched';
 export type JobType = 'Full-time' | 'Part-time' | 'Temporary' | 'Apprenticeship';
 export type ReportTarget = 'worker' | 'customer';
 export type ReportStatus = 'Open' | 'Investigating' | 'Resolved';
-export type Theme = 'light' | 'dark';
 
 /** Chosen at sign-up: customers/employers post work; workers/job seekers take it. */
 export type Role = 'customer' | 'worker';
 
 /** Every screen in the app. There is no router: App.tsx renders the page for this value. */
-export type Page = 'local-post' | 'local-board' | 'jobs-dashboard' | 'jobs-advertise' | 'settings' | 'admin';
+export type Page = 'home' | 'local-post' | 'local-board' | 'jobs-dashboard' | 'jobs-advertise' | 'settings' | 'admin';
 export type JobView = 'dashboard' | 'advertise';
 
 export interface Profile {
@@ -86,13 +85,42 @@ export interface ComplaintReport {
   createdAt: string;
 }
 
-export interface Review {
+/** A member's review of JobDrop itself, shown on the front page once an admin approves it. */
+export interface SiteReview {
   id: string;
-  subjectType: 'worker' | 'customer';
-  subjectName: string;
+  authorId: string;
+  /** First name and last initial, e.g. "Priya S." */
+  authorName: string;
+  authorRole: Role;
   rating: number;
   comment: string;
+  approved: boolean;
   createdAt: string;
+}
+
+export interface DailyActivity {
+  day: string;
+  visits: number;
+  posts: number;
+}
+
+/** Public totals for the front page (see public_stats() in supabase/002_front_page.sql). */
+export interface SiteStats {
+  members: number;
+  workers: number;
+  customers: number;
+  quickJobs: number;
+  quickJobsMatched: number;
+  jobAdverts: number;
+  applications: number;
+  visits: number;
+  reviews: number;
+  averageRating: number | null;
+  /** The last 14 days, oldest first. */
+  daily: DailyActivity[];
+  byTrade: Partial<Record<Trade, number>>;
+  /** Approved reviews per star rating, keyed "1" to "5". */
+  ratingCounts: Record<string, number>;
 }
 
 /** Preferences kept in this browser only. */

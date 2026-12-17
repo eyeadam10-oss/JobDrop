@@ -20,11 +20,23 @@ interface Props {
   onReport: (targetName: string) => void;
   onAddWorker: (worker: NewWorker) => Promise<void>;
   onGoToPost: () => void;
+  /** Trade to filter by when the board opens, e.g. after clicking a trade on the front page. */
+  initialTrade?: Trade | 'All';
 }
 
-export default function RequestsBoard({ requests, workers, highlightId, onAdvanceStatus, onRemoveRequest, onReport, onAddWorker, onGoToPost }: Props) {
+export default function RequestsBoard({
+  requests,
+  workers,
+  highlightId,
+  onAdvanceStatus,
+  onRemoveRequest,
+  onReport,
+  onAddWorker,
+  onGoToPost,
+  initialTrade = 'All',
+}: Props) {
   const { profile, signedIn, openAuth } = useAuth();
-  const [tradeFilter, setTradeFilter] = useState<Trade | 'All'>('All');
+  const [tradeFilter, setTradeFilter] = useState<Trade | 'All'>(initialTrade);
   const [search, setSearch] = useState('');
 
   const query = search.trim().toLowerCase();
@@ -46,18 +58,19 @@ export default function RequestsBoard({ requests, workers, highlightId, onAdvanc
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-lg font-bold text-slate-900 dark:text-white">LocalBridge Dashboard</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Quick jobs from local customers who need a hand.</p>
+            <p className="eyebrow text-accent-700 dark:text-accent-400">LocalBridge · Quick jobs</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white sm:text-4xl">LocalBridge Dashboard</h1>
+            <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Quick jobs from local customers who need a hand.</p>
           </div>
           <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400 dark:text-ink-500" />
             <input
               type="search"
               aria-label="Search quick jobs"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search location or keyword…"
-              className="w-full rounded-lg border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-teal-400 dark:focus:ring-teal-400/20"
+              className="w-full rounded-lg border border-ink-300 bg-white py-2 pl-9 pr-3 text-sm text-ink-900 placeholder:text-ink-400 focus:border-accent-600 focus:outline-none focus:ring-2 focus:ring-accent-600/20 dark:border-ink-600 dark:bg-ink-900 dark:text-ink-100 dark:placeholder:text-ink-500 dark:focus:border-accent-400 dark:focus:ring-accent-400/20"
             />
           </div>
         </div>

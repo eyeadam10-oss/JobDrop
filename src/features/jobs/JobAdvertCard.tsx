@@ -21,18 +21,18 @@ export default function JobAdvertCard({ advert, canApply, canManage, canReport, 
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <li className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <li className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">{advert.title}</h3>
-          <p className="mt-1 text-sm font-medium text-teal-700 dark:text-teal-400">{advert.employer}</p>
+          <h3 className="text-base font-bold text-ink-900 dark:text-white">{advert.title}</h3>
+          <p className="mt-1 text-sm font-medium text-accent-700 dark:text-accent-400">{advert.employer}</p>
         </div>
-        <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">{advert.jobType}</span>
+        <span className="shrink-0 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-700 dark:bg-ink-800 dark:text-ink-300">{advert.jobType}</span>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-3 text-sm text-slate-600 dark:text-slate-400">
+      <div className="mt-4 flex flex-wrap gap-3 text-sm text-ink-600 dark:text-ink-400">
         <span className="inline-flex items-center gap-1.5">
-          <MapPin className="h-4 w-4 text-teal-700 dark:text-teal-400" />
+          <MapPin className="h-4 w-4 text-accent-700 dark:text-accent-400" />
           {advert.location}
         </span>
         {advert.pay && (
@@ -43,15 +43,15 @@ export default function JobAdvertCard({ advert, canApply, canManage, canReport, 
         )}
       </div>
 
-      <p className="mt-4 line-clamp-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{advert.description}</p>
+      <p className="mt-4 line-clamp-4 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{advert.description}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <RequirementBadge required={advert.requireCv} label="CV" />
         <RequirementBadge required={advert.requireCoverLetter} label="Cover letter" />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-        <p className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-3 dark:border-ink-800">
+        <p className="inline-flex items-center gap-1.5 text-xs text-ink-500 dark:text-ink-400">
           <Users className="h-3.5 w-3.5" /> {plural(advert.applicationCount, 'application')}
         </p>
         <div className="flex items-center gap-2">
@@ -77,7 +77,7 @@ function RequirementBadge({ required, label }: { required: boolean; label: strin
         'inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1',
         required
           ? 'bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30'
-          : 'bg-slate-50 text-slate-500 ring-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:ring-slate-700',
+          : 'bg-ink-50 text-ink-500 ring-ink-200 dark:bg-ink-800 dark:text-ink-400 dark:ring-ink-700',
       )}
     >
       <FileText className="h-3.5 w-3.5" /> {label} {required ? 'required' : 'not required'}

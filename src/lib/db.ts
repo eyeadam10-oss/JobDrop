@@ -2,6 +2,7 @@
 import type {
   ComplaintReport,
   ContactChannel,
+  DailyActivity,
   JobAdvert,
   JobApplication,
   JobType,
@@ -14,9 +15,10 @@ import type {
   ReportStatus,
   ReportTarget,
   RequestStatus,
-  Review,
   Role,
   ServiceRequest,
+  SiteReview,
+  SiteStats,
   Timing,
   Trade,
   Worker,
@@ -221,20 +223,56 @@ export const reportInsert = (input: NewComplaintReport) => ({
   details: input.details,
 });
 
-export interface ReviewRow {
+export interface SiteReviewRow {
   id: string;
-  subject_type: 'worker' | 'customer';
-  subject_name: string;
+  author_id: string;
+  author_name: string;
+  author_role: Role;
   rating: number;
   comment: string;
+  approved: boolean;
   created_at: string;
 }
 
-export const toReview = (row: ReviewRow): Review => ({
+export const toSiteReview = (row: SiteReviewRow): SiteReview => ({
   id: row.id,
-  subjectType: row.subject_type,
-  subjectName: row.subject_name,
+  authorId: row.author_id,
+  authorName: row.author_name,
+  authorRole: row.author_role,
   rating: row.rating,
   comment: row.comment,
+  approved: row.approved,
   createdAt: row.created_at,
+});
+
+export interface SiteStatsRow {
+  members: number;
+  workers: number;
+  customers: number;
+  quick_jobs: number;
+  quick_jobs_matched: number;
+  job_adverts: number;
+  applications: number;
+  visits: number;
+  reviews: number;
+  average_rating: number | string | null;
+  daily: DailyActivity[] | null;
+  by_trade: Partial<Record<Trade, number>> | null;
+  rating_counts: Record<string, number> | null;
+}
+
+export const toSiteStats = (row: SiteStatsRow): SiteStats => ({
+  members: Number(row.members),
+  workers: Number(row.workers),
+  customers: Number(row.customers),
+  quickJobs: Number(row.quick_jobs),
+  quickJobsMatched: Number(row.quick_jobs_matched),
+  jobAdverts: Number(row.job_adverts),
+  applications: Number(row.applications),
+  visits: Number(row.visits),
+  reviews: Number(row.reviews),
+  averageRating: row.average_rating === null ? null : Number(row.average_rating),
+  daily: (row.daily ?? []).map((day) => ({ day: day.day, visits: Number(day.visits), posts: Number(day.posts) })),
+  byTrade: row.by_trade ?? {},
+  ratingCounts: row.rating_counts ?? {},
 });

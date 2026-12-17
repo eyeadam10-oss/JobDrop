@@ -20,11 +20,11 @@ interface FieldProps {
 export function Field({ label, icon, required, hint, error, className, group = false, children }: FieldProps) {
   const content = (
     <>
-      <span className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-200">
+      <span className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-ink-800 dark:text-ink-200">
         {icon}
         {label}
         {required && <span className="text-red-500">*</span>}
-        {hint && <span className="font-normal text-slate-400">({hint})</span>}
+        {hint && <span className="font-normal text-ink-400">({hint})</span>}
       </span>
       {children}
       {error && <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}

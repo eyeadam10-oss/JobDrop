@@ -1,21 +1,31 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/fraunces';
+import '@fontsource-variable/fraunces/wght-italic.css';
+import '@fontsource-variable/jetbrains-mono';
 import App from './App.tsx';
 import AuthProvider from './auth/AuthProvider';
 import SetupNotice from './features/setup/SetupNotice';
-import { applyTheme } from './hooks/useTheme';
+import { recordVisitOnce } from './hooks/useSiteContent';
 import { isSupabaseConfigured } from './lib/supabase';
+import { applySavedTheme } from './theme/palettes';
+import ThemeProvider from './theme/ThemeProvider';
 import './index.css';
 
-// Apply the saved theme before the first paint so dark mode never flashes.
-applyTheme();
+// Apply the saved colours before the first paint so the page never flashes the wrong theme.
+applySavedTheme();
+
+if (isSupabaseConfigured) recordVisitOnce();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {isSupabaseConfigured ? (
-      <AuthProvider>
-        <App />
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ThemeProvider>
     ) : (
       <SetupNotice />
     )}

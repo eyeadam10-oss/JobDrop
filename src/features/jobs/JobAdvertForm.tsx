@@ -55,8 +55,8 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
   return (
     <form onSubmit={submit} className={cx(cardClass, 'p-5 sm:p-7')}>
       <div className="mb-5">
-        <h2 className="text-lg font-bold text-slate-900 dark:text-white">Post a Job Advert</h2>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Give applicants the details they need to decide if the role is right for them.</p>
+        <h2 className="text-lg font-bold text-ink-900 dark:text-white">Post a Job Advert</h2>
+        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Give applicants the details they need to decide if the role is right for them.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -91,7 +91,7 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
       </div>
 
       <fieldset className="mt-5">
-        <legend className="text-sm font-semibold text-slate-800 dark:text-slate-200">What should applicants include?</legend>
+        <legend className="text-sm font-semibold text-ink-800 dark:text-ink-200">What should applicants include?</legend>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <CheckOption
             checked={form.requireCv}

@@ -5,8 +5,23 @@ import type { ContactChannel, JobType, ReportTarget, RequestStatus, Role, Timing
  * shared live in Supabase. Do not rename these, or saved preferences are lost.
  */
 export const STORAGE_KEYS = {
-  theme: 'localbridge.theme',
+  theme: 'localbridge.theme', // light / dark
+  palette: 'jobdrop.palette', // colour theme
   settings: 'jobdrop.settings',
+  visitRecorded: 'jobdrop.visit-recorded', // sessionStorage: one counted visit per browser session
+} as const;
+
+/**
+ * The front page shows a real total only once it reaches this number; below it,
+ * that spot invites people to be among the first instead. Numbers are never made up.
+ */
+export const SHOW_STATS_FROM = {
+  members: 25,
+  quickJobs: 10,
+  jobAdverts: 10,
+  posts: 10,
+  visits: 100,
+  reviews: 3,
 } as const;
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -50,7 +65,7 @@ export const STATUS_META: Record<RequestStatus, { label: string; shortLabel: str
   contacting: {
     label: 'Contacting Pros',
     shortLabel: 'Contacting Pros',
-    classes: 'bg-teal-100 text-teal-800 ring-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30',
+    classes: 'bg-accent-100 text-accent-800 ring-accent-200 dark:bg-accent-500/15 dark:text-accent-300 dark:ring-accent-500/30',
   },
   matched: {
     label: 'Matched',

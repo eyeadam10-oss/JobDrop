@@ -39,7 +39,7 @@ function validate(form: FormState): FormErrors {
   return errors;
 }
 
-const iconClass = 'h-4 w-4 text-teal-700 dark:text-teal-400';
+const iconClass = 'h-4 w-4 text-accent-700 dark:text-accent-400';
 
 export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewServiceRequest) => Promise<void> }) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
@@ -116,7 +116,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
       <Field group label="Preferred Timing" required icon={<CalendarDays className={iconClass} />} error={errors.timing ?? errors.timingDate}>
         <div className="flex flex-wrap gap-2">
           {TIMINGS.map((timing) => (
-            <Pill key={timing} tone="teal" active={form.timing === timing} onClick={() => update('timing', timing)}>
+            <Pill key={timing} tone="accent" active={form.timing === timing} onClick={() => update('timing', timing)}>
               {timing}
             </Pill>
           ))}
@@ -148,7 +148,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         disabled={submitting}
         className={cx(
           primaryButtonClass,
-          'w-full px-5 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 disabled:opacity-60 dark:focus:ring-teal-400 dark:focus:ring-offset-slate-900 sm:w-auto',
+          'w-full px-5 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-600 focus:ring-offset-2 disabled:opacity-60 dark:focus:ring-accent-400 dark:focus:ring-offset-ink-900 sm:w-auto',
         )}
       >
         <Send className="h-4 w-4" /> {submitting ? 'Posting…' : 'Post Request'}

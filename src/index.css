@@ -1,3 +1,75 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-ink-50 font-sans text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100;
+  }
+}
+
+@layer components {
+  /* Soft accent glow behind the page, like light from a screen. */
+  .app-backdrop {
+    background-image:
+      radial-gradient(55rem 28rem at 15% -8%, rgb(var(--accent-500) / 0.1), transparent 70%),
+      radial-gradient(40rem 24rem at 95% 0%, rgb(var(--accent-400) / 0.06), transparent 70%);
+  }
+
+  /* Faint grid behind the front-page hero, fading out towards the edges. */
+  .hero-grid {
+    background-image:
+      linear-gradient(rgb(var(--ink-500) / 0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(var(--ink-500) / 0.08) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, black 30%, transparent 75%);
+  }
+
+  /* A soft glow that follows the pointer (HomeHero sets --spot-x / --spot-y). */
+  .hero-spotlight::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(28rem circle at var(--spot-x, 70%) var(--spot-y, 20%), rgb(var(--accent-500) / 0.12), transparent 70%);
+  }
+
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Small uppercase label, e.g. "OPERATIONS · TRAILING 24H". */
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em];
+  }
+
+  /* Sections fade and slide in as they scroll into view (see useReveal). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}

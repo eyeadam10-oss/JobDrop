@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { AlertTriangle, BriefcaseBusiness, CheckCircle2, ClipboardList, Flag, MessageSquare, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cx } from '@/lib/utils';
-import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, Review, ServiceRequest, Worker } from '@/types';
+import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
 
 type AdminTab = 'customers' | 'workers' | 'complaints' | 'reviews';
@@ -21,17 +21,30 @@ interface Props {
   workers: Worker[];
   applications: JobApplication[];
   reports: ComplaintReport[];
-  reviews: Review[];
+  reviews: SiteReview[];
   onUpdateReport: (id: string, status: ReportStatus) => void;
+  onSetReviewApproved: (id: string, approved: boolean) => void;
   onRemoveReview: (id: string) => void;
   onReport: (targetName: string) => void;
 }
 
-export default function AdminControl({ requests, adverts, workers, applications, reports, reviews, onUpdateReport, onRemoveReview, onReport }: Props) {
+export default function AdminControl({
+  requests,
+  adverts,
+  workers,
+  applications,
+  reports,
+  reviews,
+  onUpdateReport,
+  onSetReviewApproved,
+  onRemoveReview,
+  onReport,
+}: Props) {
   const [activeTab, setActiveTab] = useState<AdminTab>('customers');
 
   const completedJobs = requests.filter((request) => request.status === 'matched').length;
   const openReports = reports.filter((report) => report.status !== 'Resolved').length;
+  const waitingReviews = reviews.filter((review) => !review.approved).length;
 
   return (
     <div className="space-y-8">
@@ -49,11 +62,16 @@ export default function AdminControl({ requests, adverts, workers, applications,
         <StatCard label="Open Complaints / Reports" value={openReports} icon={AlertTriangle} />
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap gap-1 border-b border-slate-200 p-2 dark:border-slate-800" role="tablist">
+      <section className="rounded-2xl border border-ink-200 bg-white shadow-sm transition-colors dark:border-ink-800 dark:bg-ink-900">
+        <div className="flex flex-wrap gap-1 border-b border-ink-200 p-2 dark:border-ink-800" role="tablist">
           {TABS.map((tab) => (
             <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} icon={<tab.icon className="h-4 w-4" />}>
               {tab.label}
+              {tab.id === 'reviews' && waitingReviews > 0 && (
+                <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-ink-950" aria-label={`${waitingReviews} waiting`}>
+                  {waitingReviews}
+                </span>
+              )}
             </TabButton>
           ))}
         </div>
@@ -61,7 +79,7 @@ export default function AdminControl({ requests, adverts, workers, applications,
           {activeTab === 'customers' && <CustomerHub requests={requests} adverts={adverts} onReport={onReport} />}
           {activeTab === 'workers' && <WorkerHub workers={workers} applications={applications} />}
           {activeTab === 'complaints' && <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} onReport={() => onReport('')} />}
-          {activeTab === 'reviews' && <ReviewsHub reviews={reviews} onRemoveReview={onRemoveReview} />}
+          {activeTab === 'reviews' && <ReviewsHub reviews={reviews} onSetApproved={onSetReviewApproved} onRemoveReview={onRemoveReview} />}
         </div>
       </section>
     </div>
@@ -70,12 +88,12 @@ export default function AdminControl({ requests, adverts, workers, applications,
 
 function StatCard({ label, value, icon: Icon }: { label: string; value: number; icon: LucideIcon }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between text-teal-700 dark:text-teal-400">
+    <div className="rounded-2xl border border-ink-200 bg-white p-4 shadow-sm dark:border-ink-800 dark:bg-ink-900">
+      <div className="flex items-center justify-between text-accent-700 dark:text-accent-400">
         <Icon className="h-5 w-5" />
-        <span className="text-2xl font-extrabold text-slate-900 dark:text-white">{value}</span>
+        <span className="text-2xl font-extrabold text-ink-900 dark:text-white">{value}</span>
       </div>
-      <p className="mt-3 text-xs font-semibold leading-relaxed text-slate-500 dark:text-slate-400">{label}</p>
+      <p className="mt-3 text-xs font-semibold leading-relaxed text-ink-500 dark:text-ink-400">{label}</p>
     </div>
   );
 }
@@ -89,7 +107,7 @@ function TabButton({ active, onClick, icon, children }: { active: boolean; onCli
       onClick={onClick}
       className={cx(
         'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition sm:text-sm',
-        active ? 'bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
+        active ? 'bg-accent-700 text-white dark:bg-accent-500 dark:text-ink-950' : 'text-ink-600 hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800',
       )}
     >
       {icon}

@@ -98,7 +98,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     },
 
     authPrompt,
-    openAuth: (mode = 'login', reason) => setAuthPrompt({ mode, reason }),
+    openAuth: (mode = 'login', reason, role) => setAuthPrompt({ mode, reason, role }),
     closeAuth: () => setAuthPrompt(null),
   };
 

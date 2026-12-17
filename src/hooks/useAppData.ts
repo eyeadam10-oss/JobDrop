@@ -10,15 +10,15 @@ import {
   toJobAdvert,
   toJobApplication,
   toReport,
-  toReview,
   toServiceRequest,
+  toSiteReview,
   toWorker,
   workerInsert,
   type JobAdvertRow,
   type JobApplicationRow,
   type ReportRow,
-  type ReviewRow,
   type ServiceRequestRow,
+  type SiteReviewRow,
   type WorkerRow,
 } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
@@ -33,8 +33,8 @@ import type {
   NewWorker,
   Profile,
   ReportStatus,
-  Review,
   ServiceRequest,
+  SiteReview,
   Worker,
 } from '@/types';
 
@@ -61,7 +61,8 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
   const [adverts, setAdverts] = useState<JobAdvert[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [reports, setReports] = useState<ComplaintReport[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  /** Every site review, approved or not. Loaded for admins only. */
+  const [reviews, setReviews] = useState<SiteReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [reloadCount, setReloadCount] = useState(0);
@@ -83,7 +84,8 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
           userId ? fetchAll<WorkerRow, Worker>('worker_availability', toWorker, false) : Promise.resolve([]),
           userId ? fetchAll<JobApplicationRow, JobApplication>('job_applications', toJobApplication, false) : Promise.resolve([]),
           isAdmin ? fetchAll<ReportRow, ComplaintReport>('reports', toReport) : Promise.resolve([]),
-          isAdmin ? fetchAll<ReviewRow, Review>('reviews', toReview) : Promise.resolve([]),
+          // Site reviews need supabase/002_front_page.sql; until it is run, the list is just empty.
+          isAdmin ? fetchAll<SiteReviewRow, SiteReview>('site_reviews', toSiteReview).catch(() => []) : Promise.resolve([]),
         ]);
         if (cancelled) return;
         setRequests(nextRequests);
@@ -168,8 +170,14 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     setReports((previous) => previous.map((report) => (report.id === id ? updated : report)));
   };
 
+  const setReviewApproved = async (id: string, approved: boolean) => {
+    const row = rowOf<SiteReviewRow>(await supabase.from('site_reviews').update({ approved }).eq('id', id).select().single());
+    const updated = toSiteReview(row);
+    setReviews((previous) => previous.map((review) => (review.id === id ? updated : review)));
+  };
+
   const removeReview = async (id: string) => {
-    await deleteRow('reviews', id, 'Only admins can remove reviews.');
+    await deleteRow('site_reviews', id, 'Only admins can remove reviews.');
     setReviews((previous) => previous.filter((review) => review.id !== id));
   };
 
@@ -192,6 +200,7 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     addApplication,
     addReport,
     updateReportStatus,
+    setReviewApproved,
     removeReview,
   };
 }

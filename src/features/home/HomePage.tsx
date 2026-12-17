@@ -1,0 +1,239 @@
+import { useEffect, useState } from 'react';
+import { LayoutDashboard, LogIn, UserPlus } from 'lucide-react';
+import { useAuth } from '@/auth/authContext';
+import { canPost } from '@/auth/permissions';
+import { primaryButtonClass } from '@/components/ui/styles';
+import { useSiteContent } from '@/hooks/useSiteContent';
+import { cx, scrollToId } from '@/lib/utils';
+import { ThemePicker } from '@/theme/ThemePicker';
+import type { JobAdvert, Page, ServiceRequest, Trade } from '@/types';
+import { HomeHero } from './HomeHero';
+import { HomeLive } from './HomeLive';
+import { HomeReviews } from './HomeReviews';
+import { HomeTicker, HowItWorks, JoinSection, TradesGallery, WhatWeDo } from './HomeSections';
+import type { HomeActions } from './homeUi';
+import { sectionClass } from './homeUi';
+import { PHOTO_CREDITS } from './photos';
+import { ReviewModal } from './ReviewModal';
+
+const NAV_LINKS = [
+  { id: 'what', label: 'What we do' },
+  { id: 'how', label: 'How it works' },
+  { id: 'live', label: 'Live stats' },
+  { id: 'trades', label: 'Trades' },
+  { id: 'reviews', label: 'Reviews' },
+];
+
+interface Props {
+  requests: ServiceRequest[];
+  adverts: JobAdvert[];
+  loading: boolean;
+  onNavigate: (page: Page) => void;
+  onOpenTrade: (trade: Trade) => void;
+  onSearchJobs: (query: string) => void;
+}
+
+/** The front page everyone sees first: what JobDrop is, live totals, trades, reviews and ways to join. */
+export default function HomePage({ requests, adverts, loading, onNavigate, onOpenTrade, onSearchJobs }: Props) {
+  const { profile, signedIn, openAuth } = useAuth();
+  const site = useSiteContent(profile?.id ?? null);
+  const [reviewOpen, setReviewOpen] = useState(false);
+
+  const actions: HomeActions = {
+    findWork: () => onNavigate('jobs-dashboard'),
+    openBoard: () => onNavigate('local-board'),
+    getHelp: () => {
+      if (canPost(profile)) onNavigate('local-post');
+      else if (signedIn) onNavigate('local-board');
+      else openAuth('signup', 'Create a free Customer account to post a quick job.', 'customer');
+    },
+    hire: () => {
+      if (canPost(profile)) onNavigate('jobs-advertise');
+      else if (signedIn) onNavigate('jobs-dashboard');
+      else openAuth('signup', 'Create a free Customer / Employer account to advertise a job.', 'customer');
+    },
+    joinAsWorker: () => {
+      if (signedIn) onNavigate('local-board');
+      else openAuth('signup', 'Create a free Worker account to apply for jobs and show when you are available.', 'worker');
+    },
+    openTrade: onOpenTrade,
+    searchJobs: onSearchJobs,
+    leaveReview: () => {
+      if (signedIn) setReviewOpen(true);
+      else openAuth('login', 'Log in or create an account to leave a review.');
+    },
+  };
+
+  return (
+    <div className="app-backdrop min-h-screen">
+      <HomeNav signedIn={signedIn} onOpenDashboard={() => onNavigate('jobs-dashboard')} />
+
+      <main>
+        <HomeHero requests={requests} adverts={adverts} stats={site.stats} loading={loading} actions={actions} />
+        <HomeTicker requests={requests} adverts={adverts} />
+        <WhatWeDo actions={actions} />
+        <HowItWorks actions={actions} />
+        <HomeLive stats={site.stats} statsLoaded={site.loaded} requests={requests} adverts={adverts} actions={actions} />
+        <TradesGallery actions={actions} />
+        <HomeReviews stats={site.stats} reviews={site.reviews} myReview={site.myReview} onLeaveReview={actions.leaveReview} />
+        <JoinSection actions={actions} />
+      </main>
+
+      <HomeFooter actions={actions} signedIn={signedIn} />
+
+      {reviewOpen && signedIn && (
+        <ReviewModal myReview={site.myReview} onSubmit={site.submitReview} onRemove={site.removeMyReview} onClose={() => setReviewOpen(false)} />
+      )}
+    </div>
+  );
+}
+
+function HomeNav({ signedIn, onOpenDashboard }: { signedIn: boolean; onOpenDashboard: () => void }) {
+  const { ready, openAuth } = useAuth();
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <header
+      className={cx(
+        'sticky top-0 z-40 transition-[background-color,border-color,backdrop-filter] duration-300',
+        scrolled ? 'border-b border-ink-200/80 bg-ink-50/85 backdrop-blur-lg dark:border-ink-800/80 dark:bg-ink-950/80' : 'border-b border-transparent',
+      )}
+    >
+      <nav className={cx(sectionClass, 'flex h-16 items-center justify-between gap-4')} aria-label="Front page">
+        <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="flex items-center gap-2.5" aria-label="JobDrop, back to top">
+          <img src="/JobDrop_Map_Pin_Logo.png" alt="" className="h-9 w-9 rounded-xl object-cover ring-1 ring-ink-200 dark:ring-ink-700" />
+          <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
+        </button>
+
+        <ul className="hidden items-center gap-1 lg:flex">
+          {NAV_LINKS.map((link) => (
+            <li key={link.id}>
+              <button
+                type="button"
+                onClick={() => scrollToId(link.id)}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800/70 dark:hover:text-white"
+              >
+                {link.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center gap-2">
+          <ThemePicker />
+          {ready &&
+            (signedIn ? (
+              <button type="button" onClick={onOpenDashboard} className={cx(primaryButtonClass, 'rounded-full px-4 py-2 text-sm')}>
+                <LayoutDashboard className="h-4 w-4" /> <span className="hidden sm:inline">Open</span> dashboard
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => openAuth('login')}
+                  className="hidden rounded-full px-4 py-2 text-sm font-semibold text-ink-700 transition hover:bg-ink-100 dark:text-ink-200 dark:hover:bg-ink-800 sm:inline-flex sm:items-center sm:gap-2"
+                >
+                  <LogIn className="h-4 w-4" /> Log in
+                </button>
+                <button type="button" onClick={() => openAuth('signup')} className={cx(primaryButtonClass, 'rounded-full px-4 py-2 text-sm')}>
+                  <UserPlus className="h-4 w-4" /> Join free
+                </button>
+              </>
+            ))}
+        </div>
+      </nav>
+    </header>
+  );
+}
+
+function HomeFooter({ actions, signedIn }: { actions: HomeActions; signedIn: boolean }) {
+  const { openAuth } = useAuth();
+  const linkClass = 'text-sm text-ink-600 transition hover:text-accent-700 dark:text-ink-300 dark:hover:text-accent-400';
+
+  return (
+    <footer className="border-t border-ink-200 bg-white/60 dark:border-ink-800 dark:bg-ink-900/40">
+      <div className={cx(sectionClass, 'grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4')}>
+        <div className="lg:col-span-2">
+          <div className="flex items-center gap-2.5">
+            <img src="/JobDrop_Map_Pin_Logo.png" alt="" className="h-9 w-9 rounded-xl object-cover ring-1 ring-ink-200 dark:ring-ink-700" />
+            <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
+          </div>
+          <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">
+            LocalBridge for quick jobs around the home, and JobAlert for jobs with local employers.
+          </p>
+        </div>
+        <div>
+          <p className="eyebrow text-ink-500 dark:text-ink-400">Explore</p>
+          <ul className="mt-3 space-y-2">
+            <li>
+              <button type="button" onClick={actions.openBoard} className={linkClass}>
+                LocalBridge quick jobs
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={actions.findWork} className={linkClass}>
+                JobAlert jobs
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => scrollToId('reviews')} className={linkClass}>
+                Reviews
+              </button>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p className="eyebrow text-ink-500 dark:text-ink-400">Account</p>
+          <ul className="mt-3 space-y-2">
+            {signedIn ? (
+              <li>
+                <button type="button" onClick={actions.findWork} className={linkClass}>
+                  Open dashboard
+                </button>
+              </li>
+            ) : (
+              <>
+                <li>
+                  <button type="button" onClick={() => openAuth('login')} className={linkClass}>
+                    Log in
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={() => openAuth('signup')} className={linkClass}>
+                    Create a free account
+                  </button>
+                </li>
+              </>
+            )}
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-ink-200 dark:border-ink-800">
+        <div className={cx(sectionClass, 'flex flex-col gap-2 py-5 text-xs text-ink-400 dark:text-ink-500 sm:flex-row sm:justify-between')}>
+          <p>© {new Date().getFullYear()} JobDrop</p>
+          {PHOTO_CREDITS.length > 0 && (
+            <p>
+              Photos by{' '}
+              {PHOTO_CREDITS.map((credit, index) => (
+                <span key={credit.url}>
+                  {index > 0 && ', '}
+                  <a href={credit.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                    {credit.name}
+                  </a>
+                </span>
+              ))}{' '}
+              on Unsplash
+            </p>
+          )}
+        </div>
+      </div>
+    </footer>
+  );
+}

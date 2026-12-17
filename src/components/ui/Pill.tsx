@@ -1,18 +1,19 @@
 import type { ReactNode } from 'react';
 import { cx } from '@/lib/utils';
 
-type Tone = 'slate' | 'teal' | 'amber';
+/** solid: dark when selected (accent in dark mode); accent: the theme colour; amber: warnings and highlights. */
+type Tone = 'solid' | 'accent' | 'amber';
 type Size = 'md' | 'sm';
 
 const ACTIVE: Record<Tone, string> = {
-  slate: 'bg-slate-900 text-white ring-slate-900 dark:bg-teal-500 dark:text-slate-950 dark:ring-teal-500',
-  teal: 'bg-teal-700 text-white ring-teal-700 dark:bg-teal-500 dark:text-slate-950 dark:ring-teal-500',
-  amber: 'bg-amber-500 text-slate-900 ring-amber-500 dark:text-slate-950',
+  solid: 'bg-ink-900 text-white ring-ink-900 dark:bg-accent-500 dark:text-ink-950 dark:ring-accent-500',
+  accent: 'bg-accent-700 text-white ring-accent-700 dark:bg-accent-500 dark:text-ink-950 dark:ring-accent-500',
+  amber: 'bg-amber-500 text-ink-900 ring-amber-500 dark:text-ink-950',
 };
 
 const INACTIVE_HOVER: Record<Tone, string> = {
-  slate: 'hover:ring-teal-600 dark:hover:ring-teal-400',
-  teal: 'hover:ring-teal-600 dark:hover:ring-teal-400',
+  solid: 'hover:ring-accent-600 dark:hover:ring-accent-400',
+  accent: 'hover:ring-accent-600 dark:hover:ring-accent-400',
   amber: 'hover:ring-amber-500 dark:hover:ring-amber-400',
 };
 
@@ -30,7 +31,7 @@ interface PillProps {
 }
 
 /** A rounded toggle button, used for choices and filters. */
-export function Pill({ active, onClick, tone = 'slate', size = 'md', children }: PillProps) {
+export function Pill({ active, onClick, tone = 'solid', size = 'md', children }: PillProps) {
   return (
     <button
       type="button"
@@ -41,7 +42,7 @@ export function Pill({ active, onClick, tone = 'slate', size = 'md', children }:
         SIZE[size],
         active
           ? cx(ACTIVE[tone], size === 'md' && 'shadow-sm')
-          : cx('bg-white text-slate-700 ring-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600', INACTIVE_HOVER[tone]),
+          : cx('bg-white text-ink-700 ring-ink-300 dark:bg-ink-800 dark:text-ink-200 dark:ring-ink-600', INACTIVE_HOVER[tone]),
       )}
     >
       {children}

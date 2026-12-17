@@ -11,14 +11,14 @@ interface PageHeaderProps {
 
 export function PageHeader({ eyebrow, eyebrowIcon, title, description, actions }: PageHeaderProps) {
   return (
-    <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <section className="flex animate-fade-up flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-teal-700 dark:text-teal-400">
+        <p className="eyebrow flex items-center gap-2 text-accent-700 dark:text-accent-400 [&_svg]:h-3.5 [&_svg]:w-3.5">
           {eyebrowIcon}
           {eyebrow}
         </p>
-        <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-3xl">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{description}</p>}
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white sm:text-4xl">{title}</h1>
+        {description && <p className="mt-1.5 text-sm text-ink-600 dark:text-ink-400">{description}</p>}
       </div>
       {actions}
     </section>

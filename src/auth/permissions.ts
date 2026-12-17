@@ -2,9 +2,10 @@
 // these only decide which pages and buttons to show.
 import type { Page, Profile } from '@/types';
 
-/** Visitors who are not logged in see only the two dashboards. */
+/** Visitors who are not logged in see only the front page and the two dashboards. */
 export function canViewPage(page: Page, profile: Profile | null): boolean {
   switch (page) {
+    case 'home':
     case 'jobs-dashboard':
     case 'local-board':
       return true;

@@ -19,12 +19,14 @@ interface Props {
   onRemoveAdvert: (id: string) => void;
   onApply: (application: NewJobApplication) => Promise<void>;
   onReport: (targetName: string) => void;
+  /** Search to start with, e.g. from the front page's search box. */
+  initialSearch?: string;
 }
 
-export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, onRemoveAdvert, onApply, onReport }: Props) {
+export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, onRemoveAdvert, onApply, onReport, initialSearch = '' }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
   const [selectedJob, setSelectedJob] = useState<JobAdvert | null>(null);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const isDashboard = view === 'dashboard';
   const showPostButton = canPost(profile);
 
@@ -66,10 +68,10 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
         <section className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white">Live Job Adverts</h2>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{plural(adverts.length, 'advert')} currently live</p>
+              <h2 className="text-lg font-bold text-ink-900 dark:text-white">Live Job Adverts</h2>
+              <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{plural(adverts.length, 'advert')} currently live</p>
             </div>
-            {adverts.length > 0 && (
+            {(adverts.length > 0 || search !== '') && (
               <input
                 type="search"
                 aria-label="Search job adverts"

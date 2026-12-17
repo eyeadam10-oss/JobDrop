@@ -16,7 +16,7 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
   const [showForm, setShowForm] = useState(false);
 
   return (
-    <section className="rounded-2xl bg-slate-900 p-5 ring-1 ring-slate-200 dark:ring-slate-800 sm:p-6">
+    <section className="rounded-2xl bg-ink-900 p-5 ring-1 ring-ink-200 dark:ring-ink-800 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h3 className="flex items-center gap-2 text-base font-bold text-white">
           <Users className="h-5 w-5 text-amber-400" /> Available Local Pros Today
@@ -25,7 +25,7 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
           <button
             type="button"
             onClick={() => setShowForm(!showForm)}
-            className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-900 transition hover:bg-amber-400"
+            className="inline-flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-ink-900 transition hover:bg-amber-400"
           >
             {showForm ? <X className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
             {showForm ? 'Close' : 'Add availability'}
@@ -43,7 +43,7 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
       )}
 
       {workers.length === 0 && !showForm && (
-        <p className="mt-4 rounded-xl bg-slate-800 px-4 py-8 text-center text-sm text-slate-300 ring-1 ring-slate-700">
+        <p className="mt-4 rounded-xl bg-ink-800 px-4 py-8 text-center text-sm text-ink-300 ring-1 ring-ink-700">
           No local pros listed yet.
           {canAdd && (
             <>
@@ -57,9 +57,9 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
       {workers.length > 0 && (
         <ul className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
           {workers.map((worker) => (
-            <li key={worker.id} className="min-w-[240px] snap-start rounded-xl bg-slate-800 p-4 ring-1 ring-slate-700 sm:min-w-0">
+            <li key={worker.id} className="min-w-[240px] snap-start rounded-xl bg-ink-800 p-4 ring-1 ring-ink-700 sm:min-w-0">
               <p className="text-sm font-semibold text-white">{worker.name}</p>
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-ink-400">
                 {TRADE_STYLES[worker.trade].icon} {worker.trade} · {worker.area}
               </p>
               <div className="mt-3 flex flex-wrap gap-1">
@@ -68,7 +68,7 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
                     key={day}
                     className={cx(
                       'rounded px-1.5 py-0.5 text-[10px] font-bold',
-                      worker.days.includes(day) ? 'bg-amber-500 text-slate-900' : 'bg-slate-700 text-slate-500',
+                      worker.days.includes(day) ? 'bg-amber-500 text-ink-900' : 'bg-ink-700 text-ink-500',
                     )}
                   >
                     {day}
@@ -83,7 +83,7 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
   );
 }
 
-const darkInputClass = 'rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:border-amber-500 focus:outline-none';
+const darkInputClass = 'rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-sm text-white placeholder:text-ink-500 focus:border-amber-500 focus:outline-none';
 
 function WorkerForm({ onSubmit }: { onSubmit: (worker: NewWorker) => Promise<void> }) {
   const [name, setName] = useState('');
@@ -112,7 +112,7 @@ function WorkerForm({ onSubmit }: { onSubmit: (worker: NewWorker) => Promise<voi
   };
 
   return (
-    <form onSubmit={submit} className="mt-4 rounded-xl bg-slate-800 p-4 ring-1 ring-slate-700">
+    <form onSubmit={submit} className="mt-4 rounded-xl bg-ink-800 p-4 ring-1 ring-ink-700">
       <div className="grid gap-3 sm:grid-cols-3">
         <input type="text" aria-label="Worker or business name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Worker / business name" className={darkInputClass} />
         <select aria-label="Trade" value={trade} onChange={(event) => setTrade(event.target.value as Trade)} className={darkInputClass}>
@@ -133,7 +133,7 @@ function WorkerForm({ onSubmit }: { onSubmit: (worker: NewWorker) => Promise<voi
             aria-pressed={days.includes(day)}
             className={cx(
               'rounded-md px-2.5 py-1 text-xs font-semibold transition',
-              days.includes(day) ? 'bg-amber-500 text-slate-900' : 'bg-slate-700 text-slate-300 hover:bg-slate-600',
+              days.includes(day) ? 'bg-amber-500 text-ink-900' : 'bg-ink-700 text-ink-300 hover:bg-ink-600',
             )}
           >
             {day}
@@ -144,7 +144,7 @@ function WorkerForm({ onSubmit }: { onSubmit: (worker: NewWorker) => Promise<voi
       <button
         type="submit"
         disabled={submitting}
-        className="mt-3 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-slate-900 transition hover:bg-amber-400 disabled:opacity-60"
+        className="mt-3 rounded-lg bg-amber-500 px-4 py-2 text-xs font-bold text-ink-900 transition hover:bg-amber-400 disabled:opacity-60"
       >
         {submitting ? 'Saving…' : 'Save availability'}
       </button>
