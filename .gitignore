@@ -24,3 +24,6 @@ dist-ssr
 # Local secrets (Supabase keys). Already covered by *.local above; listed explicitly so it is never committed.
 .env.local
 .env.*.local
+
+# Cloudflare Wrangler local state
+.wrangler
