@@ -1,0 +1,201 @@
+import { useState, type FormEvent } from 'react';
+import { CheckCircle2, LogIn, UserPlus, X } from 'lucide-react';
+import { Field, FormError } from '@/components/ui/Field';
+import { inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
+import { cx, errorMessage } from '@/lib/utils';
+import type { Role } from '@/types';
+import { useAuth, type AuthPrompt, type AuthMode } from './authContext';
+
+const ROLES: Role[] = ['customer', 'worker'];
+
+/** Log in / create account window. */
+export default function AuthModal({ prompt, onClose }: { prompt: AuthPrompt; onClose: () => void }) {
+  const [mode, setMode] = useState<AuthMode>(prompt.mode);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-label={mode === 'login' ? 'Log in' : 'Create an account'}
+    >
+      <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-white shadow-2xl dark:bg-slate-900 sm:rounded-2xl">
+        <div className="flex items-start justify-between border-b border-slate-200 px-5 py-4 dark:border-slate-800 sm:px-6">
+          <div>
+            <p className="text-sm font-semibold text-teal-700 dark:text-teal-400">JobDrop account</p>
+            <h2 className="mt-1 text-lg font-bold text-slate-900 dark:text-white">{mode === 'login' ? 'Log in' : 'Create an account'}</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="px-5 py-6 sm:px-6">
+          {prompt.reason && (
+            <p className="mb-5 rounded-xl bg-teal-50 px-4 py-3 text-sm font-medium text-teal-800 dark:bg-teal-500/10 dark:text-teal-300">{prompt.reason}</p>
+          )}
+
+          <div className="mb-5 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800" role="tablist">
+            {(['login', 'signup'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                role="tab"
+                aria-selected={mode === option}
+                onClick={() => setMode(option)}
+                className={cx(
+                  'rounded-lg px-3 py-2 text-sm font-semibold transition',
+                  mode === option ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white',
+                )}
+              >
+                {option === 'login' ? 'Log in' : 'Create account'}
+              </button>
+            ))}
+          </div>
+
+          {mode === 'login' ? <LoginForm onDone={onClose} /> : <SignUpForm onDone={onClose} onGoToLogin={() => setMode('login')} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LoginForm({ onDone }: { onDone: () => void }) {
+  const { signIn } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!email.trim() || !password) {
+      setError('Enter your email and password.');
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    try {
+      await signIn(email.trim(), password);
+      onDone();
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <Field label="Email">
+        <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className={inputClass} />
+      </Field>
+      <Field label="Password">
+        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" className={inputClass} />
+      </Field>
+      <FormError message={error} />
+      <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'w-full px-5 py-3 text-sm disabled:opacity-60')}>
+        <LogIn className="h-4 w-4" /> {submitting ? 'Logging in…' : 'Log in'}
+      </button>
+    </form>
+  );
+}
+
+function SignUpForm({ onDone, onGoToLogin }: { onDone: () => void; onGoToLogin: () => void }) {
+  const { signUp } = useAuth();
+  const [role, setRole] = useState<Role | null>(null);
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmEmailSentTo, setConfirmEmailSentTo] = useState('');
+
+  const validationError = (): string => {
+    if (!role) return 'Choose how you will use JobDrop.';
+    if (!fullName.trim()) return 'Add your full name.';
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Add a valid email address.';
+    if (phone.replace(/\D/g, '').length < 7) return 'Add a phone number so people you work with can call you.';
+    if (password.length < 6) return 'Use a password of at least 6 characters.';
+    return '';
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const message = validationError();
+    setError(message);
+    if (message || !role) return;
+
+    setSubmitting(true);
+    try {
+      const { needsConfirmation } = await signUp({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim(), password, role });
+      if (needsConfirmation) {
+        setConfirmEmailSentTo(email.trim());
+        setSubmitting(false);
+      } else {
+        onDone();
+      }
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setSubmitting(false);
+    }
+  };
+
+  if (confirmEmailSentTo) {
+    return (
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+        <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
+        <h3 className="mt-3 text-lg font-bold text-slate-900 dark:text-white">Check your email</h3>
+        <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          We sent a confirmation link to <span className="font-semibold">{confirmEmailSentTo}</span>. Open it, then come back and log in.
+        </p>
+        <button type="button" onClick={onGoToLogin} className={cx(primaryButtonClass, 'mt-5 px-4 py-2.5 text-sm')}>
+          Go to log in
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4">
+      <Field group label="I want to" required>
+        <div className="grid gap-2">
+          {ROLES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setRole(option)}
+              aria-pressed={role === option}
+              className={cx(
+                'rounded-xl border p-3 text-left transition',
+                role === option
+                  ? 'border-teal-500 bg-teal-50 ring-1 ring-teal-500 dark:border-teal-400 dark:bg-teal-500/10 dark:ring-teal-400'
+                  : 'border-slate-200 bg-white hover:border-teal-400 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-teal-500',
+              )}
+            >
+              <span className="block text-sm font-bold text-slate-900 dark:text-white">{ROLE_LABELS[option]}</span>
+              <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{ROLE_DESCRIPTIONS[option]}</span>
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label="Full name" required>
+        <input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" placeholder="e.g. Priya Shah" className={inputClass} />
+      </Field>
+      <Field label="Email" required>
+        <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" className={inputClass} />
+      </Field>
+      <Field label="Phone number" required>
+        <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="e.g. 07700 900123" className={inputClass} />
+      </Field>
+      <Field label="Password" required hint="at least 6 characters">
+        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" className={inputClass} />
+      </Field>
+      <FormError message={error} />
+      <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'w-full px-5 py-3 text-sm disabled:opacity-60')}>
+        <UserPlus className="h-4 w-4" /> {submitting ? 'Creating account…' : 'Create account'}
+      </button>
+    </form>
+  );
+}

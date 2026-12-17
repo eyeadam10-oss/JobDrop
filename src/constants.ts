@@ -1,0 +1,68 @@
+import type { ContactChannel, JobType, ReportTarget, RequestStatus, Role, Timing, Trade } from './types';
+
+/**
+ * Keys for the preferences kept in this browser. Posts, accounts and everything
+ * shared live in Supabase. Do not rename these, or saved preferences are lost.
+ */
+export const STORAGE_KEYS = {
+  theme: 'localbridge.theme',
+  settings: 'jobdrop.settings',
+} as const;
+
+export const ROLE_LABELS: Record<Role, string> = {
+  customer: 'Customer / Employer',
+  worker: 'Worker / Job seeker',
+};
+
+export const ROLE_DESCRIPTIONS: Record<Role, string> = {
+  customer: 'Post quick jobs for local pros and advertise jobs.',
+  worker: 'Pick up quick jobs and apply for advertised jobs.',
+};
+
+export const TRADES: Trade[] = ['Cleaner', 'Car Detailer', 'Landscaper', 'Builder', 'Gardener'];
+export const TIMINGS: Timing[] = ['This Week', 'Weekends', 'Flexible', 'Specific Date'];
+export const CHANNELS: ContactChannel[] = ['Website/App message', 'Email', 'Phone/SMS', 'WhatsApp'];
+export const JOB_TYPES: JobType[] = ['Full-time', 'Part-time', 'Temporary', 'Apprenticeship'];
+export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** Offered when removing a post. Used only for the confirmation step; never stored. */
+export const REMOVAL_REASONS = ['Spam / Off-topic', 'Incomplete details', 'Against policy', 'Duplicate'];
+
+export const REPORT_REASONS = ['Spam / off-topic', 'Harassment or unsafe behavior', 'Misleading information', 'Policy violation', 'Other'];
+
+export const REPORT_TARGET_LABELS: Record<ReportTarget, string> = {
+  worker: 'Worker reported by Customer',
+  customer: 'Customer reported by Worker',
+};
+
+export const NEXT_STATUS: Record<RequestStatus, RequestStatus> = {
+  new: 'contacting',
+  contacting: 'matched',
+  matched: 'new',
+};
+
+export const STATUS_META: Record<RequestStatus, { label: string; shortLabel: string; classes: string }> = {
+  new: {
+    label: 'New — Needs Match',
+    shortLabel: 'New',
+    classes: 'bg-amber-100 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
+  },
+  contacting: {
+    label: 'Contacting Pros',
+    shortLabel: 'Contacting Pros',
+    classes: 'bg-teal-100 text-teal-800 ring-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30',
+  },
+  matched: {
+    label: 'Matched',
+    shortLabel: 'Matched',
+    classes: 'bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
+  },
+};
+
+export const TRADE_STYLES: Record<Trade, { icon: string; badge: string }> = {
+  Cleaner: { icon: '🧹', badge: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30' },
+  'Car Detailer': { icon: '🚗', badge: 'bg-indigo-50 text-indigo-700 ring-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 dark:ring-indigo-500/30' },
+  Landscaper: { icon: '🌿', badge: 'bg-green-50 text-green-700 ring-green-200 dark:bg-green-500/15 dark:text-green-300 dark:ring-green-500/30' },
+  Builder: { icon: '🏗️', badge: 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30' },
+  Gardener: { icon: '🌱', badge: 'bg-lime-50 text-lime-700 ring-lime-200 dark:bg-lime-500/15 dark:text-lime-300 dark:ring-lime-500/30' },
+};

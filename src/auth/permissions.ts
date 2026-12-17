@@ -1,0 +1,31 @@
+// Who can see and do what. The database enforces the same rules (supabase/schema.sql);
+// these only decide which pages and buttons to show.
+import type { Page, Profile } from '@/types';
+
+/** Visitors who are not logged in see only the two dashboards. */
+export function canViewPage(page: Page, profile: Profile | null): boolean {
+  switch (page) {
+    case 'jobs-dashboard':
+    case 'local-board':
+      return true;
+    case 'jobs-advertise':
+    case 'local-post':
+      return canPost(profile);
+    case 'settings':
+      return profile !== null;
+    case 'admin':
+      return profile?.isAdmin === true;
+  }
+}
+
+/** Customers / employers post quick jobs and job adverts. */
+export const canPost = (profile: Profile | null) => profile?.role === 'customer';
+
+/** Workers / job seekers pick up quick jobs, apply for jobs and list their availability. */
+export const canTakeWork = (profile: Profile | null) => profile?.role === 'worker';
+
+/** The poster of a post, or an admin, can remove it or change its status. */
+export const canManage = (profile: Profile | null, ownerId: string) => profile !== null && (profile.isAdmin || profile.id === ownerId);
+
+/** Logged-in users can report posts other than their own. */
+export const canReport = (profile: Profile | null, ownerId: string) => profile !== null && profile.id !== ownerId;
