@@ -12,6 +12,8 @@ const FALLBACK_STYLE: CSSProperties = {
 export interface PhotoInfo {
   src: string;
   alt: string;
+  /** Which part stays in view when the frame crops the photo (CSS object-position), e.g. 'center 30%'. */
+  position?: string;
 }
 
 interface Props {
@@ -43,6 +45,7 @@ export function Photo({ photo, className, fallbackIcon: Icon = ImageIcon, eager 
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       onError={() => setFailed(true)}
+      style={photo.position ? { objectPosition: photo.position } : undefined}
       className={cx('object-cover', className)}
     />
   );
