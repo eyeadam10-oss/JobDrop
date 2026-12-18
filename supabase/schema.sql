@@ -8,7 +8,12 @@
 -- decide who can see and change what, and the automatic steps
 -- (triggers) the app relies on. It is safe to run again.
 --
--- Then run 002_front_page.sql (visit counter, public stats, site reviews).
+-- Then run, in order:
+--   002_front_page.sql     visit counter, public stats, site reviews
+--   003_staff.sql          staff accounts and invites for Admin Control
+--   004_communication.sql  picking up quick jobs, offers, Chat, Community
+-- If you run this file again later, run 004_communication.sql again after
+-- it too: 004 changes some of the rules set here.
 -- =====================================================================
 
 

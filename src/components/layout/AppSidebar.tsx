@@ -1,5 +1,21 @@
 import type { ReactNode } from 'react';
-import { BriefcaseBusiness, ClipboardList, House, LogIn, LogOut, Megaphone, Menu, Settings, ShieldCheck, UserPlus, X, type LucideIcon } from 'lucide-react';
+import {
+  BriefcaseBusiness,
+  ClipboardList,
+  House,
+  LogIn,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageCircle,
+  MessagesSquare,
+  Settings,
+  ShieldCheck,
+  UserPlus,
+  UsersRound,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { canViewPage } from '@/auth/permissions';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
@@ -8,13 +24,15 @@ import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
 import type { Page, Profile } from '@/types';
 
-type CountKey = 'requests' | 'adverts';
+type CountKey = 'requests' | 'adverts' | 'unread';
 
 interface NavItem {
   page: Page;
   label: string;
   icon: LucideIcon;
   count?: CountKey;
+  /** Show the count only when there is something new, as an alert. */
+  alertOnly?: boolean;
 }
 
 interface NavGroup {
@@ -41,6 +59,15 @@ const MAIN_GROUPS: NavGroup[] = [
     items: [
       { page: 'jobs-dashboard', label: 'JobAlert Dashboard', icon: BriefcaseBusiness, count: 'adverts' },
       { page: 'jobs-advertise', label: 'Advertise a Job', icon: Megaphone },
+    ],
+  },
+  {
+    title: 'Communication',
+    subtitle: 'Chat & Community',
+    icon: MessagesSquare,
+    items: [
+      { page: 'chat', label: 'Chat', icon: MessageCircle, count: 'unread', alertOnly: true },
+      { page: 'community', label: 'Community', icon: UsersRound },
     ],
   },
 ];
@@ -87,11 +114,14 @@ export default function AppSidebar({ page, counts, mobileOpen, onNavigate, onMob
           <button
             type="button"
             onClick={onMobileToggle}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={mobileOpen ? 'Close navigation menu' : counts.unread > 0 ? 'Open navigation menu (new messages)' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
-            className="rounded-lg p-2 text-ink-600 transition hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800"
+            className="relative rounded-lg p-2 text-ink-600 transition hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {!mobileOpen && counts.unread > 0 && (
+              <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-accent-600 ring-2 ring-white dark:bg-accent-400 dark:ring-ink-900" />
+            )}
           </button>
         </div>
       </div>
@@ -145,7 +175,9 @@ function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpen
   const renderItem = (item: NavItem) => (
     <SidebarLink key={item.page} active={page === item.page} onClick={() => onSelect(item.page)} icon={<item.icon className="h-4 w-4" />}>
       <span>{item.label}</span>
-      {item.count && <CountBadge count={counts[item.count]} />}
+      {item.count && (!item.alertOnly || counts[item.count] > 0) && (
+        <CountBadge count={counts[item.count]} label={item.alertOnly ? `${counts[item.count]} unread` : undefined} />
+      )}
     </SidebarLink>
   );
 
@@ -261,9 +293,10 @@ function SidebarLink({ active, onClick, icon, children }: { active: boolean; onC
   );
 }
 
-function CountBadge({ count }: { count: number }) {
+function CountBadge({ count, label }: { count: number; label?: string }) {
   return (
     <span
+      aria-label={label}
       className={cx(
         'rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
         count > 0 ? 'bg-accent-600 text-white dark:bg-accent-500 dark:text-ink-950' : 'bg-ink-200 text-ink-500 dark:bg-ink-700 dark:text-ink-400',

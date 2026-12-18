@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react';
 import AuthModal from '@/auth/AuthModal';
 import { useAuth } from '@/auth/authContext';
@@ -8,6 +8,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
 import AdminControl from '@/features/admin/AdminControl';
 import StaffLogin from '@/features/admin/StaffLogin';
+import ChatPage from '@/features/chat/ChatPage';
+import CommunityPage from '@/features/community/CommunityPage';
 import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ConfirmationCard from '@/features/local/ConfirmationCard';
@@ -17,6 +19,7 @@ import ReportModal from '@/features/report/ReportModal';
 import SettingsPage from '@/features/settings/SettingsPage';
 import { STAFF_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
+import { useChats } from '@/hooks/useChats';
 import { cx, errorMessage, scrollToTop } from '@/lib/utils';
 import type { NewServiceRequest, Page, Profile, ServiceRequest, Trade } from '@/types';
 
@@ -32,6 +35,9 @@ function landingPage(signedIn: boolean, profile: Profile | null): Page {
 export default function App() {
   const auth = useAuth();
   const data = useAppData(auth.profile, auth.ready);
+  const chats = useChats(auth.profile);
+  /** Chat to open when going to the Chat page, e.g. after picking up a job. */
+  const [chatTarget, setChatTarget] = useState<string | null>(null);
 
   /** The page asked for, or null to pick automatically (see landingPage). */
   const [requestedPage, setRequestedPage] = useState<Page | null>(() => (openedAtStaffPath() ? 'admin' : null));
@@ -83,12 +89,49 @@ export default function App() {
     navigate('jobs-dashboard');
   };
 
-  // Opening a board from the sidebar starts without the front page's filters.
+  // Opening a page from the menu starts without the front page's filters or a chosen chat.
   const navigateFromMenu = (next: Page) => {
     setBoardTrade('All');
     setJobSearch('');
+    setChatTarget(null);
     navigate(next);
   };
+
+  const openChat = (conversationId: string) => {
+    setChatTarget(conversationId);
+    navigate('chat');
+  };
+
+  const pickUpJob = async (requestId: string, amount: number | null, note: string) => {
+    const conversationId = await chats.pickUpJob(requestId, amount, note);
+    void data.refreshRequest(requestId);
+    openChat(conversationId);
+  };
+
+  // When one of my chats changes status (picked up, agreed, withdrawn…), its quick job's status
+  // may have changed too, so reload that job for the LocalBridge Dashboard.
+  const { refreshRequest } = data;
+  /** Each chat's status when the list last changed; null until the first list has loaded. */
+  const chatStatuses = useRef<Map<string, string> | null>(null);
+  useEffect(() => {
+    if (!chats.loaded) {
+      chatStatuses.current = null;
+      return;
+    }
+    const previous = chatStatuses.current;
+    if (previous) {
+      for (const conversation of chats.conversations) {
+        if (conversation.requestId && previous.get(conversation.id) !== conversation.status) void refreshRequest(conversation.requestId);
+      }
+    }
+    chatStatuses.current = new Map(chats.conversations.map((conversation) => [conversation.id, conversation.status]));
+  }, [chats.loaded, chats.conversations, refreshRequest]);
+
+  // Show unread chats in the browser tab, e.g. "(2) JobDrop".
+  const baseTitle = useRef(document.title.replace(/^\(\d+\)\s*/, ''));
+  useEffect(() => {
+    document.title = chats.unreadCount > 0 ? `(${chats.unreadCount}) ${baseTitle.current}` : baseTitle.current;
+  }, [chats.unreadCount]);
 
   const runAction = (action: Promise<unknown>) => {
     setNotice('');
@@ -164,8 +207,10 @@ export default function App() {
             initialTrade={boardTrade}
             requests={data.requests}
             workers={data.workers}
+            conversations={chats.conversations}
             highlightId={highlightId}
-            onAdvanceStatus={(id) => runAction(data.advanceRequestStatus(id))}
+            onPickUp={pickUpJob}
+            onOpenChat={openChat}
             onRemoveRequest={(id) => runAction(removeRequest(id))}
             onReport={openReport}
             onAddWorker={data.addWorker}
@@ -188,6 +233,22 @@ export default function App() {
             onReport={openReport}
           />
         );
+
+      case 'chat':
+        return (
+          <ChatPage
+            key={chatTarget ?? 'chats'}
+            chats={chats}
+            requests={data.requests}
+            initialConversationId={chatTarget}
+            onOpenBoard={() => navigateFromMenu('local-board')}
+            onReport={openReport}
+            onJobChanged={(requestId) => void data.refreshRequest(requestId)}
+          />
+        );
+
+      case 'community':
+        return <CommunityPage onReport={openReport} />;
 
       case 'settings':
         return <SettingsPage onReport={() => openReport()} onSignOut={signOut} />;
@@ -264,7 +325,7 @@ export default function App() {
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
       <AppSidebar
         page={page}
-        counts={{ requests: data.requests.length, adverts: data.adverts.length }}
+        counts={{ requests: data.requests.length, adverts: data.adverts.length, unread: chats.unreadCount }}
         mobileOpen={mobileMenuOpen}
         onNavigate={navigateFromMenu}
         onMobileToggle={() => setMobileMenuOpen((open) => !open)}

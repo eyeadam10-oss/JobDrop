@@ -1,7 +1,12 @@
 // Conversions between database rows (snake_case, see supabase/schema.sql) and the app's types.
 import type {
+  ChatMessage,
+  ChatMessageKind,
+  ChatStatus,
+  CommunityComment,
+  CommunityPost,
   ComplaintReport,
-  ContactChannel,
+  Conversation,
   DailyActivity,
   JobAdvert,
   JobApplication,
@@ -11,6 +16,7 @@ import type {
   NewJobApplication,
   NewServiceRequest,
   NewWorker,
+  OfferState,
   Profile,
   ReportStatus,
   ReportTarget,
@@ -68,10 +74,15 @@ export interface ServiceRequestRow {
   details: string;
   timing: Timing;
   timing_date: string | null;
-  channels: ContactChannel[];
+  // Added by supabase/004_communication.sql; missing until it has been run.
+  price?: number | string | null;
+  accepted_worker_id?: string | null;
   status: RequestStatus;
   created_at: string;
 }
+
+/** Postgres numbers may arrive as text; null stays null. */
+const toAmount = (value: number | string | null | undefined): number | null => (value === null || value === undefined ? null : Number(value));
 
 export const toServiceRequest = (row: ServiceRequestRow): ServiceRequest => ({
   id: row.id,
@@ -82,8 +93,9 @@ export const toServiceRequest = (row: ServiceRequestRow): ServiceRequest => ({
   details: row.details,
   timing: row.timing,
   timingDate: row.timing_date ?? undefined,
-  channels: row.channels,
+  price: toAmount(row.price),
   status: row.status,
+  acceptedWorkerId: row.accepted_worker_id ?? null,
   createdAt: row.created_at,
 });
 
@@ -93,8 +105,118 @@ export const serviceRequestInsert = (input: NewServiceRequest) => ({
   details: input.details,
   timing: input.timing,
   timing_date: input.timingDate ?? null,
-  channels: input.channels,
+  // Only sent when there is one, so posting still works before 004_communication.sql is run.
+  ...(input.price !== null ? { price: input.price } : {}),
 });
+
+export interface ConversationRow {
+  id: string;
+  request_id: string | null;
+  job_title: string;
+  customer_id: string;
+  worker_id: string;
+  customer_name: string;
+  worker_name: string;
+  status: ChatStatus;
+  offer_amount: number | string | null;
+  offer_by: string | null;
+  offer_state: OfferState | null;
+  last_message_at: string;
+  last_sender_id: string | null;
+  last_preview: string;
+  customer_read_at: string | null;
+  worker_read_at: string | null;
+  created_at: string;
+}
+
+export const toConversation = (row: ConversationRow): Conversation => ({
+  id: row.id,
+  requestId: row.request_id,
+  jobTitle: row.job_title,
+  customerId: row.customer_id,
+  workerId: row.worker_id,
+  customerName: row.customer_name,
+  workerName: row.worker_name,
+  status: row.status,
+  offerAmount: toAmount(row.offer_amount),
+  offerBy: row.offer_by,
+  offerState: row.offer_state,
+  lastMessageAt: row.last_message_at,
+  lastSenderId: row.last_sender_id,
+  lastPreview: row.last_preview,
+  customerReadAt: row.customer_read_at,
+  workerReadAt: row.worker_read_at,
+  createdAt: row.created_at,
+});
+
+export interface ChatMessageRow {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  kind: ChatMessageKind;
+  body: string;
+  amount: number | string | null;
+  created_at: string;
+}
+
+export const toChatMessage = (row: ChatMessageRow): ChatMessage => ({
+  id: row.id,
+  conversationId: row.conversation_id,
+  senderId: row.sender_id,
+  kind: row.kind,
+  body: row.body,
+  amount: toAmount(row.amount),
+  createdAt: row.created_at,
+});
+
+export interface CommunityPostRow {
+  id: string;
+  author_id: string;
+  author_name: string;
+  author_role: Role | '';
+  body: string;
+  image_path: string | null;
+  created_at: string;
+  // Embedded counts: community_likes(count), community_comments(count).
+  community_likes?: { count: number }[];
+  community_comments?: { count: number }[];
+}
+
+export const toCommunityPost = (row: CommunityPostRow, likedByMe: boolean): CommunityPost => ({
+  id: row.id,
+  authorId: row.author_id,
+  authorName: row.author_name,
+  authorRole: row.author_role,
+  body: row.body,
+  imagePath: row.image_path,
+  createdAt: row.created_at,
+  likeCount: row.community_likes?.[0]?.count ?? 0,
+  commentCount: row.community_comments?.[0]?.count ?? 0,
+  likedByMe,
+});
+
+export interface CommunityCommentRow {
+  id: string;
+  post_id: string;
+  author_id: string;
+  author_name: string;
+  author_role: Role | '';
+  body: string;
+  created_at: string;
+}
+
+export const toCommunityComment = (row: CommunityCommentRow): CommunityComment => ({
+  id: row.id,
+  postId: row.post_id,
+  authorId: row.author_id,
+  authorName: row.author_name,
+  authorRole: row.author_role,
+  body: row.body,
+  createdAt: row.created_at,
+});
+
+/** Supabase error codes meaning a table or function does not exist yet (an SQL file has not been run). */
+export const NOT_SET_UP_CODES = new Set(['PGRST202', 'PGRST205', '42P01', '42883']);
 
 export interface WorkerRow {
   id: string;

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { CalendarDays, CheckCircle2, ClipboardList, MapPin, MessageSquareText, type LucideIcon } from 'lucide-react';
+import { Banknote, CalendarDays, CheckCircle2, ClipboardList, MapPin, type LucideIcon } from 'lucide-react';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { TradeBadge } from '@/components/ui/TradeBadge';
-import { cx, joinWithOr } from '@/lib/utils';
+import { cx, formatPrice } from '@/lib/utils';
 import type { ServiceRequest } from '@/types';
 
 interface Props {
@@ -12,8 +12,6 @@ interface Props {
 }
 
 export default function ConfirmationCard({ request, onViewBoard, onPostAnother }: Props) {
-  const channelText = joinWithOr(request.channels.map((channel) => channel.toLowerCase()));
-
   return (
     <div className="rounded-2xl border border-emerald-200 bg-white shadow-sm transition-colors dark:border-emerald-500/30 dark:bg-ink-900">
       <div className="flex items-start gap-3 rounded-t-2xl bg-emerald-50 px-5 py-4 dark:bg-emerald-500/10 sm:px-6">
@@ -21,7 +19,8 @@ export default function ConfirmationCard({ request, onViewBoard, onPostAnother }
         <div>
           <h2 className="text-lg font-bold text-ink-900 dark:text-white">Request posted!</h2>
           <p className="mt-0.5 text-sm text-ink-600 dark:text-ink-300">
-            Your job is now on the LocalBridge Dashboard. The JobDrop matchmaker will follow up via {channelText} to coordinate the right local pro.
+            Your job is now on the LocalBridge Dashboard. When a Worker picks it up or makes an offer, you&apos;ll get their message in Chat, and you choose
+            who does the job.
           </p>
         </div>
       </div>
@@ -38,8 +37,8 @@ export default function ConfirmationCard({ request, onViewBoard, onPostAnother }
         <DetailRow icon={ClipboardList} label="Details">
           {request.details}
         </DetailRow>
-        <DetailRow icon={MessageSquareText} label="Posted by">
-          {request.name} — reply via {request.channels.join(', ')}
+        <DetailRow icon={Banknote} label="Your price">
+          {request.price !== null ? formatPrice(request.price) : 'Open to offers'}
         </DetailRow>
       </div>
 

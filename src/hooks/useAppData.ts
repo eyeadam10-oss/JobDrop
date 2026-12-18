@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { NEXT_STATUS } from '@/constants';
+import { useCallback, useEffect, useState } from 'react';
 import {
   jobAdvertInsert,
   jobApplicationInsert,
@@ -116,15 +115,14 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     return request;
   };
 
-  const advanceRequestStatus = async (id: string) => {
-    const current = requests.find((request) => request.id === id);
-    if (!current) return;
-    const result = await supabase.from('service_requests').update({ status: NEXT_STATUS[current.status] }).eq('id', id).select();
-    const [row] = rowsOf<ServiceRequestRow>(result);
-    if (!row) throw new Error('Only the person who posted this job, or an admin, can change its status.');
-    const updated = toServiceRequest(row);
-    setRequests((previous) => previous.map((request) => (request.id === id ? updated : request)));
-  };
+  /** Reloads one quick job, e.g. after picking it up or agreeing a price in Chat changed its status. */
+  const refreshRequest = useCallback(async (id: string) => {
+    const { data, error } = await supabase.from('service_requests').select('*').eq('id', id).maybeSingle();
+    if (error) return;
+    setRequests((previous) =>
+      data ? previous.map((request) => (request.id === id ? toServiceRequest(data as ServiceRequestRow) : request)) : previous.filter((request) => request.id !== id),
+    );
+  }, []);
 
   const removeRequest = async (id: string) => {
     await deleteRow('service_requests', id, 'Only the person who posted this job, or an admin, can remove it.');
@@ -192,7 +190,7 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     loadError,
     reload: () => setReloadCount((count) => count + 1),
     addRequest,
-    advanceRequestStatus,
+    refreshRequest,
     removeRequest,
     addWorker,
     addAdvert,

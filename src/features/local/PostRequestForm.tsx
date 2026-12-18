@@ -1,20 +1,21 @@
 import { useState, type FormEvent } from 'react';
-import { CalendarDays, MapPin, MessageSquare, Send, Sparkles } from 'lucide-react';
+import { Banknote, CalendarDays, MapPin, MessageSquare, Send, Sparkles } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
-import { CHANNELS, TIMINGS, TRADES, TRADE_STYLES } from '@/constants';
-import { cx, errorMessage } from '@/lib/utils';
-import type { ContactChannel, NewServiceRequest, Timing, Trade } from '@/types';
+import { MAX_PRICE, TIMINGS, TRADES, TRADE_STYLES } from '@/constants';
+import { cx, errorMessage, formatPrice, parsePrice } from '@/lib/utils';
+import type { NewServiceRequest, Timing, Trade } from '@/types';
 
-// The poster's name and contact details come from their account.
+// The poster's name comes from their account. Workers reply in JobDrop's own Chat.
 interface FormState {
   trade: Trade | '';
   location: string;
   details: string;
   timing: Timing | '';
   timingDate: string;
-  channels: ContactChannel[];
+  /** Empty means "open to offers". */
+  price: string;
 }
 
 type FormErrors = Partial<Record<keyof FormState, string>>;
@@ -25,17 +26,19 @@ const EMPTY_FORM: FormState = {
   details: '',
   timing: '',
   timingDate: '',
-  channels: [],
+  price: '',
 };
 
 function validate(form: FormState): FormErrors {
   const errors: FormErrors = {};
+  const price = parsePrice(form.price);
   if (!form.trade) errors.trade = 'Pick a trade for the job.';
   if (!form.location.trim()) errors.location = 'Add a postcode or area so pros can be matched locally.';
   if (form.details.trim().length < 10) errors.details = 'Give a short summary (at least 10 characters).';
   if (!form.timing) errors.timing = 'Choose when you need the work done.';
   if (form.timing === 'Specific Date' && !form.timingDate) errors.timingDate = 'Pick the date you prefer.';
-  if (form.channels.length === 0) errors.channels = 'Select at least one way for the matchmaker to reach you.';
+  if (price !== null && (Number.isNaN(price) || price <= 0)) errors.price = 'Enter a price like 60 or 59.50, or leave it empty.';
+  else if (price !== null && price > MAX_PRICE) errors.price = `Enter a price of up to ${formatPrice(MAX_PRICE)}.`;
   return errors;
 }
 
@@ -49,10 +52,6 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
 
   const update = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const toggleChannel = (channel: ContactChannel) => {
-    update('channels', form.channels.includes(channel) ? form.channels.filter((c) => c !== channel) : [...form.channels, channel]);
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -70,7 +69,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         details: form.details.trim(),
         timing: form.timing,
         timingDate: form.timing === 'Specific Date' ? form.timingDate : undefined,
-        channels: form.channels,
+        price: parsePrice(form.price),
       });
       setForm(EMPTY_FORM);
     } catch (caught) {
@@ -132,14 +131,20 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         )}
       </Field>
 
-      <Field group label="Preferred Contact Channels" required error={errors.channels}>
-        <div className="flex flex-wrap gap-2">
-          {CHANNELS.map((channel) => (
-            <Pill key={channel} tone="amber" active={form.channels.includes(channel)} onClick={() => toggleChannel(channel)}>
-              {channel}
-            </Pill>
-          ))}
+      <Field label="Your price" hint="optional" icon={<Banknote className={iconClass} />} error={errors.price}>
+        <div className="relative max-w-[12rem]">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-500 dark:text-ink-400">£</span>
+          <input
+            value={form.price}
+            onChange={(event) => update('price', event.target.value)}
+            inputMode="decimal"
+            placeholder="e.g. 60"
+            className={cx(inputClass, 'pl-7')}
+          />
         </div>
+        <span className="mt-1.5 block text-xs text-ink-500 dark:text-ink-400">
+          What you'll pay for the job. Leave it empty if you're open to offers. Workers can take your price or offer their own, and you agree the price in Chat.
+        </span>
       </Field>
 
       <FormError message={submitError} />

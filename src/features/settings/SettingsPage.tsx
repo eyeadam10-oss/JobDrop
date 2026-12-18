@@ -78,7 +78,8 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
       <SettingsSection icon={ShieldCheck} title="Privacy & Data" description="Where JobDrop keeps your information.">
         <div className="rounded-xl bg-ink-50 p-4 text-sm leading-relaxed text-ink-600 dark:bg-ink-800 dark:text-ink-300">
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
-          on public posts. Preferences on this page stay on this device. Files are not uploaded; only selected filenames are kept.
+          on public posts or in Chat. Chats can only be read by the two people in them. Pictures you post in the Community are stored online and can be seen by
+          logged-in members. Preferences on this page stay on this device. CV and cover letter files are not uploaded; only their filenames are kept.
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           {confirmReset ? (

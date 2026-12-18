@@ -4,7 +4,7 @@ import { useAuth } from '@/auth/authContext';
 import { FormError } from '@/components/ui/Field';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { ROLE_LABELS, STAFF_PATH } from '@/constants';
-import { rowsOf } from '@/lib/db';
+import { NOT_SET_UP_CODES, rowsOf } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import { cx, errorMessage, formatDay } from '@/lib/utils';
 import type { Role, StaffInvite, StaffMember } from '@/types';
@@ -25,8 +25,6 @@ interface InviteRow {
   expires_at: string;
 }
 
-// Supabase error codes meaning supabase/003_staff.sql has not been run yet.
-const NOT_SET_UP = new Set(['PGRST202', 'PGRST205', '42P01', '42883']);
 
 function inviteMessage(email: string, code: string) {
   return [
@@ -55,7 +53,8 @@ export function TeamHub() {
       supabase.rpc('list_staff'),
       supabase.from('staff_invites').select('id, email, created_at, expires_at').is('used_at', null).order('created_at', { ascending: false }),
     ]);
-    if (staffResult.error && NOT_SET_UP.has(staffResult.error.code)) {
+    // Supabase says the function does not exist: supabase/003_staff.sql has not been run yet.
+    if (staffResult.error && NOT_SET_UP_CODES.has(staffResult.error.code)) {
       setState('not-set-up');
       return;
     }

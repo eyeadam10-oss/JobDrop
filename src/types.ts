@@ -13,7 +13,7 @@ export type ReportStatus = 'Open' | 'Investigating' | 'Resolved';
 export type Role = 'customer' | 'worker' | 'staff';
 
 /** Every screen in the app. There is no router: App.tsx renders the page for this value. */
-export type Page = 'home' | 'local-post' | 'local-board' | 'jobs-dashboard' | 'jobs-advertise' | 'settings' | 'admin';
+export type Page = 'home' | 'local-post' | 'local-board' | 'jobs-dashboard' | 'jobs-advertise' | 'chat' | 'community' | 'settings' | 'admin';
 export type JobView = 'dashboard' | 'advertise';
 
 export interface Profile {
@@ -35,8 +35,11 @@ export interface ServiceRequest {
   details: string;
   timing: Timing;
   timingDate?: string;
-  channels: ContactChannel[];
+  /** What the customer will pay, in pounds; null means "open to offers". */
+  price: number | null;
   status: RequestStatus;
+  /** The Worker whose offer was accepted, once the job is Matched. */
+  acceptedWorkerId: string | null;
   createdAt: string;
 }
 
@@ -144,6 +147,74 @@ export interface StaffInvite {
   expiresAt: string;
 }
 
+/**
+ * A private chat between a customer and one Worker about one quick job (see supabase/004_communication.sql).
+ * open: being discussed · accepted: this Worker got the job · declined: the customer said no ·
+ * withdrawn: the Worker pulled out · closed: the job went to someone else or was removed.
+ */
+export type ChatStatus = 'open' | 'accepted' | 'declined' | 'withdrawn' | 'closed';
+export type OfferState = 'pending' | 'accepted' | 'declined';
+
+export interface Conversation {
+  id: string;
+  requestId: string | null;
+  /** e.g. "Cleaner · Bristol, BS7". */
+  jobTitle: string;
+  customerId: string;
+  workerId: string;
+  customerName: string;
+  workerName: string;
+  status: ChatStatus;
+  /** The latest offer, who made it and whether it has been answered. */
+  offerAmount: number | null;
+  offerBy: string | null;
+  offerState: OfferState | null;
+  lastMessageAt: string;
+  lastSenderId: string | null;
+  lastPreview: string;
+  customerReadAt: string | null;
+  workerReadAt: string | null;
+  createdAt: string;
+}
+
+/** text: a message · offer: a price offer · event: something that happened, e.g. "picked_up". */
+export type ChatMessageKind = 'text' | 'offer' | 'event';
+
+export interface ChatMessage {
+  id: string;
+  conversationId: string;
+  senderId: string | null;
+  kind: ChatMessageKind;
+  /** The message text, or for events a code such as "offer_accepted". */
+  body: string;
+  amount: number | null;
+  createdAt: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorRole: Role | '';
+  body: string;
+  /** Path of the picture in the "community" storage bucket. */
+  imagePath: string | null;
+  createdAt: string;
+  likeCount: number;
+  commentCount: number;
+  likedByMe: boolean;
+}
+
+export interface CommunityComment {
+  id: string;
+  postId: string;
+  authorId: string;
+  authorName: string;
+  authorRole: Role | '';
+  body: string;
+  createdAt: string;
+}
+
 /** Preferences kept in this browser only. */
 export interface AppSettings {
   emailAlerts: boolean;
@@ -154,7 +225,7 @@ export interface AppSettings {
 }
 
 // Shapes the forms submit; the database fills in ids, owners, timestamps and statuses.
-export type NewServiceRequest = Omit<ServiceRequest, 'id' | 'posterId' | 'name' | 'status' | 'createdAt'>;
+export type NewServiceRequest = Omit<ServiceRequest, 'id' | 'posterId' | 'name' | 'status' | 'acceptedWorkerId' | 'createdAt'>;
 export type NewWorker = Omit<Worker, 'id' | 'userId'>;
 export type NewJobAdvert = Omit<JobAdvert, 'id' | 'posterId' | 'applicationCount' | 'createdAt'>;
 export type NewJobApplication = Omit<JobApplication, 'id' | 'applicantId' | 'createdAt'>;

@@ -3,6 +3,13 @@ export function cx(...classes: Array<string | false | null | undefined>): string
   return classes.filter(Boolean).join(' ');
 }
 
+/** A random id. crypto.randomUUID only exists on https and localhost, hence the fallback. */
+export function randomId(): string {
+  return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 /** A readable message from anything that was thrown. */
 export function errorMessage(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Something went wrong. Please try again.';
@@ -37,6 +44,23 @@ const compactNumber = new Intl.NumberFormat('en-GB', { notation: 'compact', maxi
 /** 1284 → "1,284"; 12_900 → "12.9K". In full under 10,000, compact above. */
 export function formatCount(value: number): string {
   return Math.abs(value) < 10_000 ? fullNumber.format(Math.round(value)) : compactNumber.format(value);
+}
+
+/** 50 → "£50", 49.5 → "£49.50". */
+export function formatPrice(amount: number): string {
+  const whole = Number.isInteger(amount);
+  return new Intl.NumberFormat('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(amount);
+}
+
+/**
+ * Reads a price typed into a form: "" → null, "45" or "£45.50" → a number.
+ * Returns NaN when the text is not a usable price.
+ */
+export function parsePrice(text: string): number | null {
+  const cleaned = text.replace(/[£,\s]/g, '');
+  if (!cleaned) return null;
+  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return Number.NaN;
+  return Number(cleaned);
 }
 
 /** "2026-12-17" → "17 Dec". */

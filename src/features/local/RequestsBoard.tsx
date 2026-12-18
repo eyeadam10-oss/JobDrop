@@ -6,16 +6,20 @@ import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { Pill } from '@/components/ui/Pill';
 import { primaryButtonClass } from '@/components/ui/styles';
 import { TRADES } from '@/constants';
-import { cx } from '@/lib/utils';
-import type { NewWorker, ServiceRequest, Trade, Worker } from '@/types';
-import RequestCard from './RequestCard';
+import { cx, plural } from '@/lib/utils';
+import type { Conversation, NewWorker, Profile, ServiceRequest, Trade, Worker } from '@/types';
+import PickUpDialog from './PickUpDialog';
+import RequestCard, { type CardAction } from './RequestCard';
 import WorkerStrip from './WorkerStrip';
 
 interface Props {
   requests: ServiceRequest[];
   workers: Worker[];
+  /** The logged-in person's chats, to show "Open chat" instead of "Pick up job". */
+  conversations: Conversation[];
   highlightId: string | null;
-  onAdvanceStatus: (id: string) => void;
+  onPickUp: (requestId: string, amount: number | null, note: string) => Promise<void>;
+  onOpenChat: (conversationId: string) => void;
   onRemoveRequest: (id: string) => void;
   onReport: (targetName: string) => void;
   onAddWorker: (worker: NewWorker) => Promise<void>;
@@ -24,11 +28,41 @@ interface Props {
   initialTrade?: Trade | 'All';
 }
 
+const LIVE_CHAT = new Set(['open', 'accepted']);
+
+/** What the logged-in person can do with one job; see CardAction. */
+function cardAction(request: ServiceRequest, profile: Profile | null, signedIn: boolean, conversations: Conversation[]): CardAction {
+  if (!signedIn) return { kind: 'login' };
+  if (!profile) return null;
+
+  if (profile.id === request.posterId) {
+    const live = conversations.filter((conversation) => conversation.requestId === request.id && LIVE_CHAT.has(conversation.status));
+    if (live.length === 0) return request.status === 'matched' ? null : { kind: 'note', text: 'No Workers yet' };
+    const agreed = live.find((conversation) => conversation.status === 'accepted');
+    return {
+      kind: 'open-chat',
+      conversationId: (agreed ?? live[0]).id,
+      label: agreed ? `Open chat with ${agreed.workerName}` : `Open chat · ${plural(live.length, 'Worker')} interested`,
+    };
+  }
+
+  if (!canTakeWork(profile)) return null;
+  const mine = conversations.find((conversation) => conversation.requestId === request.id && conversation.workerId === profile.id);
+  if (mine && LIVE_CHAT.has(mine.status)) {
+    return { kind: 'open-chat', conversationId: mine.id, label: mine.status === 'accepted' ? 'You got this job · Open chat' : 'Open chat' };
+  }
+  if (request.status === 'matched') return { kind: 'note', text: 'Taken' };
+  if (mine?.status === 'declined') return { kind: 'note', text: 'Customer chose not to go ahead' };
+  return { kind: 'pick-up' };
+}
+
 export default function RequestsBoard({
   requests,
   workers,
+  conversations,
   highlightId,
-  onAdvanceStatus,
+  onPickUp,
+  onOpenChat,
   onRemoveRequest,
   onReport,
   onAddWorker,
@@ -38,6 +72,7 @@ export default function RequestsBoard({
   const { profile, signedIn, openAuth } = useAuth();
   const [tradeFilter, setTradeFilter] = useState<Trade | 'All'>(initialTrade);
   const [search, setSearch] = useState('');
+  const [pickingUp, setPickingUp] = useState<ServiceRequest | null>(null);
 
   const query = search.trim().toLowerCase();
   const hasActiveFilters = tradeFilter !== 'All' || query !== '';
@@ -108,19 +143,31 @@ export default function RequestsBoard({
               key={request.id}
               request={request}
               highlighted={highlightId === request.id}
+              action={cardAction(request, profile, signedIn, conversations)}
               canManage={canManage(profile, request.posterId)}
               canReport={canReport(profile, request.posterId)}
-              isGuest={!signedIn}
-              onAdvanceStatus={() => onAdvanceStatus(request.id)}
+              onLogin={loginToPickUp}
+              onPickUp={() => setPickingUp(request)}
+              onOpenChat={onOpenChat}
               onRemove={() => onRemoveRequest(request.id)}
               onReport={() => onReport(request.name)}
-              onLogin={loginToPickUp}
             />
           ))}
         </ul>
       )}
 
       {profile && <WorkerStrip workers={workers} canAdd={canTakeWork(profile)} onAddWorker={onAddWorker} />}
+
+      {pickingUp && (
+        <PickUpDialog
+          request={pickingUp}
+          onClose={() => setPickingUp(null)}
+          onConfirm={async (amount, note) => {
+            await onPickUp(pickingUp.id, amount, note);
+            setPickingUp(null);
+          }}
+        />
+      )}
     </div>
   );
 }

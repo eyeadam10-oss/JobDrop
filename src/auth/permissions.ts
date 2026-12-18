@@ -12,6 +12,8 @@ export function canViewPage(page: Page, profile: Profile | null): boolean {
     case 'jobs-advertise':
     case 'local-post':
       return canPost(profile);
+    case 'chat':
+    case 'community':
     case 'settings':
       return profile !== null;
     case 'admin':

@@ -55,29 +55,27 @@ export const REPORT_TARGET_LABELS: Record<ReportTarget, string> = {
   customer: 'Customer reported by Worker',
 };
 
-export const NEXT_STATUS: Record<RequestStatus, RequestStatus> = {
-  new: 'contacting',
-  contacting: 'matched',
-  matched: 'new',
-};
-
-export const STATUS_META: Record<RequestStatus, { label: string; shortLabel: string; classes: string }> = {
+/**
+ * A quick job's status follows its chats: a Worker picks it up → "Workers interested";
+ * an offer is accepted → "Matched". Nobody sets it by hand.
+ */
+export const STATUS_META: Record<RequestStatus, { label: string; classes: string }> = {
   new: {
-    label: 'New — Needs Match',
-    shortLabel: 'New',
+    label: 'New',
     classes: 'bg-amber-100 text-amber-800 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30',
   },
   contacting: {
-    label: 'Contacting Pros',
-    shortLabel: 'Contacting Pros',
+    label: 'Workers interested',
     classes: 'bg-accent-100 text-accent-800 ring-accent-200 dark:bg-accent-500/15 dark:text-accent-300 dark:ring-accent-500/30',
   },
   matched: {
     label: 'Matched',
-    shortLabel: 'Matched',
     classes: 'bg-emerald-100 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30',
   },
 };
+
+/** The most anyone can ask or offer for a quick job, in pounds (the database checks the same). */
+export const MAX_PRICE = 100_000;
 
 export const TRADE_STYLES: Record<Trade, { icon: string; badge: string }> = {
   Cleaner: { icon: '🧹', badge: 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:ring-sky-500/30' },
