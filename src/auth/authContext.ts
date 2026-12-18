@@ -9,6 +9,8 @@ export interface SignUpInput {
   phone: string;
   password: string;
   role: Role;
+  /** Required for staff accounts: the one-time code from the invite. */
+  inviteCode?: string;
 }
 
 export interface AuthPrompt {

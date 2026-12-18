@@ -27,12 +27,17 @@ export const SHOW_STATS_FROM = {
 export const ROLE_LABELS: Record<Role, string> = {
   customer: 'Customer / Employer',
   worker: 'Worker / Job seeker',
+  staff: 'JobDrop team',
 };
 
 export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   customer: 'Post quick jobs for local pros and advertise jobs.',
   worker: 'Pick up quick jobs and apply for advertised jobs.',
+  staff: 'Run JobDrop from Admin Control.',
 };
+
+/** The address of the staff login page. */
+export const STAFF_PATH = '/admin';
 
 export const TRADES: Trade[] = ['Cleaner', 'Car Detailer', 'Landscaper', 'Builder', 'Gardener'];
 export const TIMINGS: Timing[] = ['This Week', 'Weekends', 'Flexible', 'Specific Date'];

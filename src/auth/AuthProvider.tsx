@@ -12,6 +12,10 @@ function friendlyAuthError(message: string): string {
   if (text.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for the link we sent.';
   if (text.includes('already registered')) return 'An account with this email already exists. Try logging in instead.';
   if (text.includes('rate limit')) return 'Too many attempts. Please wait a few minutes and try again.';
+  // The database refuses the account; for staff this means the invite did not match.
+  if (text.includes('invalid_staff_invite') || text.includes('database error saving new user')) {
+    return 'The account could not be created. For a staff account, check that the email and invite code match your invite, and that the code has not expired or been used.';
+  }
   return message;
 }
 
@@ -78,7 +82,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         email: input.email,
         password: input.password,
         options: {
-          data: { full_name: input.fullName, phone: input.phone, role: input.role },
+          data: { full_name: input.fullName, phone: input.phone, role: input.role, ...(input.inviteCode ? { invite_code: input.inviteCode } : {}) },
           emailRedirectTo: window.location.origin,
         },
       });

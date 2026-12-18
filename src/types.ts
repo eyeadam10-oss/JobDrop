@@ -6,8 +6,11 @@ export type JobType = 'Full-time' | 'Part-time' | 'Temporary' | 'Apprenticeship'
 export type ReportTarget = 'worker' | 'customer';
 export type ReportStatus = 'Open' | 'Investigating' | 'Resolved';
 
-/** Chosen at sign-up: customers/employers post work; workers/job seekers take it. */
-export type Role = 'customer' | 'worker';
+/**
+ * Chosen at sign-up: customers/employers post work; workers/job seekers take it.
+ * Staff are the JobDrop team; they join only with an invite code (see supabase/003_staff.sql).
+ */
+export type Role = 'customer' | 'worker' | 'staff';
 
 /** Every screen in the app. There is no router: App.tsx renders the page for this value. */
 export type Page = 'home' | 'local-post' | 'local-board' | 'jobs-dashboard' | 'jobs-advertise' | 'settings' | 'admin';
@@ -121,6 +124,24 @@ export interface SiteStats {
   byTrade: Partial<Record<Trade, number>>;
   /** Approved reviews per star rating, keyed "1" to "5". */
   ratingCounts: Record<string, number>;
+}
+
+/** Someone with access to Admin Control (Admin Control → Team). */
+export interface StaffMember {
+  id: string;
+  fullName: string;
+  email: string;
+  role: Role;
+  isAdmin: boolean;
+  createdAt: string;
+}
+
+/** An invite for a work email that has not been used yet. */
+export interface StaffInvite {
+  id: string;
+  email: string;
+  createdAt: string;
+  expiresAt: string;
 }
 
 /** Preferences kept in this browser only. */

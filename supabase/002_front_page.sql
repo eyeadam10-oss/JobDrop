@@ -107,7 +107,7 @@ returns json
 language sql stable security definer set search_path = ''
 as $$
   select json_build_object(
-    'members', (select count(*) from public.profiles),
+    'members', (select count(*) from public.profiles where role in ('customer', 'worker')),
     'workers', (select count(*) from public.profiles where role = 'worker'),
     'customers', (select count(*) from public.profiles where role = 'customer'),
     'quick_jobs', (select count(*) from public.service_requests),

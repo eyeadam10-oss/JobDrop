@@ -420,8 +420,12 @@ create policy "Admins can remove reviews" on public.reviews
 
 -- =====================================================================
 -- Making someone an admin
--- Sign up in the app first, then run this with their email address:
+-- Staff accounts are created with invites: see 003_staff.sql. The owner runs
+--   select public.create_owner_invite('you@yourcompany.com');
+-- once, then uses the code at <site>/admin -> "I have an invite". After that,
+-- invite the team from Admin Control -> Team.
 --
+-- To give an existing member account admin access instead, run:
 --   update public.profiles set is_admin = true
 --   where id = (select id from auth.users where email = 'you@example.com');
 -- =====================================================================

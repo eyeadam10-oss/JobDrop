@@ -7,6 +7,7 @@ import AppSidebar from '@/components/layout/AppSidebar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
 import AdminControl from '@/features/admin/AdminControl';
+import StaffLogin from '@/features/admin/StaffLogin';
 import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ConfirmationCard from '@/features/local/ConfirmationCard';
@@ -14,16 +15,26 @@ import PostRequestForm from '@/features/local/PostRequestForm';
 import RequestsBoard from '@/features/local/RequestsBoard';
 import ReportModal from '@/features/report/ReportModal';
 import SettingsPage from '@/features/settings/SettingsPage';
+import { STAFF_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { cx, errorMessage, scrollToTop } from '@/lib/utils';
-import type { NewServiceRequest, Page, ServiceRequest, Trade } from '@/types';
+import type { NewServiceRequest, Page, Profile, ServiceRequest, Trade } from '@/types';
+
+/** True when the site was opened at the staff address, e.g. jobdrop.example/admin. */
+const openedAtStaffPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === STAFF_PATH;
+
+/** Where someone lands when they have not picked a page: staff in Admin Control, members on JobAlert. */
+function landingPage(signedIn: boolean, profile: Profile | null): Page {
+  if (profile?.isAdmin) return 'admin';
+  return signedIn ? 'jobs-dashboard' : 'home';
+}
 
 export default function App() {
   const auth = useAuth();
   const data = useAppData(auth.profile, auth.ready);
 
-  /** The page asked for, or null to pick automatically: the front page for visitors, JobAlert for members. */
-  const [requestedPage, setRequestedPage] = useState<Page | null>(null);
+  /** The page asked for, or null to pick automatically (see landingPage). */
+  const [requestedPage, setRequestedPage] = useState<Page | null>(() => (openedAtStaffPath() ? 'admin' : null));
   /** Filters handed to a board when it is opened from the front page. */
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
   const [jobSearch, setJobSearch] = useState('');
@@ -35,17 +46,26 @@ export default function App() {
   /** Error from a button action (remove, change status…), shown above the page. */
   const [notice, setNotice] = useState('');
 
-  const automaticPage: Page = auth.signedIn ? 'jobs-dashboard' : 'home';
+  const automaticPage = landingPage(auth.signedIn, auth.profile);
 
   // Decide the first page once the saved login has been checked, then keep it, so logging in
   // from the front page (e.g. to leave a review) does not jump somewhere else.
   useEffect(() => {
-    if (auth.ready && requestedPage === null) setRequestedPage(auth.signedIn ? 'jobs-dashboard' : 'home');
-  }, [auth.ready, auth.signedIn, requestedPage]);
+    if (auth.ready && requestedPage === null) setRequestedPage(landingPage(auth.signedIn, auth.profile));
+  }, [auth.ready, auth.signedIn, auth.profile, requestedPage]);
 
   const wanted = requestedPage ?? automaticPage;
+  /** Admin Control was asked for by someone without staff access: show the staff login instead. */
+  const staffGate = wanted === 'admin' && !auth.profile?.isAdmin;
   // A page the visitor may not open (e.g. after logging out) falls back to the automatic one.
   const page = canViewPage(wanted, auth.profile) ? wanted : automaticPage;
+  const atStaffAddress = staffGate || page === 'admin';
+
+  // Keep the address bar in step: /admin for the staff pages, the plain site address otherwise.
+  useEffect(() => {
+    const path = atStaffAddress ? STAFF_PATH : '/';
+    if (window.location.pathname !== path) window.history.replaceState(null, '', path + window.location.search);
+  }, [atStaffAddress]);
 
   const navigate = (next: Page) => {
     setRequestedPage(next);
@@ -77,11 +97,12 @@ export default function App() {
 
   const openReport = (targetName = '') => setReportTarget(targetName);
 
-  const signOut = () => {
-    setRequestedPage('home');
+  const signOutTo = (next: Page) => {
+    setRequestedPage(next);
     setLastPosted(null);
     runAction(auth.signOut());
   };
+  const signOut = () => signOutTo('home');
 
   const postRequest = async (input: NewServiceRequest) => {
     setLastPosted(await data.addRequest(input));
@@ -205,12 +226,21 @@ export default function App() {
     </>
   );
 
-  // Returning members should not see the front page flash before their dashboard.
-  if (requestedPage === null && !auth.ready) {
+  // Returning members should not see the front page (or the staff login) flash before their page.
+  if (!auth.ready && (requestedPage === null || staffGate)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ink-50 dark:bg-ink-950">
         <Loader2 className="h-6 w-6 animate-spin text-accent-600 dark:text-accent-400" aria-label="Loading JobDrop" />
       </div>
+    );
+  }
+
+  if (staffGate) {
+    return (
+      <>
+        <StaffLogin onLeave={() => navigateFromMenu('home')} onSignOut={() => signOutTo('admin')} />
+        {modals}
+      </>
     );
   }
 

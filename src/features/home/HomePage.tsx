@@ -79,7 +79,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
         <JoinSection actions={actions} />
       </main>
 
-      <HomeFooter actions={actions} signedIn={signedIn} />
+      <HomeFooter actions={actions} signedIn={signedIn} onStaffLogin={() => onNavigate('admin')} />
 
       {reviewOpen && signedIn && (
         <ReviewModal myReview={site.myReview} onSubmit={site.submitReview} onRemove={site.removeMyReview} onClose={() => setReviewOpen(false)} />
@@ -153,8 +153,8 @@ function HomeNav({ signedIn, onOpenDashboard }: { signedIn: boolean; onOpenDashb
   );
 }
 
-function HomeFooter({ actions, signedIn }: { actions: HomeActions; signedIn: boolean }) {
-  const { openAuth } = useAuth();
+function HomeFooter({ actions, signedIn, onStaffLogin }: { actions: HomeActions; signedIn: boolean; onStaffLogin: () => void }) {
+  const { openAuth, profile } = useAuth();
   const linkClass = 'text-sm text-ink-600 transition hover:text-accent-700 dark:text-ink-300 dark:hover:text-accent-400';
 
   return (
@@ -212,6 +212,11 @@ function HomeFooter({ actions, signedIn }: { actions: HomeActions; signedIn: boo
                 </li>
               </>
             )}
+            <li>
+              <button type="button" onClick={onStaffLogin} className={linkClass}>
+                {profile?.isAdmin ? 'Admin Control' : 'Staff login'}
+              </button>
+            </li>
           </ul>
         </div>
       </div>

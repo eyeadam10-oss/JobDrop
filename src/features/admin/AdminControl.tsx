@@ -1,17 +1,19 @@
 import { useState, type ReactNode } from 'react';
-import { AlertTriangle, BriefcaseBusiness, CheckCircle2, ClipboardList, Flag, MessageSquare, ShieldCheck, Users, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, BriefcaseBusiness, CheckCircle2, ClipboardList, Flag, MessageSquare, ShieldCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cx } from '@/lib/utils';
 import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
+import { TeamHub } from './TeamHub';
 
-type AdminTab = 'customers' | 'workers' | 'complaints' | 'reviews';
+type AdminTab = 'customers' | 'workers' | 'complaints' | 'reviews' | 'team';
 
 const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: 'customers', label: 'Customer Hub', icon: Users },
   { id: 'workers', label: 'Employee / Worker Hub', icon: BriefcaseBusiness },
   { id: 'complaints', label: 'Complaints Hub', icon: Flag },
   { id: 'reviews', label: 'Reviews Hub', icon: MessageSquare },
+  { id: 'team', label: 'Team', icon: UsersRound },
 ];
 
 /** Shown only to accounts marked as admin in the database (see supabase/schema.sql). */
@@ -80,6 +82,7 @@ export default function AdminControl({
           {activeTab === 'workers' && <WorkerHub workers={workers} applications={applications} />}
           {activeTab === 'complaints' && <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} onReport={() => onReport('')} />}
           {activeTab === 'reviews' && <ReviewsHub reviews={reviews} onSetApproved={onSetReviewApproved} onRemoveReview={onRemoveReview} />}
+          {activeTab === 'team' && <TeamHub />}
         </div>
       </section>
     </div>
