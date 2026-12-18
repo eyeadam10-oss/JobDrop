@@ -42,6 +42,12 @@ export interface AuthContextValue {
   resetPassword: (email: string, code: string, newPassword: string) => Promise<void>;
   /** Deletes the logged-in member's account and everything it posted, after checking their password. */
   deleteAccount: (password: string) => Promise<void>;
+  /** True after someone arrives from the link in a password reset email: they must choose a new password. */
+  passwordRecovery: boolean;
+  /** Saves a new password for the logged-in account. */
+  setNewPassword: (newPassword: string) => Promise<void>;
+  /** Closes the "Choose a new password" window. */
+  finishPasswordRecovery: () => void;
   signOut: () => Promise<void>;
   updateProfile: (changes: { fullName: string; phone: string }) => Promise<void>;
   authPrompt: AuthPrompt | null;

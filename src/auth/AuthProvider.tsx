@@ -1,10 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { COMMUNITY_BUCKET } from '@/features/community/images';
 import { NOT_SET_UP_CODES, rowOf, toProfile, type ProfileRow } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types';
 import { AuthContext, type AuthContextValue, type AuthPrompt, type SignUpInput } from './authContext';
+import NewPasswordDialog from './NewPasswordDialog';
 
 /** Turns Supabase's auth errors into plain language. */
 function friendlyAuthError(error: { message: string; code?: string }): string {
@@ -38,12 +39,18 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   const [profileLoadedFor, setProfileLoadedFor] = useState<string | null>(null);
   const [profileError, setProfileError] = useState('');
   const [authPrompt, setAuthPrompt] = useState<AuthPrompt | null>(null);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
+  // True while the "Forgot password?" code form is saving a new password itself.
+  const resettingWithCode = useRef(false);
 
   // Supabase reports the saved login first, then every log-in, log-out and token refresh.
+  // PASSWORD_RECOVERY means the person opened the link in a reset email and must choose a new password.
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       setSessionChecked(true);
+      if (event === 'PASSWORD_RECOVERY' && !resettingWithCode.current) setPasswordRecovery(true);
+      if (event === 'SIGNED_OUT') setPasswordRecovery(false);
     });
     return () => data.subscription.unsubscribe();
   }, []);
@@ -118,19 +125,34 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     },
 
     sendPasswordResetCode: async (resetEmail) => {
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail);
+      // If the email has a link instead of a code, the link brings the person back to this site.
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, { redirectTo: window.location.origin });
       if (error) throw new Error(friendlyAuthError(error));
     },
 
     resetPassword: async (resetEmail, code, newPassword) => {
-      const verified = await supabase.auth.verifyOtp({ email: resetEmail, token: code.replace(/\D/g, ''), type: 'recovery' });
-      if (verified.error) throw new Error(friendlyAuthError(verified.error));
-      // The code has now logged the person in; save the new password on their account.
-      const { error } = await supabase.auth.updateUser({ password: newPassword });
-      if (error) {
-        throw new Error(`Your code worked and you are logged in, but the new password was not saved: ${friendlyAuthError(error)} You can use "Forgot password?" again.`);
+      resettingWithCode.current = true;
+      try {
+        const verified = await supabase.auth.verifyOtp({ email: resetEmail, token: code.replace(/\D/g, ''), type: 'recovery' });
+        if (verified.error) throw new Error(friendlyAuthError(verified.error));
+        // The code has now logged the person in; save the new password on their account.
+        const { error } = await supabase.auth.updateUser({ password: newPassword });
+        if (error) {
+          throw new Error(`Your code worked and you are logged in, but the new password was not saved: ${friendlyAuthError(error)} You can use "Forgot password?" again.`);
+        }
+      } finally {
+        resettingWithCode.current = false;
       }
     },
+
+    passwordRecovery,
+
+    setNewPassword: async (newPassword) => {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw new Error(friendlyAuthError(error));
+    },
+
+    finishPasswordRecovery: () => setPasswordRecovery(false),
 
     deleteAccount: async (password) => {
       if (!userId || !email) throw new Error('Please log in first.');
@@ -175,5 +197,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     closeAuth: () => setAuthPrompt(null),
   };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      {passwordRecovery && userId && <NewPasswordDialog />}
+    </AuthContext.Provider>
+  );
 }

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
+import { STAFF_MIN_PASSWORD } from '@/auth/codeHelpers';
 import { ForgotPasswordLink } from '@/auth/codeParts';
 import EmailCodeForm from '@/auth/EmailCodeForm';
 import ResetPasswordForm from '@/auth/ResetPasswordForm';
@@ -8,9 +9,6 @@ import { Field, FormError } from '@/components/ui/Field';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
-
-/** Longer than the 6 characters customers need: staff accounts can see and change everything. */
-const STAFF_MIN_PASSWORD = 10;
 
 type Tab = 'login' | 'invite';
 

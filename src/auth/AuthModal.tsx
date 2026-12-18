@@ -6,12 +6,10 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
 import { cx, errorMessage } from '@/lib/utils';
 import type { Role } from '@/types';
 import { useAuth, type AuthPrompt, type AuthMode } from './authContext';
+import { MEMBER_MIN_PASSWORD } from './codeHelpers';
 import { ForgotPasswordLink } from './codeParts';
 import EmailCodeForm from './EmailCodeForm';
 import ResetPasswordForm from './ResetPasswordForm';
-
-/** Supabase's own minimum for passwords. Staff need 10 (see StaffLogin). */
-const MEMBER_MIN_PASSWORD = 6;
 
 const ROLES: Role[] = ['customer', 'worker'];
 
