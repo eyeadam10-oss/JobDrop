@@ -19,7 +19,7 @@ export default function ConfirmationCard({ request, onViewBoard, onPostAnother }
         <div>
           <h2 className="text-lg font-bold text-ink-900 dark:text-white">Request posted!</h2>
           <p className="mt-0.5 text-sm text-ink-600 dark:text-ink-300">
-            Your job is now on the LocalBridge Dashboard. When a Worker picks it up or makes an offer, you&apos;ll get their message in Chat, and you choose
+            Your job is now on the Quick Jobs dashboard. When a Worker picks it up or makes an offer, you&apos;ll get their message in Chat, and you choose
             who does the job.
           </p>
         </div>
@@ -44,7 +44,7 @@ export default function ConfirmationCard({ request, onViewBoard, onPostAnother }
 
       <div className="flex flex-col gap-3 border-t border-ink-100 px-5 py-4 dark:border-ink-800 sm:flex-row sm:px-6">
         <button type="button" onClick={onViewBoard} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
-          View it on the LocalBridge Dashboard
+          View it on Quick Jobs
         </button>
         <button type="button" onClick={onPostAnother} className={cx(secondaryButtonClass, 'px-5 py-2.5 text-sm')}>
           Post another request

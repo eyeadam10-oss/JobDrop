@@ -166,7 +166,7 @@ function HomeFooter({ actions, signedIn, onStaffLogin }: { actions: HomeActions;
             <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">
-            LocalBridge for quick jobs around the home, and JobAlert for jobs with local employers.
+            Quick Jobs for help around the home, and Job Adverts for jobs with local employers.
           </p>
         </div>
         <div>
@@ -174,12 +174,12 @@ function HomeFooter({ actions, signedIn, onStaffLogin }: { actions: HomeActions;
           <ul className="mt-3 space-y-2">
             <li>
               <button type="button" onClick={actions.openBoard} className={linkClass}>
-                LocalBridge quick jobs
+                Quick Jobs
               </button>
             </li>
             <li>
               <button type="button" onClick={actions.findWork} className={linkClass}>
-                JobAlert jobs
+                Job Adverts
               </button>
             </li>
             <li>

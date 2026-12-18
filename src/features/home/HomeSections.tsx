@@ -66,18 +66,18 @@ export function HomeTicker({ requests, adverts }: { requests: ServiceRequest[]; 
 export function WhatWeDo({ actions }: { actions: HomeActions }) {
   const services = [
     {
-      name: 'LocalBridge',
-      tag: 'Quick jobs',
+      name: 'Quick Jobs',
+      tag: 'Around the home',
       title: 'Get a hand with jobs around the home.',
-      text: 'Need a cleaner, car detailer, landscaper, builder or gardener? Post what you need, where and when. Local pros see it on the LocalBridge board and get in touch.',
+      text: 'Need a cleaner, car detailer, landscaper, builder or gardener? Post what you need, where and when. Local pros see it on the Quick Jobs board and get in touch.',
       points: ['Post a job in about a minute', 'Five local trades to choose from', 'See who is available in your area'],
       photo: PHOTOS.localBridge,
       icon: ClipboardList,
       open: actions.openBoard,
-      openLabel: 'Open LocalBridge',
+      openLabel: 'Open Quick Jobs',
     },
     {
-      name: 'JobAlert',
+      name: 'Job Adverts',
       tag: 'Employment & hiring',
       title: 'Find real jobs with local employers.',
       text: 'Local businesses advertise full-time, part-time and temporary roles and apprenticeships. Job seekers apply in a few clicks, with a CV or cover letter when one is asked for.',
@@ -85,7 +85,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       photo: PHOTOS.jobAlert,
       icon: BriefcaseBusiness,
       open: actions.findWork,
-      openLabel: 'Open JobAlert',
+      openLabel: 'Open Job Adverts',
     },
   ];
 
@@ -167,7 +167,7 @@ const AUDIENCES: Audience[] = [
     steps: [
       { title: 'Create a free account', text: 'Choose Customer / Employer when you sign up. It takes under a minute.' },
       { title: 'Post a quick job', text: 'Pick the trade, add your area, what you need and when.' },
-      { title: 'Hear from local pros', text: 'Your job appears on the LocalBridge board, where local workers can see it.' },
+      { title: 'Hear from local pros', text: 'Your job appears on the Quick Jobs board, where local workers can see it.' },
     ],
     cta: 'Post a quick job',
   },
@@ -178,7 +178,7 @@ const AUDIENCES: Audience[] = [
     steps: [
       { title: 'Create a free account', text: 'Sign up as a Customer / Employer for your business.' },
       { title: 'Advertise the role', text: 'Add the job title, pay, hours and whether you need a CV or cover letter.' },
-      { title: 'Receive applications', text: 'Job seekers apply straight from your advert on the JobAlert board.' },
+      { title: 'Receive applications', text: 'Job seekers apply straight from your advert on the Job Adverts board.' },
     ],
     cta: 'Advertise a job',
   },
@@ -188,7 +188,7 @@ const AUDIENCES: Audience[] = [
     icon: UserRound,
     steps: [
       { title: 'Create a free account', text: 'Choose Worker / Job seeker when you sign up.' },
-      { title: 'Browse both boards', text: 'Find quick jobs near you on LocalBridge and longer-term roles on JobAlert.' },
+      { title: 'Browse both boards', text: 'Find quick jobs near you and longer-term roles in Job Adverts.' },
       { title: 'Apply and get seen', text: 'Apply for jobs in a few clicks and list the days you are free so customers can find you.' },
     ],
     cta: 'Start finding work',

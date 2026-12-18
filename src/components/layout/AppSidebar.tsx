@@ -1,18 +1,16 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   BriefcaseBusiness,
-  ClipboardList,
+  ChevronRight,
   House,
   LogIn,
   LogOut,
   Megaphone,
   Menu,
-  MessageCircle,
   MessagesSquare,
   Settings,
   ShieldCheck,
   UserPlus,
-  UsersRound,
   X,
   type LucideIcon,
 } from 'lucide-react';
@@ -30,44 +28,51 @@ interface NavItem {
   page: Page;
   label: string;
   icon: LucideIcon;
+}
+
+interface SubItem {
+  page: Page;
+  label: string;
+  /** Small second line under the label. */
+  hint: string;
   count?: CountKey;
   /** Show the count only when there is something new, as an alert. */
   alertOnly?: boolean;
 }
 
 interface NavGroup {
+  id: string;
   title: string;
-  subtitle: string;
   icon: LucideIcon;
-  items: NavItem[];
+  items: SubItem[];
 }
 
 const MAIN_GROUPS: NavGroup[] = [
   {
-    title: 'LocalBridge',
-    subtitle: 'Quick Jobs',
+    id: 'quick-jobs',
+    title: 'Quick Jobs',
     icon: Megaphone,
     items: [
-      { page: 'local-board', label: 'LocalBridge Dashboard', icon: ClipboardList, count: 'requests' },
-      { page: 'local-post', label: 'Post a Quick Job', icon: Megaphone },
+      { page: 'local-board', label: 'Dashboard', hint: 'Find jobs to pick up', count: 'requests' },
+      { page: 'local-post', label: 'Post a Quick Job', hint: 'Get help from local pros' },
     ],
   },
   {
-    title: 'JobAlert',
-    subtitle: 'Employment & Hiring',
+    id: 'job-adverts',
+    title: 'Job Adverts',
     icon: BriefcaseBusiness,
     items: [
-      { page: 'jobs-dashboard', label: 'JobAlert Dashboard', icon: BriefcaseBusiness, count: 'adverts' },
-      { page: 'jobs-advertise', label: 'Advertise a Job', icon: Megaphone },
+      { page: 'jobs-dashboard', label: 'Dashboard', hint: 'Browse and apply', count: 'adverts' },
+      { page: 'jobs-advertise', label: 'Advertise a Job', hint: 'Find staff to hire' },
     ],
   },
   {
+    id: 'communication',
     title: 'Communication',
-    subtitle: 'Chat & Community',
     icon: MessagesSquare,
     items: [
-      { page: 'chat', label: 'Chat', icon: MessageCircle, count: 'unread', alertOnly: true },
-      { page: 'community', label: 'Community', icon: UsersRound },
+      { page: 'chat', label: 'Chat', hint: 'Messages and offers', count: 'unread', alertOnly: true },
+      { page: 'community', label: 'Community', hint: 'Photos, memes and talk' },
     ],
   },
 ];
@@ -79,7 +84,12 @@ const SYSTEM_ITEMS: NavItem[] = [
 
 const HOME_ITEM: NavItem = { page: 'home', label: 'Home', icon: House };
 
-const ALL_ITEMS = [HOME_ITEM, ...MAIN_GROUPS.flatMap((group) => group.items), ...SYSTEM_ITEMS];
+/** The name of each page for the mobile top bar, e.g. "Quick Jobs · Dashboard". */
+const PAGE_LABELS = new Map<Page, string>([
+  [HOME_ITEM.page, HOME_ITEM.label],
+  ...MAIN_GROUPS.flatMap((group) => group.items.map((item): [Page, string] => [item.page, `${group.title} · ${item.label}`])),
+  ...SYSTEM_ITEMS.map((item): [Page, string] => [item.page, item.label]),
+]);
 
 interface Props {
   page: Page;
@@ -94,7 +104,7 @@ interface Props {
 /** Fixed sidebar on desktop; a top bar with a slide-in drawer on mobile. Shows only the pages the visitor may open. */
 export default function AppSidebar({ page, counts, mobileOpen, onNavigate, onMobileToggle, onMobileClose, onSignOut }: Props) {
   const { ready, signedIn, profile, openAuth } = useAuth();
-  const currentLabel = ALL_ITEMS.find((item) => item.page === page)?.label ?? '';
+  const currentLabel = PAGE_LABELS.get(page) ?? '';
   const panelProps = { page, counts, profile, ready, signedIn, onOpenAuth: openAuth, onSignOut };
 
   return (
@@ -167,19 +177,27 @@ interface PanelProps {
   onSignOut: () => void;
 }
 
-function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpenAuth, onSignOut }: PanelProps) {
-  const visible = (item: NavItem) => canViewPage(item.page, profile);
-  const groups = MAIN_GROUPS.map((group) => ({ ...group, items: group.items.filter(visible) })).filter((group) => group.items.length > 0);
-  const systemItems = SYSTEM_ITEMS.filter(visible);
+/** A group opened or closed by hand, and the page that was open at the time. */
+interface GroupToggle {
+  open: boolean;
+  page: Page;
+}
 
-  const renderItem = (item: NavItem) => (
-    <SidebarLink key={item.page} active={page === item.page} onClick={() => onSelect(item.page)} icon={<item.icon className="h-4 w-4" />}>
-      <span>{item.label}</span>
-      {item.count && (!item.alertOnly || counts[item.count] > 0) && (
-        <CountBadge count={counts[item.count]} label={item.alertOnly ? `${counts[item.count]} unread` : undefined} />
-      )}
-    </SidebarLink>
+function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpenAuth, onSignOut }: PanelProps) {
+  const [toggles, setToggles] = useState<Record<string, GroupToggle>>({});
+  const groups = MAIN_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canViewPage(item.page, profile)) })).filter(
+    (group) => group.items.length > 0,
   );
+  const systemItems = SYSTEM_ITEMS.filter((item) => canViewPage(item.page, profile));
+
+  // A group opens by itself when you go to one of its pages, unless you closed it while on that page.
+  const isOpen = (group: NavGroup) => {
+    const holdsPage = group.items.some((item) => item.page === page);
+    const toggle = toggles[group.id];
+    if (!toggle) return holdsPage;
+    return toggle.page === page ? toggle.open : toggle.open || holdsPage;
+  };
+  const toggleGroup = (group: NavGroup) => setToggles((current) => ({ ...current, [group.id]: { open: !isOpen(group), page } }));
 
   return (
     <div className="flex h-full flex-col p-5">
@@ -187,20 +205,22 @@ function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpen
         <Brand />
       </button>
 
-      <nav className="mt-8 flex-1 space-y-8 overflow-y-auto" aria-label="Sidebar navigation">
-        <div className="space-y-1">{renderItem(HOME_ITEM)}</div>
+      <nav className="mt-7 flex-1 space-y-6 overflow-y-auto" aria-label="Sidebar navigation">
+        <TopLink item={HOME_ITEM} active={page === HOME_ITEM.page} onSelect={onSelect} />
+
         <div>
           <SectionLabel>Main Categories</SectionLabel>
-          <div className="space-y-6">
+          <div className="space-y-0.5">
             {groups.map((group) => (
-              <div key={group.title}>
-                <div className="flex items-center gap-2 px-3 text-sm font-bold text-ink-900 dark:text-white">
-                  <group.icon className="h-4 w-4 text-accent-700 dark:text-accent-400" />
-                  <span>{group.title}</span>
-                </div>
-                <p className="mt-1 px-9 text-[11px] font-medium text-ink-400 dark:text-ink-500">{group.subtitle}</p>
-                <div className="mt-2 space-y-1">{group.items.map(renderItem)}</div>
-              </div>
+              <NavGroupSection
+                key={group.id}
+                group={group}
+                page={page}
+                counts={counts}
+                open={isOpen(group)}
+                onToggle={() => toggleGroup(group)}
+                onSelect={onSelect}
+              />
             ))}
           </div>
         </div>
@@ -208,7 +228,11 @@ function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpen
         {systemItems.length > 0 && (
           <div>
             <SectionLabel>System</SectionLabel>
-            <div className="space-y-1">{systemItems.map(renderItem)}</div>
+            <div className="space-y-0.5">
+              {systemItems.map((item) => (
+                <TopLink key={item.page} item={item} active={page === item.page} onSelect={onSelect} />
+              ))}
+            </div>
           </div>
         )}
       </nav>
@@ -254,8 +278,104 @@ function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpen
   );
 }
 
+const rowClass = 'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium transition';
+const idleRowClass = 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white';
+const activeRowClass = 'bg-accent-50 text-accent-800 dark:bg-accent-500/15 dark:text-accent-300';
+
+function TopLink({ item, active, onSelect }: { item: NavItem; active: boolean; onSelect: (page: Page) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(item.page)}
+      aria-current={active ? 'page' : undefined}
+      className={cx(rowClass, active ? activeRowClass : idleRowClass)}
+    >
+      <item.icon className={cx('h-4 w-4 shrink-0', active ? 'text-accent-700 dark:text-accent-400' : 'text-ink-400 dark:text-ink-500')} />
+      <span className="truncate">{item.label}</span>
+    </button>
+  );
+}
+
+interface GroupProps {
+  group: NavGroup;
+  page: Page;
+  counts: Record<CountKey, number>;
+  open: boolean;
+  onToggle: () => void;
+  onSelect: (page: Page) => void;
+}
+
+/** A main category: a header that opens or closes its list of pages, which hang off a thin guide line. */
+function NavGroupSection({ group, page, counts, open, onToggle, onSelect }: GroupProps) {
+  const holdsPage = group.items.some((item) => item.page === page);
+  const listId = `sidebar-group-${group.id}`;
+  // While closed, still show alerts (such as unread messages) on the header so nothing is missed.
+  const hiddenAlerts = open ? 0 : group.items.reduce((sum, item) => sum + (item.alertOnly && item.count ? counts[item.count] : 0), 0);
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={listId}
+        className={cx(rowClass, holdsPage ? 'text-ink-900 hover:bg-ink-100 dark:text-white dark:hover:bg-ink-800' : idleRowClass)}
+      >
+        <group.icon className={cx('h-4 w-4 shrink-0', holdsPage ? 'text-accent-700 dark:text-accent-400' : 'text-ink-400 dark:text-ink-500')} />
+        <span className={cx('flex-1 truncate', holdsPage && 'font-semibold')}>{group.title}</span>
+        {hiddenAlerts > 0 && <CountBadge count={hiddenAlerts} label={`${hiddenAlerts} unread`} />}
+        <ChevronRight
+          aria-hidden="true"
+          className={cx('h-4 w-4 shrink-0 text-ink-400 transition-transform duration-200 motion-reduce:transition-none dark:text-ink-500', open && 'rotate-90')}
+        />
+      </button>
+
+      <div
+        id={listId}
+        className={cx(
+          'grid transition-all duration-200 ease-out motion-reduce:transition-none',
+          open ? 'visible grid-rows-[1fr] opacity-100' : 'invisible grid-rows-[0fr] opacity-0',
+        )}
+      >
+        <div className="overflow-hidden">
+          <ul className="mb-1.5 ml-[1.15rem] mt-0.5 space-y-0.5 border-l border-ink-200 pl-2.5 dark:border-ink-700">
+            {group.items.map((item) => (
+              <li key={item.page}>
+                <SubLink item={item} active={page === item.page} counts={counts} onSelect={onSelect} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SubLink({ item, active, counts, onSelect }: { item: SubItem; active: boolean; counts: Record<CountKey, number>; onSelect: (page: Page) => void }) {
+  const count = item.count ? counts[item.count] : 0;
+  const showCount = item.count !== undefined && (!item.alertOnly || count > 0);
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(item.page)}
+      aria-current={active ? 'page' : undefined}
+      className={cx('relative flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left transition', active ? activeRowClass : idleRowClass)}
+    >
+      {active && <span aria-hidden="true" className="absolute -left-[11px] inset-y-1.5 w-0.5 rounded-full bg-accent-600 dark:bg-accent-400" />}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[13px] font-medium">{item.label}</span>
+        <span className={cx('block truncate text-[11px]', active ? 'text-accent-700/80 dark:text-accent-300/70' : 'text-ink-400 dark:text-ink-500')}>
+          {item.hint}
+        </span>
+      </span>
+      {showCount && <CountBadge count={count} label={item.alertOnly ? `${count} unread` : undefined} />}
+    </button>
+  );
+}
+
 function SectionLabel({ children }: { children: ReactNode }) {
-  return <p className="eyebrow mb-4 px-3 text-ink-400 dark:text-ink-500">{children}</p>;
+  return <p className="eyebrow mb-2 px-3 text-ink-400 dark:text-ink-500">{children}</p>;
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -274,31 +394,12 @@ function Brand({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function SidebarLink({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: ReactNode; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-      className={cx(
-        'flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition',
-        active
-          ? 'bg-accent-50 text-accent-800 ring-1 ring-accent-200 dark:bg-accent-500/15 dark:text-accent-300 dark:ring-accent-500/30'
-          : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800 dark:hover:text-white',
-      )}
-    >
-      <span className={active ? 'text-accent-700 dark:text-accent-400' : 'text-ink-400 dark:text-ink-500'}>{icon}</span>
-      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">{children}</span>
-    </button>
-  );
-}
-
 function CountBadge({ count, label }: { count: number; label?: string }) {
   return (
     <span
       aria-label={label}
       className={cx(
-        'rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
+        'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none',
         count > 0 ? 'bg-accent-600 text-white dark:bg-accent-500 dark:text-ink-950' : 'bg-ink-200 text-ink-500 dark:bg-ink-700 dark:text-ink-400',
       )}
     >

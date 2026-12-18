@@ -69,12 +69,12 @@ export default function ChatPage({ chats, requests, initialConversationId, onOpe
           title="No chats yet"
           text={
             canTakeWork(profile)
-              ? 'Pick up a quick job on the LocalBridge Dashboard and your chat with the customer starts here.'
+              ? 'Pick up a quick job on the Quick Jobs dashboard and your chat with the customer starts here.'
               : 'When a Worker picks up one of your quick jobs or makes an offer, their message appears here.'
           }
           action={
             <button type="button" onClick={onOpenBoard} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
-              Open the LocalBridge Dashboard
+              Open Quick Jobs
             </button>
           }
         />

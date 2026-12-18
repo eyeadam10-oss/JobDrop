@@ -110,11 +110,11 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
       <SettingsSection icon={FileText} title="Support & Posting Guidelines" description="A quick reminder for keeping JobDrop useful and welcoming.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Guideline
-            title="LocalBridge"
+            title="Quick Jobs"
             text="Post genuine local service needs with clear details, accurate locations, and respectful contact information. Do not post spam, unsafe requests, or unrelated promotions."
           />
           <Guideline
-            title="JobAlert"
+            title="Job Adverts"
             text="Advertise real employment opportunities with honest role details, clear expectations, and safe application information. Never request sensitive payment or identity details."
           />
         </div>

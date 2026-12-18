@@ -93,8 +93,8 @@ export default function RequestsBoard({
       <section className="space-y-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="eyebrow text-accent-700 dark:text-accent-400">LocalBridge · Quick jobs</p>
-            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white sm:text-4xl">LocalBridge Dashboard</h1>
+            <p className="eyebrow text-accent-700 dark:text-accent-400">Around the home</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white sm:text-4xl">Quick Jobs</h1>
             <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Quick jobs from local customers who need a hand.</p>
           </div>
           <div className="relative w-full sm:w-72">

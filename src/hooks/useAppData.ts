@@ -106,7 +106,7 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     };
   }, [authReady, userId, isAdmin, reloadCount]);
 
-  // LocalBridge
+  // Quick Jobs
 
   const addRequest = async (input: NewServiceRequest): Promise<ServiceRequest> => {
     const row = rowOf<ServiceRequestRow>(await supabase.from('service_requests').insert(serviceRequestInsert(input)).select().single());

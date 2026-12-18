@@ -26,7 +26,7 @@ import type { NewServiceRequest, Page, Profile, ServiceRequest, Trade } from '@/
 /** True when the site was opened at the staff address, e.g. jobdrop.example/admin. */
 const openedAtStaffPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === STAFF_PATH;
 
-/** Where someone lands when they have not picked a page: staff in Admin Control, members on JobAlert. */
+/** Where someone lands when they have not picked a page: staff in Admin Control, members on Job Adverts. */
 function landingPage(signedIn: boolean, profile: Profile | null): Page {
   if (profile?.isAdmin) return 'admin';
   return signedIn ? 'jobs-dashboard' : 'home';
@@ -109,7 +109,7 @@ export default function App() {
   };
 
   // When one of my chats changes status (picked up, agreed, withdrawn…), its quick job's status
-  // may have changed too, so reload that job for the LocalBridge Dashboard.
+  // may have changed too, so reload that job for the Quick Jobs dashboard.
   const { refreshRequest } = data;
   /** Each chat's status when the list last changed; null until the first list has loaded. */
   const chatStatuses = useRef<Map<string, string> | null>(null);
@@ -193,7 +193,7 @@ export default function App() {
           <ConfirmationCard request={lastPosted} onViewBoard={() => showOnBoard(lastPosted.id)} onPostAnother={() => setLastPosted(null)} />
         ) : (
           <div className="space-y-6">
-            <PageHeader eyebrow="LocalBridge" title="Post a Request" description="Tell us what you need — local pros can see it and pick it up." />
+            <PageHeader eyebrow="Quick Jobs" title="Post a Quick Job" description="Tell us what you need — local pros can see it and pick it up." />
             <div className={cx(cardClass, 'p-5 sm:p-7')}>
               <PostRequestForm onSubmit={postRequest} />
             </div>
@@ -343,7 +343,7 @@ export default function App() {
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
-          · LocalBridge for quick jobs and JobAlert for employment
+          · Quick Jobs around the home and Job Adverts from local employers
         </footer>
       </div>
 

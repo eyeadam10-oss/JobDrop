@@ -52,7 +52,7 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
       <PageHeader
         eyebrow="Employment & Hiring"
         eyebrowIcon={<BriefcaseBusiness className="h-5 w-5" />}
-        title={isDashboard ? 'JobAlert Dashboard' : 'Advertise a Job'}
+        title={isDashboard ? 'Job Adverts' : 'Advertise a Job'}
         description={isDashboard ? 'Browse live roles from local businesses and employers.' : 'Share an employment opportunity with local applicants.'}
         actions={
           showPostButton && (

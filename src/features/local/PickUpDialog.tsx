@@ -48,7 +48,7 @@ export default function PickUpDialog({ request, onClose, onConfirm }: Props) {
       <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white shadow-2xl dark:bg-ink-900 sm:rounded-2xl">
         <div className="flex items-start justify-between border-b border-ink-200 px-5 py-4 dark:border-ink-800 sm:px-6">
           <div>
-            <p className="eyebrow text-accent-700 dark:text-accent-400">LocalBridge · Quick job</p>
+            <p className="eyebrow text-accent-700 dark:text-accent-400">Quick job</p>
             <h2 className="mt-1 text-lg font-bold text-ink-900 dark:text-white">Pick up this job</h2>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded-lg p-2 text-ink-500 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-800">

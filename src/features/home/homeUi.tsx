@@ -5,9 +5,9 @@ import type { Trade } from '@/types';
 
 /** What the front page's buttons do. HomePage decides, based on who is logged in. */
 export interface HomeActions {
-  /** Open the JobAlert board. */
+  /** Open the Job Adverts board. */
   findWork: () => void;
-  /** Open the LocalBridge board. */
+  /** Open the Quick Jobs board. */
   openBoard: () => void;
   /** Post a quick job, or sign up as a customer first. */
   getHelp: () => void;

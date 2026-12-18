@@ -64,7 +64,7 @@ export function WorkerHub({ workers, applications }: { workers: Worker[]; applic
   const setStatus = (id: string, status: string) => setStatuses((current) => ({ ...current, [id]: status }));
 
   return (
-    <HubSection title="Workers and applicants" description="Local pros and people who have applied to JobAlert adverts.">
+    <HubSection title="Workers and applicants" description="Local pros and people who have applied to job adverts.">
       <div className="space-y-5">
         <div>
           <h3 className="mb-3 text-sm font-bold text-ink-900 dark:text-white">Available Local Pros</h3>
