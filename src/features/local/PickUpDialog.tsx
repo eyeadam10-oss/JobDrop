@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { Clock, HandCoins, MapPin, X } from 'lucide-react';
+import { Clock, HandCoins, MapPin, ScrollText, X } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
+import { AgreeCheckbox, RulesList } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { TradeBadge } from '@/components/ui/TradeBadge';
 import { MAX_PRICE } from '@/constants';
 import { cx, errorMessage, formatPrice, parsePrice } from '@/lib/utils';
 import type { ServiceRequest } from '@/types';
+import { PICK_UP_RULES, PICK_UP_RULES_TITLE } from './quickJobRules';
 
 interface Props {
   request: ServiceRequest;
@@ -22,9 +24,12 @@ export default function PickUpDialog({ request, onClose, onConfirm }: Props) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!agreed) return setAgreeError('Please tick the box to agree to the rules before you pick up this job.');
     let amount: number | null = null;
     if (ownPrice) {
       amount = parsePrice(amountText);
@@ -111,6 +116,20 @@ export default function PickUpDialog({ request, onClose, onConfirm }: Props) {
           <p className="text-xs leading-relaxed text-ink-500 dark:text-ink-400">
             {request.name} gets your message in Chat and chooses who does the job. Your phone number is not shared.
           </p>
+
+          <section aria-labelledby="pick-up-rules-title" className="rounded-xl border border-ink-200 dark:border-ink-700">
+            <h3 id="pick-up-rules-title" className="flex items-center gap-2 border-b border-ink-200 px-4 py-3 text-sm font-bold text-ink-900 dark:border-ink-700 dark:text-white">
+              <ScrollText className="h-4 w-4 text-accent-700 dark:text-accent-400" /> {PICK_UP_RULES_TITLE}
+              <span className="ml-auto text-xs font-normal text-ink-500 dark:text-ink-400">Scroll to read all {PICK_UP_RULES.length}</span>
+            </h3>
+            <div className="max-h-52 overflow-y-auto px-4 py-3" tabIndex={0} aria-label={`${PICK_UP_RULES_TITLE}, scrollable`}>
+              <RulesList rules={PICK_UP_RULES} />
+            </div>
+          </section>
+
+          <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
+            I have read and agree to the {PICK_UP_RULES_TITLE.toLowerCase()}.
+          </AgreeCheckbox>
 
           <FormError message={error} />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

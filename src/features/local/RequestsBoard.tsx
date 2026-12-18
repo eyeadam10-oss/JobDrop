@@ -4,10 +4,12 @@ import { useAuth } from '@/auth/authContext';
 import { canManage, canPost, canReport, canTakeWork } from '@/auth/permissions';
 import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { Pill } from '@/components/ui/Pill';
+import { RulesCard } from '@/components/ui/Rules';
 import { TRADES } from '@/constants';
 import { plural } from '@/lib/utils';
 import type { Conversation, NewWorker, Profile, ServiceRequest, Trade, Worker } from '@/types';
 import PickUpDialog from './PickUpDialog';
+import { PICK_UP_DESCRIPTION, PICK_UP_RULES, PICK_UP_RULES_TITLE } from './quickJobRules';
 import RequestCard, { type CardAction } from './RequestCard';
 import WorkerStrip from './WorkerStrip';
 
@@ -92,7 +94,7 @@ export default function RequestsBoard({
           <div>
             <p className="eyebrow text-accent-700 dark:text-accent-400">Around the home</p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink-900 dark:text-white sm:text-4xl">Quick Jobs</h1>
-            <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Quick jobs from local customers who need a hand.</p>
+            <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-600 dark:text-ink-400">{PICK_UP_DESCRIPTION}</p>
           </div>
           <div className="relative w-full sm:w-72">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400 dark:text-ink-500" />
@@ -106,6 +108,8 @@ export default function RequestsBoard({
             />
           </div>
         </div>
+
+        <RulesCard title={PICK_UP_RULES_TITLE} subtitle="Read these before you pick up a job" rules={PICK_UP_RULES} />
 
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by trade">
           {(['All', ...TRADES] as const).map((trade) => (

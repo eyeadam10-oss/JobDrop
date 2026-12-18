@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Banknote, CalendarDays, MapPin, MessageSquare, Send, Sparkles } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
+import { AgreeCheckbox } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { MAX_PRICE, TIMINGS, TRADES, TRADE_STYLES } from '@/constants';
 import { cx, errorMessage, formatPrice, parsePrice } from '@/lib/utils';
 import type { NewServiceRequest, Timing, Trade } from '@/types';
+import { POSTING_RULES_TITLE } from './quickJobRules';
 
 // The poster's name comes from their account. Workers reply in JobDrop's own Chat.
 interface FormState {
@@ -49,6 +51,8 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState('');
 
   const update = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -58,7 +62,8 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
     event.preventDefault();
     const nextErrors = validate(form);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0 || !form.trade || !form.timing) return;
+    setAgreeError(agreed ? '' : 'Please tick the box to agree to the rules before you post.');
+    if (Object.keys(nextErrors).length > 0 || !agreed || !form.trade || !form.timing) return;
 
     setSubmitting(true);
     setSubmitError('');
@@ -72,6 +77,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         price: parsePrice(form.price),
       });
       setForm(EMPTY_FORM);
+      setAgreed(false);
     } catch (caught) {
       setSubmitError(errorMessage(caught));
     } finally {
@@ -147,6 +153,10 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         </span>
       </Field>
 
+      <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
+        I have read and agree to the {POSTING_RULES_TITLE.toLowerCase()} above.
+      </AgreeCheckbox>
+
       <FormError message={submitError} />
       <button
         type="submit"
@@ -156,7 +166,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
           'w-full px-5 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-600 focus:ring-offset-2 disabled:opacity-60 dark:focus:ring-accent-400 dark:focus:ring-offset-ink-900 sm:w-auto',
         )}
       >
-        <Send className="h-4 w-4" /> {submitting ? 'Posting…' : 'Post Request'}
+        <Send className="h-4 w-4" /> {submitting ? 'Posting…' : 'Post Quick Job'}
       </button>
     </form>
   );

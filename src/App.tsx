@@ -5,6 +5,7 @@ import { useAuth } from '@/auth/authContext';
 import { canViewPage } from '@/auth/permissions';
 import AppSidebar from '@/components/layout/AppSidebar';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { RulesCard } from '@/components/ui/Rules';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
 import AdminControl from '@/features/admin/AdminControl';
 import StaffLogin from '@/features/admin/StaffLogin';
@@ -14,6 +15,7 @@ import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ConfirmationCard from '@/features/local/ConfirmationCard';
 import PostRequestForm from '@/features/local/PostRequestForm';
+import { POSTING_DESCRIPTION, POSTING_RULES, POSTING_RULES_TITLE } from '@/features/local/quickJobRules';
 import RequestsBoard from '@/features/local/RequestsBoard';
 import ReportModal from '@/features/report/ReportModal';
 import SettingsPage from '@/features/settings/SettingsPage';
@@ -193,7 +195,8 @@ export default function App() {
           <ConfirmationCard request={lastPosted} onViewBoard={() => showOnBoard(lastPosted.id)} onPostAnother={() => setLastPosted(null)} />
         ) : (
           <div className="space-y-6">
-            <PageHeader eyebrow="Quick Jobs" title="Post a Quick Job" description="Tell us what you need — local pros can see it and pick it up." />
+            <PageHeader eyebrow="Quick Jobs" title="Post a Quick Job" description={POSTING_DESCRIPTION} />
+            <RulesCard title={POSTING_RULES_TITLE} subtitle="Please read these before you post" rules={POSTING_RULES} defaultOpen />
             <div className={cx(cardClass, 'p-5 sm:p-7')}>
               <PostRequestForm onSubmit={postRequest} />
             </div>
