@@ -85,11 +85,11 @@ export default function ResetPasswordForm({ initialEmail, minPassword, emailLabe
       <h3 className="mt-4 text-lg font-bold text-ink-900 dark:text-white">Reset your password</h3>
       <p className="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-300">
         {step === 'email' ? (
-          'Enter your email and we will send you a code to choose a new password.'
+          'Enter your email and we will send you a code. You need that code to choose a new password.'
         ) : (
           <>
-            If <span className="font-semibold text-ink-900 dark:text-white">{email.trim()}</span> has a JobDrop account, we've sent it a code. Enter it below with
-            your new password.
+            If <span className="font-semibold text-ink-900 dark:text-white">{email.trim()}</span> has a JobDrop account, we've sent it an email with a code. You can't
+            change your password without it. Enter the code below with your new password.
           </>
         )}
       </p>
@@ -150,6 +150,9 @@ export default function ResetPasswordForm({ initialEmail, minPassword, emailLabe
       </div>
 
       <CodeFooter />
+      <p className="text-center text-xs text-ink-500 dark:text-ink-400">
+        If the email has a "Reset password" link instead of a code, click the link. It brings you back here to choose a new password.
+      </p>
     </form>
   );
 }
