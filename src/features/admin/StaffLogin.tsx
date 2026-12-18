@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
+import EmailCodeForm from '@/auth/EmailCodeForm';
 import { Field, FormError } from '@/components/ui/Field';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage } from '@/lib/utils';
@@ -87,6 +88,7 @@ function StaffLoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -95,12 +97,30 @@ function StaffLoginForm() {
     setError('');
     try {
       // Once the account loads, App shows Admin Control, or the "not a staff account" message.
-      await signIn(email.trim(), password);
+      const { needsConfirmation } = await signIn(email.trim(), password);
+      if (needsConfirmation) {
+        // Staff are verified by their invite; this only happens for a member account that isn't verified yet.
+        setUnverifiedEmail(email.trim());
+        setSubmitting(false);
+      }
     } catch (caught) {
       setError(errorMessage(caught));
       setSubmitting(false);
     }
   };
+
+  if (unverifiedEmail) {
+    return (
+      <EmailCodeForm
+        email={unverifiedEmail}
+        justSent={false}
+        message="This email isn't verified yet. Enter the code we sent to"
+        onVerified={() => undefined}
+        onBack={() => setUnverifiedEmail('')}
+        backLabel="Back to log in"
+      />
+    );
+  }
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
@@ -119,7 +139,7 @@ function StaffLoginForm() {
 }
 
 function StaffInviteForm({ onGoToLogin }: { onGoToLogin: () => void }) {
-  const { signUp } = useAuth();
+  const { signUp, signIn } = useAuth();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -146,10 +166,15 @@ function StaffInviteForm({ onGoToLogin }: { onGoToLogin: () => void }) {
     setError('');
     try {
       const result = await signUp({ fullName: fullName.trim(), email: email.trim(), phone: '', password, role: 'staff', inviteCode: code });
-      // Usually the new account is logged in straight away and App opens Admin Control.
+      // The invite verifies a staff email, so the new account is normally logged in straight away
+      // and App opens Admin Control. If Supabase still held back the login, log in with the password;
+      // only if that is refused too does the code screen appear.
       if (result.needsConfirmation) {
-        setNeedsConfirmation(true);
-        setSubmitting(false);
+        const login = await signIn(email.trim(), password);
+        if (login.needsConfirmation) {
+          setNeedsConfirmation(true);
+          setSubmitting(false);
+        }
       }
     } catch (caught) {
       setError(errorMessage(caught));
@@ -158,16 +183,7 @@ function StaffInviteForm({ onGoToLogin }: { onGoToLogin: () => void }) {
   };
 
   if (needsConfirmation) {
-    return (
-      <div className="space-y-4 text-center">
-        <p className="text-sm leading-relaxed text-ink-600 dark:text-ink-300">
-          Your staff account is created. Check <strong className="text-ink-900 dark:text-white">{email}</strong> for a confirmation link, then log in here.
-        </p>
-        <button type="button" onClick={onGoToLogin} className={cx(secondaryButtonClass, 'px-5 py-2.5 text-sm')}>
-          Go to log in
-        </button>
-      </div>
-    );
+    return <EmailCodeForm email={email.trim()} justSent onVerified={() => undefined} onBack={onGoToLogin} backLabel="Back to log in" />;
   }
 
   return (

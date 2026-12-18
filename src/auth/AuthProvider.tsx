@@ -6,17 +6,26 @@ import type { Profile } from '@/types';
 import { AuthContext, type AuthContextValue, type AuthPrompt, type SignUpInput } from './authContext';
 
 /** Turns Supabase's auth errors into plain language. */
-function friendlyAuthError(message: string): string {
-  const text = message.toLowerCase();
-  if (text.includes('invalid login credentials')) return "That email and password don't match an account.";
-  if (text.includes('email not confirmed')) return 'Please confirm your email first. Check your inbox for the link we sent.';
+function friendlyAuthError(error: { message: string; code?: string }): string {
+  const text = error.message.toLowerCase();
+  const code = error.code ?? '';
+  if (code === 'invalid_credentials' || text.includes('invalid login credentials')) return "That email and password don't match an account.";
+  if (code === 'email_not_confirmed' || text.includes('email not confirmed')) return 'Please verify your email first with the code we sent you.';
+  if (code === 'otp_expired' || text.includes('token has expired or is invalid')) {
+    return 'That code is wrong or has expired. Check the newest email from JobDrop, or send a new code.';
+  }
+  if (code === 'email_address_not_authorized' || text.includes('not authorized')) {
+    return "We couldn't send an email to this address. Please try again later, or contact JobDrop if it keeps happening.";
+  }
+  if (text.includes('error sending')) return "We couldn't send the email just now. Please try again in a few minutes.";
+  if (text.includes('you can only request this after')) return 'Please wait a minute before asking for another code.';
   if (text.includes('already registered')) return 'An account with this email already exists. Try logging in instead.';
-  if (text.includes('rate limit')) return 'Too many attempts. Please wait a few minutes and try again.';
+  if (code === 'over_email_send_rate_limit' || text.includes('rate limit')) return 'Too many attempts. Please wait a few minutes and try again.';
   // The database refuses the account; for staff this means the invite did not match.
   if (text.includes('invalid_staff_invite') || text.includes('database error saving new user')) {
     return 'The account could not be created. For a staff account, check that the email and invite code match your invite, and that the code has not expired or been used.';
   }
-  return message;
+  return error.message;
 }
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
@@ -74,7 +83,12 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
     signIn: async (loginEmail, password) => {
       const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
-      if (error) throw new Error(friendlyAuthError(error.message));
+      // Supabase only says this when the password is right, so it is safe to offer the code step.
+      if (error && (error.code === 'email_not_confirmed' || error.message.toLowerCase().includes('email not confirmed'))) {
+        return { needsConfirmation: true };
+      }
+      if (error) throw new Error(friendlyAuthError(error));
+      return { needsConfirmation: false };
     },
 
     signUp: async (input: SignUpInput) => {
@@ -86,8 +100,18 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
           emailRedirectTo: window.location.origin,
         },
       });
-      if (error) throw new Error(friendlyAuthError(error.message));
+      if (error) throw new Error(friendlyAuthError(error));
       return { needsConfirmation: !data.session };
+    },
+
+    verifyEmailCode: async (codeEmail, code) => {
+      const { error } = await supabase.auth.verifyOtp({ email: codeEmail, token: code.replace(/\D/g, ''), type: 'email' });
+      if (error) throw new Error(friendlyAuthError(error));
+    },
+
+    resendEmailCode: async (codeEmail) => {
+      const { error } = await supabase.auth.resend({ type: 'signup', email: codeEmail });
+      if (error) throw new Error(friendlyAuthError(error));
     },
 
     signOut: async () => {

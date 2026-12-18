@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, LogIn, UserPlus, X } from 'lucide-react';
+import { LogIn, UserPlus, X } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
 import { cx, errorMessage } from '@/lib/utils';
 import type { Role } from '@/types';
 import { useAuth, type AuthPrompt, type AuthMode } from './authContext';
+import EmailCodeForm from './EmailCodeForm';
 
 const ROLES: Role[] = ['customer', 'worker'];
 
@@ -54,7 +55,7 @@ export default function AuthModal({ prompt, onClose }: { prompt: AuthPrompt; onC
             ))}
           </div>
 
-          {mode === 'login' ? <LoginForm onDone={onClose} /> : <SignUpForm initialRole={prompt.role ?? null} onDone={onClose} onGoToLogin={() => setMode('login')} />}
+          {mode === 'login' ? <LoginForm onDone={onClose} /> : <SignUpForm initialRole={prompt.role ?? null} onDone={onClose} />}
         </div>
       </div>
     </div>
@@ -67,6 +68,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState('');
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -77,13 +79,31 @@ function LoginForm({ onDone }: { onDone: () => void }) {
     setSubmitting(true);
     setError('');
     try {
-      await signIn(email.trim(), password);
-      onDone();
+      const { needsConfirmation } = await signIn(email.trim(), password);
+      if (needsConfirmation) {
+        setUnverifiedEmail(email.trim());
+        setSubmitting(false);
+      } else {
+        onDone();
+      }
     } catch (caught) {
       setError(errorMessage(caught));
       setSubmitting(false);
     }
   };
+
+  if (unverifiedEmail) {
+    return (
+      <EmailCodeForm
+        email={unverifiedEmail}
+        justSent={false}
+        message="Your email isn't verified yet. Enter the code we sent to"
+        onVerified={onDone}
+        onBack={() => setUnverifiedEmail('')}
+        backLabel="Back to log in"
+      />
+    );
+  }
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
@@ -101,7 +121,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-function SignUpForm({ initialRole, onDone, onGoToLogin }: { initialRole: Role | null; onDone: () => void; onGoToLogin: () => void }) {
+function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone: () => void }) {
   const { signUp } = useAuth();
   const [role, setRole] = useState<Role | null>(initialRole);
   const [fullName, setFullName] = useState('');
@@ -144,16 +164,13 @@ function SignUpForm({ initialRole, onDone, onGoToLogin }: { initialRole: Role | 
 
   if (confirmEmailSentTo) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-        <CheckCircle2 className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
-        <h3 className="mt-3 text-lg font-bold text-ink-900 dark:text-white">Check your email</h3>
-        <p className="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-300">
-          We sent a confirmation link to <span className="font-semibold">{confirmEmailSentTo}</span>. Open it, then come back and log in.
-        </p>
-        <button type="button" onClick={onGoToLogin} className={cx(primaryButtonClass, 'mt-5 px-4 py-2.5 text-sm')}>
-          Go to log in
-        </button>
-      </div>
+      <EmailCodeForm
+        email={confirmEmailSentTo}
+        justSent
+        onVerified={onDone}
+        onBack={() => setConfirmEmailSentTo('')}
+        backLabel="Use a different email"
+      />
     );
   }
 

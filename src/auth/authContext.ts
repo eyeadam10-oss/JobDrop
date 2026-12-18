@@ -28,9 +28,14 @@ export interface AuthContextValue {
   /** The logged-in account, or null for visitors. */
   profile: Profile | null;
   profileError: string;
-  signIn: (email: string, password: string) => Promise<void>;
-  /** Resolves with needsConfirmation = true when Supabase asks the person to confirm their email first. */
+  /** Resolves with needsConfirmation = true when the password is right but the email isn't verified yet. */
+  signIn: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;
+  /** Resolves with needsConfirmation = true when the person must enter the code emailed to them first. */
   signUp: (input: SignUpInput) => Promise<{ needsConfirmation: boolean }>;
+  /** Checks the verification code from the sign-up email; on success the person is logged in. */
+  verifyEmailCode: (email: string, code: string) => Promise<void>;
+  /** Emails a new verification code. Only the newest code works. */
+  resendEmailCode: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (changes: { fullName: string; phone: string }) => Promise<void>;
   authPrompt: AuthPrompt | null;
