@@ -4,9 +4,8 @@ import { useAuth } from '@/auth/authContext';
 import { canManage, canPost, canReport, canTakeWork } from '@/auth/permissions';
 import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { Pill } from '@/components/ui/Pill';
-import { primaryButtonClass } from '@/components/ui/styles';
 import { TRADES } from '@/constants';
-import { cx, plural } from '@/lib/utils';
+import { plural } from '@/lib/utils';
 import type { Conversation, NewWorker, Profile, ServiceRequest, Trade, Worker } from '@/types';
 import PickUpDialog from './PickUpDialog';
 import RequestCard, { type CardAction } from './RequestCard';
@@ -23,7 +22,6 @@ interface Props {
   onRemoveRequest: (id: string) => void;
   onReport: (targetName: string) => void;
   onAddWorker: (worker: NewWorker) => Promise<void>;
-  onGoToPost: () => void;
   /** Trade to filter by when the board opens, e.g. after clicking a trade on the front page. */
   initialTrade?: Trade | 'All';
 }
@@ -66,7 +64,6 @@ export default function RequestsBoard({
   onRemoveRequest,
   onReport,
   onAddWorker,
-  onGoToPost,
   initialTrade = 'All',
 }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
@@ -126,13 +123,10 @@ export default function RequestsBoard({
           <EmptyState
             icon={Inbox}
             title="No quick jobs posted yet"
-            text={canPost(profile) ? 'Be the first — post a job request and local pros will see it here.' : 'New quick jobs from local customers will appear here. Check back soon.'}
-            action={
-              canPost(profile) && (
-                <button type="button" onClick={onGoToPost} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
-                  Post a Request
-                </button>
-              )
+            text={
+              canPost(profile)
+                ? 'Be the first. Use Post a Quick Job in the Quick Jobs menu and local pros will see it here.'
+                : 'New quick jobs from local customers will appear here. Check back soon.'
             }
           />
         )

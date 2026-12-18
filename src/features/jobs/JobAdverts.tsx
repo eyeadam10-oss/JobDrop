@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BriefcaseBusiness, Plus, X } from 'lucide-react';
+import { BriefcaseBusiness, X } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { canManage, canPost, canReport, canTakeWork } from '@/auth/permissions';
 import { EmptyState, NoResults } from '@/components/ui/EmptyState';
@@ -28,7 +28,6 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
   const [selectedJob, setSelectedJob] = useState<JobAdvert | null>(null);
   const [search, setSearch] = useState(initialSearch);
   const isDashboard = view === 'dashboard';
-  const showPostButton = canPost(profile);
 
   const apply = (advert: JobAdvert) => {
     if (signedIn) setSelectedJob(advert);
@@ -55,10 +54,9 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
         title={isDashboard ? 'Job Adverts' : 'Advertise a Job'}
         description={isDashboard ? 'Browse live roles from local businesses and employers.' : 'Share an employment opportunity with local applicants.'}
         actions={
-          showPostButton && (
-            <button type="button" onClick={() => onViewChange(isDashboard ? 'advertise' : 'dashboard')} className={cx(primaryButtonClass, 'px-4 py-2.5 text-sm')}>
-              {isDashboard ? <Plus className="h-4 w-4" /> : <X className="h-4 w-4" />}
-              {isDashboard ? 'Advertise a Job' : 'Back to Dashboard'}
+          !isDashboard && (
+            <button type="button" onClick={() => onViewChange('dashboard')} className={cx(primaryButtonClass, 'px-4 py-2.5 text-sm')}>
+              <X className="h-4 w-4" /> Back to Dashboard
             </button>
           )
         }
@@ -104,13 +102,10 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
             <EmptyState
               icon={BriefcaseBusiness}
               title="No job adverts posted yet"
-              text={showPostButton ? 'Be the first to share an opportunity with local applicants.' : 'New jobs from local businesses will appear here. Check back soon.'}
-              action={
-                showPostButton && (
-                  <button type="button" onClick={() => onViewChange('advertise')} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
-                    <Plus className="h-4 w-4" /> Post the first advert
-                  </button>
-                )
+              text={
+                canPost(profile)
+                  ? 'Be the first. Use Advertise a Job in the Job Adverts menu to share an opportunity with local applicants.'
+                  : 'New jobs from local businesses will appear here. Check back soon.'
               }
             />
           )}

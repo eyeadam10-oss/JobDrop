@@ -214,7 +214,6 @@ export default function App() {
             onRemoveRequest={(id) => runAction(removeRequest(id))}
             onReport={openReport}
             onAddWorker={data.addWorker}
-            onGoToPost={() => navigate('local-post')}
           />
         );
 
