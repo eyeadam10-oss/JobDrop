@@ -53,6 +53,21 @@ export function RulesCard({ title, subtitle, rules, defaultOpen = false }: Rules
   );
 }
 
+/** Rules in a fixed-height box that scrolls, for use inside dialogs and side panels. */
+export function RulesBox({ title, rules }: { title: string; rules: string[] }) {
+  return (
+    <section aria-label={title} className="rounded-xl border border-ink-200 dark:border-ink-700">
+      <h3 className="flex items-center gap-2 border-b border-ink-200 px-4 py-3 text-sm font-bold text-ink-900 dark:border-ink-700 dark:text-white">
+        <ScrollText className="h-4 w-4 text-accent-700 dark:text-accent-400" /> {title}
+        <span className="ml-auto text-xs font-normal text-ink-500 dark:text-ink-400">Scroll to read all {rules.length}</span>
+      </h3>
+      <div className="max-h-52 overflow-y-auto px-4 py-3" tabIndex={0} aria-label={`${title}, scrollable`}>
+        <RulesList rules={rules} />
+      </div>
+    </section>
+  );
+}
+
 interface AgreeCheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;

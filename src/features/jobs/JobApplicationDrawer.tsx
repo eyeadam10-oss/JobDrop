@@ -1,9 +1,11 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { CheckCircle2, Send, X } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
+import { AgreeCheckbox, RulesBox } from '@/components/ui/Rules';
 import { fileInputClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage } from '@/lib/utils';
 import type { JobAdvert, NewJobApplication } from '@/types';
+import { APPLY_RULES, APPLY_RULES_TITLE } from './jobAdvertRules';
 
 interface Props {
   advert: JobAdvert;
@@ -25,6 +27,8 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState('');
 
   const validationError = (): string => {
     if (!fullName.trim() || !contact.trim()) return 'Add your full name and an email address or phone number.';
@@ -37,7 +41,8 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
     event.preventDefault();
     const message = validationError();
     setError(message);
-    if (message) return;
+    setAgreeError(agreed ? '' : 'Please tick the box to agree to the rules before you apply.');
+    if (message || !agreed) return;
 
     setSubmitting(true);
     try {
@@ -129,6 +134,11 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
                   <FilePicker label="Cover letter file" fileName={coverFileName} onChange={setCoverFileName} />
                 </RequirementBox>
               )}
+
+              <RulesBox title={APPLY_RULES_TITLE} rules={APPLY_RULES} />
+              <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
+                I have read and agree to the {APPLY_RULES_TITLE.toLowerCase()}.
+              </AgreeCheckbox>
 
               <FormError message={error} />
               <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'w-full px-5 py-3 text-sm disabled:opacity-60')}>

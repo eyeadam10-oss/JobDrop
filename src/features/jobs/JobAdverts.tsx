@@ -4,12 +4,21 @@ import { useAuth } from '@/auth/authContext';
 import { canManage, canPost, canReport, canTakeWork } from '@/auth/permissions';
 import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { RulesCard } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { cx, plural } from '@/lib/utils';
 import type { JobAdvert, JobView, NewJobAdvert, NewJobApplication } from '@/types';
 import JobAdvertCard from './JobAdvertCard';
 import JobAdvertForm from './JobAdvertForm';
 import JobApplicationDrawer from './JobApplicationDrawer';
+import {
+  ADVERTISE_DESCRIPTION,
+  ADVERTISE_RULES,
+  ADVERTISE_RULES_TITLE,
+  APPLY_DESCRIPTION,
+  APPLY_RULES,
+  APPLY_RULES_TITLE,
+} from './jobAdvertRules';
 
 interface Props {
   adverts: JobAdvert[];
@@ -52,15 +61,21 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
         eyebrow="Employment & Hiring"
         eyebrowIcon={<BriefcaseBusiness className="h-5 w-5" />}
         title={isDashboard ? 'Job Adverts' : 'Advertise a Job'}
-        description={isDashboard ? 'Browse live roles from local businesses and employers.' : 'Share an employment opportunity with local applicants.'}
+        description={isDashboard ? APPLY_DESCRIPTION : ADVERTISE_DESCRIPTION}
         actions={
           !isDashboard && (
-            <button type="button" onClick={() => onViewChange('dashboard')} className={cx(primaryButtonClass, 'px-4 py-2.5 text-sm')}>
+            <button type="button" onClick={() => onViewChange('dashboard')} className={cx(primaryButtonClass, 'shrink-0 whitespace-nowrap px-4 py-2.5 text-sm')}>
               <X className="h-4 w-4" /> Back to Dashboard
             </button>
           )
         }
       />
+
+      {isDashboard ? (
+        <RulesCard key="apply" title={APPLY_RULES_TITLE} subtitle="Read these before you apply" rules={APPLY_RULES} />
+      ) : (
+        <RulesCard key="advertise" title={ADVERTISE_RULES_TITLE} subtitle="Please read these before you post" rules={ADVERTISE_RULES} defaultOpen />
+      )}
 
       {isDashboard ? (
         <section className="space-y-4">

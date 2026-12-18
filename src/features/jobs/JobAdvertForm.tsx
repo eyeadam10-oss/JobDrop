@@ -2,10 +2,12 @@ import { useState, type FormEvent } from 'react';
 import { Send } from 'lucide-react';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { Field, FormError } from '@/components/ui/Field';
+import { AgreeCheckbox } from '@/components/ui/Rules';
 import { cardClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { JOB_TYPES } from '@/constants';
 import { cx, errorMessage } from '@/lib/utils';
 import type { JobType, NewJobAdvert } from '@/types';
+import { ADVERTISE_RULES_TITLE } from './jobAdvertRules';
 
 type FormState = Omit<NewJobAdvert, 'pay'> & { pay: string };
 
@@ -24,6 +26,8 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [agreeError, setAgreeError] = useState('');
 
   const update = <K extends keyof FormState>(field: K, value: FormState[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -31,10 +35,10 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!form.title.trim() || !form.employer.trim() || !form.location.trim() || form.description.trim().length < 20) {
-      setError('Add a job title, employer, location, and a description of at least 20 characters.');
-      return;
-    }
+    const detailsMissing = !form.title.trim() || !form.employer.trim() || !form.location.trim() || form.description.trim().length < 20;
+    setError(detailsMissing ? 'Add a job title, employer, location, and a description of at least 20 characters.' : '');
+    setAgreeError(agreed ? '' : 'Please tick the box to agree to the rules before you publish.');
+    if (detailsMissing || !agreed) return;
     setSubmitting(true);
     setError('');
     try {
@@ -107,6 +111,12 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
           />
         </div>
       </fieldset>
+
+      <div className="mt-5">
+        <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
+          I have read and agree to the {ADVERTISE_RULES_TITLE.toLowerCase()} above.
+        </AgreeCheckbox>
+      </div>
 
       <FormError message={error} className="mt-4" />
       <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'mt-5 px-5 py-3 text-sm disabled:opacity-60')}>
