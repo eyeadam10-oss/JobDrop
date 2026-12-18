@@ -299,16 +299,21 @@ async function verifyStripeSignature(payload: string, header: string, secret: st
 }
 
 async function webhook(request: Request, env: Env): Promise<Response> {
-  if (!env.STRIPE_WEBHOOK_SECRET || !env.SUPABASE_SECRET_KEY) throw new HttpError(503, 'Webhook not set up.');
+  if (!env.STRIPE_WEBHOOK_SECRET || !env.STRIPE_SECRET_KEY || !env.SUPABASE_SECRET_KEY) throw new HttpError(503, 'Webhook not set up.');
   const payload = await request.text();
   const valid = await verifyStripeSignature(payload, request.headers.get('Stripe-Signature') ?? '', env.STRIPE_WEBHOOK_SECRET);
   if (!valid) throw new HttpError(400, 'Invalid signature.');
 
   const event = JSON.parse(payload) as { type: string; data: { object: CheckoutSession } };
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
-    const session = event.data.object;
+    const sent = event.data.object;
     // Checkout sessions from anything other than a JobDrop post are none of our business.
-    if (session.metadata?.kind) await publish(session, env, env.SUPABASE_SECRET_KEY);
+    if (sent.metadata?.kind && SESSION_ID.test(sent.id)) {
+      // Never trust the message alone: ask Stripe for the session itself, so even a leaked
+      // webhook secret can't be used to publish a post that wasn't paid for.
+      const session = await stripe<CheckoutSession>(env.STRIPE_SECRET_KEY, `checkout/sessions/${sent.id}`);
+      await publish(session, env, env.SUPABASE_SECRET_KEY);
+    }
   }
   return json({ received: true });
 }
