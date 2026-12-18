@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Bell, Check, FileText, LogOut, Mail, MessageCircle, Palette, Phone, RotateCcw, ShieldCheck, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
+import { Bell, Check, FileText, LogOut, Mail, MessageCircle, Palette, Phone, RotateCcw, ShieldCheck, Trash2, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { Field, FormError } from '@/components/ui/Field';
@@ -119,7 +119,98 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
           />
         </div>
       </SettingsSection>
+
+      {/* Staff accounts are managed by the owner in Admin Control → Team, so only members can delete theirs here. */}
+      {profile && profile.role !== 'staff' && (
+        <SettingsSection icon={Trash2} title="Delete Account" description="Leaving JobDrop? You can permanently delete your account and everything in it.">
+          <DeleteAccount onDeleted={onSignOut} />
+        </SettingsSection>
+      )}
     </div>
+  );
+}
+
+const DELETED_ITEMS = [
+  'Your account, name and phone number',
+  'Quick jobs and job adverts you posted',
+  'Your job applications',
+  'Your chats, which also disappear for the other person',
+  'Your Community posts, pictures, comments and likes',
+  'Your review of JobDrop and any reports you sent',
+];
+
+function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
+  const { deleteAccount } = useAuth();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [understood, setUnderstood] = useState(false);
+  const [error, setError] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  const cancel = () => {
+    setOpen(false);
+    setPassword('');
+    setUnderstood(false);
+    setError('');
+  };
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!password) return setError('Enter your password to confirm it is you.');
+    if (!understood) return setError('Tick the box to confirm you understand this cannot be undone.');
+    setDeleting(true);
+    setError('');
+    try {
+      await deleteAccount(password);
+      onDeleted();
+    } catch (caught) {
+      setError(errorMessage(caught));
+      setDeleting(false);
+    }
+  };
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={cx(dangerOutlineButtonClass, 'px-4 py-2.5 text-sm')}>
+        <Trash2 className="h-4 w-4" /> Delete my account
+      </button>
+    );
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4 rounded-xl border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10 sm:p-5">
+      <div>
+        <p className="text-sm font-bold text-red-800 dark:text-red-300">This permanently deletes:</p>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-900/80 dark:text-red-200/80">
+          {DELETED_ITEMS.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-red-900/80 dark:text-red-200/80">
+          Quick jobs you were chosen for go back to New, so the customer can find someone else. Deleted accounts can't be brought back.
+        </p>
+      </div>
+
+      <Field label="Your password">
+        <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" className={inputClass} />
+      </Field>
+
+      <label className="flex items-start gap-2.5 text-sm font-medium text-ink-800 dark:text-ink-200">
+        <input type="checkbox" checked={understood} onChange={(event) => setUnderstood(event.target.checked)} className="mt-0.5 h-4 w-4 accent-red-600" />
+        I understand my account and everything above will be deleted, and this can't be undone.
+      </label>
+
+      <FormError message={error} />
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <button type="submit" disabled={deleting} className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-700 disabled:opacity-60">
+          <Trash2 className="h-4 w-4" /> {deleting ? 'Deleting…' : 'Delete my account permanently'}
+        </button>
+        <button type="button" onClick={cancel} disabled={deleting} className={cx(secondaryButtonClass, 'px-4 py-2.5 text-sm')}>
+          Keep my account
+        </button>
+      </div>
+    </form>
   );
 }
 

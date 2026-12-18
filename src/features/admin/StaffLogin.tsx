@@ -1,7 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowLeft, KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
+import { ForgotPasswordLink } from '@/auth/codeParts';
 import EmailCodeForm from '@/auth/EmailCodeForm';
+import ResetPasswordForm from '@/auth/ResetPasswordForm';
 import { Field, FormError } from '@/components/ui/Field';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage } from '@/lib/utils';
@@ -89,6 +91,7 @@ function StaffLoginForm() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
+  const [resetting, setResetting] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -122,6 +125,19 @@ function StaffLoginForm() {
     );
   }
 
+  if (resetting) {
+    // Once the new password is saved the person is logged in, and App opens Admin Control.
+    return (
+      <ResetPasswordForm
+        initialEmail={email.trim()}
+        minPassword={STAFF_MIN_PASSWORD}
+        emailLabel="Work email"
+        onDone={() => undefined}
+        onBack={() => setResetting(false)}
+      />
+    );
+  }
+
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <Field label="Work email">
@@ -130,6 +146,9 @@ function StaffLoginForm() {
       <Field label="Password">
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" className={inputClass} />
       </Field>
+      <div className="-mt-1 text-right">
+        <ForgotPasswordLink onClick={() => setResetting(true)} />
+      </div>
       <FormError message={error} />
       <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'w-full px-5 py-3 text-sm disabled:opacity-60')}>
         <LogIn className="h-4 w-4" /> {submitting ? 'Logging in…' : 'Log in to Admin Control'}

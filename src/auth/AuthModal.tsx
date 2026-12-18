@@ -6,7 +6,12 @@ import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
 import { cx, errorMessage } from '@/lib/utils';
 import type { Role } from '@/types';
 import { useAuth, type AuthPrompt, type AuthMode } from './authContext';
+import { ForgotPasswordLink } from './codeParts';
 import EmailCodeForm from './EmailCodeForm';
+import ResetPasswordForm from './ResetPasswordForm';
+
+/** Supabase's own minimum for passwords. Staff need 10 (see StaffLogin). */
+const MEMBER_MIN_PASSWORD = 6;
 
 const ROLES: Role[] = ['customer', 'worker'];
 
@@ -69,6 +74,7 @@ function LoginForm({ onDone }: { onDone: () => void }) {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [unverifiedEmail, setUnverifiedEmail] = useState('');
+  const [resetting, setResetting] = useState(false);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -105,6 +111,10 @@ function LoginForm({ onDone }: { onDone: () => void }) {
     );
   }
 
+  if (resetting) {
+    return <ResetPasswordForm initialEmail={email.trim()} minPassword={MEMBER_MIN_PASSWORD} emailLabel="Email" onDone={onDone} onBack={() => setResetting(false)} />;
+  }
+
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <Field label="Email">
@@ -113,6 +123,9 @@ function LoginForm({ onDone }: { onDone: () => void }) {
       <Field label="Password">
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" className={inputClass} />
       </Field>
+      <div className="-mt-1 text-right">
+        <ForgotPasswordLink onClick={() => setResetting(true)} />
+      </div>
       <FormError message={error} />
       <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'w-full px-5 py-3 text-sm disabled:opacity-60')}>
         <LogIn className="h-4 w-4" /> {submitting ? 'Logging in…' : 'Log in'}

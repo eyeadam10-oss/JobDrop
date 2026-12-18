@@ -1,15 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { MailCheck, RotateCw, ShieldCheck } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { MailCheck, ShieldCheck } from 'lucide-react';
 import { FormError } from '@/components/ui/Field';
-import { inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { primaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage } from '@/lib/utils';
 import { useAuth } from './authContext';
-
-/** Supabase sends 6 to 10 digits, depending on the project's "Email OTP Length" setting. */
-const MIN_DIGITS = 6;
-const MAX_DIGITS = 10;
-/** Supabase refuses a new code for the same email within about a minute. */
-const RESEND_WAIT_SECONDS = 60;
+import { MIN_CODE_DIGITS, RESEND_WAIT_SECONDS, useCooldown } from './codeHelpers';
+import { CodeFooter, CodeInput, SendNewCodeButton } from './codeParts';
 
 interface Props {
   email: string;
@@ -30,19 +26,12 @@ export default function EmailCodeForm({ email, justSent, message, onVerified, on
   const [notice, setNotice] = useState('');
   const [verifying, setVerifying] = useState(false);
   const [sending, setSending] = useState(false);
-  const [waitSeconds, setWaitSeconds] = useState(justSent ? RESEND_WAIT_SECONDS : 0);
-
-  useEffect(() => {
-    if (waitSeconds <= 0) return;
-    const timer = window.setTimeout(() => setWaitSeconds((seconds) => seconds - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [waitSeconds]);
-
-  const digits = code.replace(/\D/g, '');
+  const cooldown = useCooldown(justSent ? RESEND_WAIT_SECONDS : 0);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (digits.length < MIN_DIGITS) return setError('Enter the code from the email. It has at least 6 digits.');
+    const digits = code.replace(/\D/g, '');
+    if (digits.length < MIN_CODE_DIGITS) return setError('Enter the code from the email. It has at least 6 digits.');
     setVerifying(true);
     setError('');
     setNotice('');
@@ -63,7 +52,7 @@ export default function EmailCodeForm({ email, justSent, message, onVerified, on
       await resendEmailCode(email);
       setCode('');
       setNotice('A new code is on its way. Only the newest code works.');
-      setWaitSeconds(RESEND_WAIT_SECONDS);
+      cooldown.start();
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -83,16 +72,7 @@ export default function EmailCodeForm({ email, justSent, message, onVerified, on
         </p>
       </div>
 
-      <input
-        value={code}
-        onChange={(event) => setCode(event.target.value.replace(/[^\d\s-]/g, '').slice(0, MAX_DIGITS + 4))}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        autoFocus
-        placeholder="123456"
-        aria-label="Verification code"
-        className={cx(inputClass, 'py-3 text-center font-mono text-2xl tracking-[0.4em] placeholder:tracking-[0.4em]')}
-      />
+      <CodeInput value={code} onChange={setCode} autoFocus />
 
       {notice && <p className="rounded-xl bg-emerald-50 px-4 py-2.5 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">{notice}</p>}
       <FormError message={error} />
@@ -102,21 +82,13 @@ export default function EmailCodeForm({ email, justSent, message, onVerified, on
       </button>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <button
-          type="button"
-          onClick={sendNewCode}
-          disabled={sending || waitSeconds > 0}
-          className="inline-flex items-center gap-1.5 font-semibold text-accent-700 hover:underline disabled:cursor-not-allowed disabled:text-ink-400 disabled:no-underline dark:text-accent-400 dark:disabled:text-ink-500"
-        >
-          <RotateCw className={cx('h-3.5 w-3.5', sending && 'animate-spin')} />
-          {sending ? 'Sending…' : waitSeconds > 0 ? `Send a new code in ${waitSeconds}s` : 'Send a new code'}
-        </button>
+        <SendNewCodeButton sending={sending} waitSeconds={cooldown.seconds} onClick={sendNewCode} />
         <button type="button" onClick={onBack} className="font-medium text-ink-500 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white">
           {backLabel}
         </button>
       </div>
 
-      <p className="text-center text-xs text-ink-500 dark:text-ink-400">Can't find it? Check your spam or junk folder. Codes stop working after a while, so send a new one if it has expired.</p>
+      <CodeFooter />
     </form>
   );
 }

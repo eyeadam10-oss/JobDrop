@@ -13,6 +13,7 @@
 --   003_staff.sql          staff accounts and invites for Admin Control
 --   004_communication.sql  picking up quick jobs, offers, Chat, Community
 --   005_email_codes.sql    staff skip email codes; totals count verified members
+--   006_delete_account.sql members can delete their own account
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003.

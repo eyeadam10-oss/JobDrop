@@ -36,6 +36,12 @@ export interface AuthContextValue {
   verifyEmailCode: (email: string, code: string) => Promise<void>;
   /** Emails a new verification code. Only the newest code works. */
   resendEmailCode: (email: string) => Promise<void>;
+  /** Emails a password reset code. Succeeds whether or not the email has an account, so nobody can test addresses. */
+  sendPasswordResetCode: (email: string) => Promise<void>;
+  /** Checks the reset code, which logs the person in, then saves their new password. */
+  resetPassword: (email: string, code: string, newPassword: string) => Promise<void>;
+  /** Deletes the logged-in member's account and everything it posted, after checking their password. */
+  deleteAccount: (password: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (changes: { fullName: string; phone: string }) => Promise<void>;
   authPrompt: AuthPrompt | null;

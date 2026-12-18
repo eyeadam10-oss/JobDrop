@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { rowOf, toProfile, type ProfileRow } from '@/lib/db';
+import { COMMUNITY_BUCKET } from '@/features/community/images';
+import { NOT_SET_UP_CODES, rowOf, toProfile, type ProfileRow } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types';
 import { AuthContext, type AuthContextValue, type AuthPrompt, type SignUpInput } from './authContext';
@@ -20,6 +21,8 @@ function friendlyAuthError(error: { message: string; code?: string }): string {
   if (text.includes('error sending')) return "We couldn't send the email just now. Please try again in a few minutes.";
   if (text.includes('you can only request this after')) return 'Please wait a minute before asking for another code.';
   if (text.includes('already registered')) return 'An account with this email already exists. Try logging in instead.';
+  if (code === 'same_password' || text.includes('should be different from the old password')) return 'Choose a password you have not used for this account before.';
+  if (code === 'weak_password' || text.includes('password should be')) return 'That password is too weak. Use a longer one, with a mix of letters and numbers.';
   if (code === 'over_email_send_rate_limit' || text.includes('rate limit')) return 'Too many attempts. Please wait a few minutes and try again.';
   // The database refuses the account; for staff this means the invite did not match.
   if (text.includes('invalid_staff_invite') || text.includes('database error saving new user')) {
@@ -112,6 +115,48 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     resendEmailCode: async (codeEmail) => {
       const { error } = await supabase.auth.resend({ type: 'signup', email: codeEmail });
       if (error) throw new Error(friendlyAuthError(error));
+    },
+
+    sendPasswordResetCode: async (resetEmail) => {
+      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail);
+      if (error) throw new Error(friendlyAuthError(error));
+    },
+
+    resetPassword: async (resetEmail, code, newPassword) => {
+      const verified = await supabase.auth.verifyOtp({ email: resetEmail, token: code.replace(/\D/g, ''), type: 'recovery' });
+      if (verified.error) throw new Error(friendlyAuthError(verified.error));
+      // The code has now logged the person in; save the new password on their account.
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) {
+        throw new Error(`Your code worked and you are logged in, but the new password was not saved: ${friendlyAuthError(error)} You can use "Forgot password?" again.`);
+      }
+    },
+
+    deleteAccount: async (password) => {
+      if (!userId || !email) throw new Error('Please log in first.');
+      // Ask for the password again, so nobody can delete an account left logged in on a shared computer.
+      const check = await supabase.auth.signInWithPassword({ email, password });
+      if (check.error) {
+        throw new Error(check.error.code === 'invalid_credentials' ? 'That password is not right.' : friendlyAuthError(check.error));
+      }
+
+      // Community pictures are files, not rows, so the database can't remove them itself.
+      // Best effort: the account is still deleted if a picture can't be.
+      for (let round = 0; round < 50; round++) {
+        const listed = await supabase.storage.from(COMMUNITY_BUCKET).list(userId, { limit: 100 });
+        const paths = (listed.data ?? []).map((file) => `${userId}/${file.name}`);
+        if (paths.length === 0) break;
+        const removed = await supabase.storage.from(COMMUNITY_BUCKET).remove(paths);
+        if (removed.error || !removed.data?.length) break;
+      }
+
+      const { error } = await supabase.rpc('delete_my_account');
+      if (error) {
+        if (NOT_SET_UP_CODES.has(error.code)) throw new Error('Deleting accounts is not switched on yet. Please try again later or contact JobDrop.');
+        throw new Error(error.message);
+      }
+      // The account is gone, so only this browser's copy of the login is left to clear.
+      await supabase.auth.signOut({ scope: 'local' });
     },
 
     signOut: async () => {
