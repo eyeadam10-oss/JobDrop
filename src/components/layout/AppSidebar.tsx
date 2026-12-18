@@ -55,6 +55,7 @@ const MAIN_GROUPS: NavGroup[] = [
     items: [
       { page: 'local-board', label: 'Dashboard', hint: 'Find jobs to pick up', count: 'requests' },
       { page: 'local-post', label: 'Post a Quick Job', hint: 'Get help from local pros' },
+      { page: 'my-quick-jobs', label: 'My Quick Jobs', hint: 'Drafts, payments and edits' },
     ],
   },
   {
@@ -64,6 +65,7 @@ const MAIN_GROUPS: NavGroup[] = [
     items: [
       { page: 'jobs-dashboard', label: 'Dashboard', hint: 'Browse and apply', count: 'adverts' },
       { page: 'jobs-advertise', label: 'Advertise a Job', hint: 'Find staff to hire' },
+      { page: 'my-adverts', label: 'My Adverts', hint: 'Edits and applicants' },
     ],
   },
   {
@@ -89,6 +91,7 @@ const PAGE_LABELS = new Map<Page, string>([
   [HOME_ITEM.page, HOME_ITEM.label],
   ...MAIN_GROUPS.flatMap((group) => group.items.map((item): [Page, string] => [item.page, `${group.title} · ${item.label}`])),
   ...SYSTEM_ITEMS.map((item): [Page, string] => [item.page, item.label]),
+  ['terms', 'Terms and Conditions'],
 ]);
 
 interface Props {

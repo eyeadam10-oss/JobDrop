@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Banknote, CalendarDays, MapPin, MessageSquare, Send, Sparkles } from 'lucide-react';
+import { Banknote, CalendarDays, CreditCard, MapPin, MessageSquare, Save, Sparkles } from 'lucide-react';
+import { FeeNote } from '@/components/ui/FeeNote';
 import { Field, FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
 import { AgreeCheckbox } from '@/components/ui/Rules';
-import { inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { MAX_PRICE, TIMINGS, TRADES, TRADE_STYLES } from '@/constants';
+import { POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage, formatPrice, parsePrice } from '@/lib/utils';
 import type { NewServiceRequest, Timing, Trade } from '@/types';
 import { POSTING_RULES_TITLE } from './quickJobRules';
@@ -46,8 +48,26 @@ function validate(form: FormState): FormErrors {
 
 const iconClass = 'h-4 w-4 text-accent-700 dark:text-accent-400';
 
-export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewServiceRequest) => Promise<void> }) {
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
+const toFormState = (job: NewServiceRequest): FormState => ({
+  trade: job.trade,
+  location: job.location,
+  details: job.details,
+  timing: job.timing,
+  timingDate: job.timingDate ?? '',
+  price: job.price === null ? '' : String(job.price),
+});
+
+interface Props {
+  onSubmit: (request: NewServiceRequest) => Promise<void>;
+  /** Editing a job already posted: the form starts with its details and saves without the rules tick box or payment. */
+  initial?: NewServiceRequest;
+  onCancel?: () => void;
+}
+
+export default function PostRequestForm({ onSubmit, initial, onCancel }: Props) {
+  const editing = initial !== undefined;
+  const fee = POSTING_FEES.quick;
+  const [form, setForm] = useState<FormState>(() => (initial ? toFormState(initial) : EMPTY_FORM));
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -62,8 +82,9 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
     event.preventDefault();
     const nextErrors = validate(form);
     setErrors(nextErrors);
-    setAgreeError(agreed ? '' : 'Please tick the box to agree to the rules before you post.');
-    if (Object.keys(nextErrors).length > 0 || !agreed || !form.trade || !form.timing) return;
+    const needsAgreement = !editing && !agreed;
+    setAgreeError(needsAgreement ? 'Please tick the box to agree to the rules before you post.' : '');
+    if (Object.keys(nextErrors).length > 0 || needsAgreement || !form.trade || !form.timing) return;
 
     setSubmitting(true);
     setSubmitError('');
@@ -76,8 +97,6 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         timingDate: form.timing === 'Specific Date' ? form.timingDate : undefined,
         price: parsePrice(form.price),
       });
-      setForm(EMPTY_FORM);
-      setAgreed(false);
     } catch (caught) {
       setSubmitError(errorMessage(caught));
     } finally {
@@ -153,21 +172,44 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         </span>
       </Field>
 
-      <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
-        I have read and agree to the {POSTING_RULES_TITLE.toLowerCase()} above.
-      </AgreeCheckbox>
+      {!editing && (
+        <>
+          <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
+            I have read and agree to the {POSTING_RULES_TITLE.toLowerCase()} above.
+          </AgreeCheckbox>
+          <FeeNote>
+            Posting a quick job costs <strong>{fee.price}</strong>. You pay by card on Stripe's secure page, and your job goes live as soon as
+            the payment goes through. It stays live {fee.duration}. If you don't finish paying, it's saved as a draft in My Quick Jobs.
+          </FeeNote>
+        </>
+      )}
 
       <FormError message={submitError} />
-      <button
-        type="submit"
-        disabled={submitting}
-        className={cx(
-          primaryButtonClass,
-          'w-full px-5 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-600 focus:ring-offset-2 disabled:opacity-60 dark:focus:ring-accent-400 dark:focus:ring-offset-ink-900 sm:w-auto',
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button
+          type="submit"
+          disabled={submitting}
+          className={cx(
+            primaryButtonClass,
+            'w-full px-5 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-600 focus:ring-offset-2 disabled:opacity-60 dark:focus:ring-accent-400 dark:focus:ring-offset-ink-900 sm:w-auto',
+          )}
+        >
+          {editing ? (
+            <>
+              <Save className="h-4 w-4" /> {submitting ? 'Saving…' : 'Save changes'}
+            </>
+          ) : (
+            <>
+              <CreditCard className="h-4 w-4" /> {submitting ? 'Opening secure payment…' : `Continue to payment · ${fee.price}`}
+            </>
+          )}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={submitting} className={cx(secondaryButtonClass, 'w-full px-5 py-3 text-sm sm:w-auto')}>
+            Cancel
+          </button>
         )}
-      >
-        <Send className="h-4 w-4" /> {submitting ? 'Posting…' : 'Post Quick Job'}
-      </button>
+      </div>
     </form>
   );
 }

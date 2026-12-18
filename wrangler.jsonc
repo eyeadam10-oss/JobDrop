@@ -1,8 +1,20 @@
 {
   "name": "jobdrop",
+  // Server code for /api/… (Stripe payments). Everything else is the website in ./dist.
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  // Public settings only. The secret keys (STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET,
+  // SUPABASE_SECRET_KEY) are set in the Cloudflare dashboard, never here.
+  "vars": {
+    "SUPABASE_URL": "https://tgkklmgrgkanfupgoyws.supabase.co",
+    // The same public key the website itself uses (safe to share).
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_cpcIYctNuL823fKVMsPgvA_VUcI5C2w",
+    "SITE_URL": "https://jobdrop.work"
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Loader2, RefreshCw, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react';
 import AuthModal from '@/auth/AuthModal';
 import { useAuth } from '@/auth/authContext';
 import { canViewPage } from '@/auth/permissions';
@@ -13,20 +13,39 @@ import ChatPage from '@/features/chat/ChatPage';
 import CommunityPage from '@/features/community/CommunityPage';
 import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
-import ConfirmationCard from '@/features/local/ConfirmationCard';
+import MyAdverts from '@/features/myposts/MyAdverts';
+import MyQuickJobs from '@/features/myposts/MyQuickJobs';
 import PostRequestForm from '@/features/local/PostRequestForm';
 import { POSTING_DESCRIPTION, POSTING_RULES, POSTING_RULES_TITLE } from '@/features/local/quickJobRules';
 import RequestsBoard from '@/features/local/RequestsBoard';
 import ReportModal from '@/features/report/ReportModal';
 import SettingsPage from '@/features/settings/SettingsPage';
-import { STAFF_PATH } from '@/constants';
+import TermsPage from '@/features/legal/TermsPage';
+import { STAFF_PATH, TERMS_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
-import { cx, errorMessage, scrollToTop } from '@/lib/utils';
-import type { NewServiceRequest, Page, Profile, ServiceRequest, Trade } from '@/types';
+import { isLive, isPaid } from '@/lib/listing';
+import { clearPaymentReturn, confirmPayment, readPaymentReturn, startCheckout } from '@/lib/payments';
+import { cx, errorMessage } from '@/lib/utils';
+import type { NewJobAdvert, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
 
-/** True when the site was opened at the staff address, e.g. jobdrop.example/admin. */
-const openedAtStaffPath = () => window.location.pathname.replace(/\/+$/, '').toLowerCase() === STAFF_PATH;
+/** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
+const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').toLowerCase() === path;
+
+/** The page asked for by the address the site was opened at, or null for the plain site address. */
+function pageFromAddress(): Page | null {
+  if (openedAt(STAFF_PATH)) return 'admin';
+  if (openedAt(TERMS_PATH)) return 'terms';
+  return null;
+}
+
+/** Where a customer manages each kind of post, and what it's called in messages. */
+const MY_POSTS: Record<PostKind, { page: Page; name: string }> = {
+  quick: { page: 'my-quick-jobs', name: 'quick job' },
+  advert: { page: 'my-adverts', name: 'job advert' },
+};
+
+type InfoMessage = { tone: 'green' | 'amber' | 'red'; message: string };
 
 /** Where someone lands when they have not picked a page: staff in Admin Control, members on Job Adverts. */
 function landingPage(signedIn: boolean, profile: Profile | null): Page {
@@ -41,14 +60,19 @@ export default function App() {
   /** Chat to open when going to the Chat page, e.g. after picking up a job. */
   const [chatTarget, setChatTarget] = useState<string | null>(null);
 
+  /** Set when Stripe has just sent the poster back here, after paying or cancelling. */
+  const [paymentReturn] = useState(readPaymentReturn);
   /** The page asked for, or null to pick automatically (see landingPage). */
-  const [requestedPage, setRequestedPage] = useState<Page | null>(() => (openedAtStaffPath() ? 'admin' : null));
+  const [requestedPage, setRequestedPage] = useState<Page | null>(() => (paymentReturn ? MY_POSTS[paymentReturn.kind].page : pageFromAddress()));
   /** Filters handed to a board when it is opened from the front page. */
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
   const [jobSearch, setJobSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [lastPosted, setLastPosted] = useState<ServiceRequest | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  /** A post to draw attention to on My Quick Jobs / My Adverts, e.g. the one just paid for. */
+  const [myPostHighlight, setMyPostHighlight] = useState<string | null>(null);
+  /** Payment news (paid, cancelled, couldn't start), shown above the page. */
+  const [info, setInfo] = useState<InfoMessage | null>(null);
   /** Name to pre-fill in the report form; null while the form is closed. */
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   /** Error from a button action (remove, change status…), shown above the page. */
@@ -69,11 +93,11 @@ export default function App() {
   const page = canViewPage(wanted, auth.profile) ? wanted : automaticPage;
   const atStaffAddress = staffGate || page === 'admin';
 
-  // Keep the address bar in step: /admin for the staff pages, the plain site address otherwise.
+  // Keep the address bar in step: /admin for the staff pages, /terms for the terms, the plain site address otherwise.
+  const address = atStaffAddress ? STAFF_PATH : page === 'terms' ? TERMS_PATH : '/';
   useEffect(() => {
-    const path = atStaffAddress ? STAFF_PATH : '/';
-    if (window.location.pathname !== path) window.history.replaceState(null, '', path + window.location.search);
-  }, [atStaffAddress]);
+    if (window.location.pathname !== address) window.history.replaceState(null, '', address + window.location.search);
+  }, [address]);
 
   const navigate = (next: Page) => {
     setRequestedPage(next);
@@ -144,14 +168,62 @@ export default function App() {
 
   const signOutTo = (next: Page) => {
     setRequestedPage(next);
-    setLastPosted(null);
+    setInfo(null);
     runAction(auth.signOut());
   };
   const signOut = () => signOutTo('home');
 
+  // Back from Stripe: publish the post if it was paid for (the server checks with Stripe),
+  // then show it on My Quick Jobs / My Adverts. Handled once, even if React runs this effect twice.
+  const { reload } = data;
+  const paymentHandled = useRef(false);
+  useEffect(() => {
+    if (!paymentReturn || paymentHandled.current) return;
+    paymentHandled.current = true;
+    clearPaymentReturn();
+    const { name } = MY_POSTS[paymentReturn.kind];
+
+    if (paymentReturn.outcome === 'cancelled') {
+      setInfo({ tone: 'amber', message: `Payment cancelled. Your ${name} is saved as a draft below: use "Pay to publish" whenever you're ready.` });
+      return;
+    }
+
+    setInfo({ tone: 'amber', message: 'Checking your payment…' });
+    confirmPayment(paymentReturn.sessionId)
+      .then((result) => {
+        setMyPostHighlight(result.postId);
+        if (result.status === 'published' || result.status === 'already_recorded') {
+          setInfo({ tone: 'green', message: `Payment received, thank you! Your ${name} is now live.` });
+          reload();
+        } else if (result.status === 'unpaid') {
+          setInfo({ tone: 'amber', message: `Stripe hasn't confirmed your payment yet. Your ${name} will go live as soon as it does, usually within a few minutes.` });
+        } else {
+          setInfo({ tone: 'red', message: `Your payment went through, but the ${name} had already been removed. Email jobdrop.work@gmail.com and we'll refund you.` });
+        }
+      })
+      .catch((error: unknown) => setInfo({ tone: 'red', message: errorMessage(error) }));
+  }, [paymentReturn, reload]);
+
+  /** Opens Stripe's payment page for a draft. If it can't, the draft is shown on its My… page with the reason. */
+  const payForNewPost = async (kind: PostKind, id: string) => {
+    try {
+      await startCheckout(kind, id);
+    } catch (error) {
+      const { page: myPage, name } = MY_POSTS[kind];
+      setMyPostHighlight(id);
+      setInfo({ tone: 'red', message: `Your ${name} is saved as a draft, but the payment page could not be opened: ${errorMessage(error)}` });
+      navigate(myPage);
+    }
+  };
+
   const postRequest = async (input: NewServiceRequest) => {
-    setLastPosted(await data.addRequest(input));
-    scrollToTop();
+    const draft = await data.addRequest(input);
+    await payForNewPost('quick', draft.id);
+  };
+
+  const postAdvert = async (input: NewJobAdvert) => {
+    const draft = await data.addAdvert(input);
+    await payForNewPost('advert', draft.id);
   };
 
   const removeRequest = async (id: string) => {
@@ -164,6 +236,14 @@ export default function App() {
     setBoardTrade('All');
     navigate('local-board');
   };
+
+  // The dashboards, front page and menu counts show live posts only; drafts and ended posts
+  // appear only on their poster's My Quick Jobs / My Adverts pages (and to admins).
+  const liveRequests = data.requests.filter(isLive);
+  const liveAdverts = data.adverts.filter(isLive);
+  const myId = auth.profile?.id;
+  const myRequests = data.requests.filter((request) => request.posterId === myId);
+  const myAdverts = data.adverts.filter((advert) => advert.posterId === myId);
 
   const renderPage = () => {
     if (!auth.ready || data.loading) {
@@ -191,9 +271,7 @@ export default function App() {
 
     switch (page) {
       case 'local-post':
-        return lastPosted ? (
-          <ConfirmationCard request={lastPosted} onViewBoard={() => showOnBoard(lastPosted.id)} onPostAnother={() => setLastPosted(null)} />
-        ) : (
+        return (
           <div className="space-y-6">
             <PageHeader eyebrow="Quick Jobs" title="Post a Quick Job" description={POSTING_DESCRIPTION} />
             <RulesCard title={POSTING_RULES_TITLE} subtitle="Please read these before you post" rules={POSTING_RULES} defaultOpen />
@@ -203,12 +281,37 @@ export default function App() {
           </div>
         );
 
+      case 'my-quick-jobs':
+        return (
+          <MyQuickJobs
+            requests={myRequests}
+            highlightId={myPostHighlight}
+            onPay={(id) => startCheckout('quick', id)}
+            onUpdate={data.updateRequest}
+            onRemove={removeRequest}
+            onShowOnBoard={showOnBoard}
+          />
+        );
+
+      case 'my-adverts':
+        return (
+          <MyAdverts
+            adverts={myAdverts}
+            applications={data.applications}
+            highlightId={myPostHighlight}
+            onPay={(id) => startCheckout('advert', id)}
+            onUpdate={data.updateAdvert}
+            onRemove={data.removeAdvert}
+            onViewDashboard={() => navigateFromMenu('jobs-dashboard')}
+          />
+        );
+
       case 'local-board':
         return (
           <RequestsBoard
             key={boardTrade}
             initialTrade={boardTrade}
-            requests={data.requests}
+            requests={liveRequests}
             workers={data.workers}
             conversations={chats.conversations}
             highlightId={highlightId}
@@ -226,10 +329,10 @@ export default function App() {
           <JobAdverts
             key={jobSearch}
             initialSearch={jobSearch}
-            adverts={data.adverts}
+            adverts={liveAdverts}
             view={page === 'jobs-dashboard' ? 'dashboard' : 'advertise'}
             onViewChange={(view) => setRequestedPage(view === 'dashboard' ? 'jobs-dashboard' : 'jobs-advertise')}
-            onAddAdvert={data.addAdvert}
+            onAddAdvert={postAdvert}
             onRemoveAdvert={(id) => runAction(data.removeAdvert(id))}
             onApply={data.addApplication}
             onReport={openReport}
@@ -258,8 +361,8 @@ export default function App() {
       case 'admin':
         return (
           <AdminControl
-            requests={data.requests}
-            adverts={data.adverts}
+            requests={data.requests.filter(isPaid)}
+            adverts={data.adverts.filter(isPaid)}
             workers={data.workers}
             applications={data.applications}
             reports={data.reports}
@@ -270,6 +373,9 @@ export default function App() {
             onReport={openReport}
           />
         );
+
+      case 'terms':
+        return <TermsPage />;
 
       case 'home':
         return null; // Rendered full-width below, without the sidebar.
@@ -311,8 +417,8 @@ export default function App() {
     return (
       <div className="min-h-screen bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100">
         <HomePage
-          requests={data.requests}
-          adverts={data.adverts}
+          requests={liveRequests}
+          adverts={liveAdverts}
           loading={!auth.ready || data.loading}
           onNavigate={navigateFromMenu}
           onOpenTrade={openTrade}
@@ -327,7 +433,7 @@ export default function App() {
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
       <AppSidebar
         page={page}
-        counts={{ requests: data.requests.length, adverts: data.adverts.length, unread: chats.unreadCount }}
+        counts={{ requests: liveRequests.length, adverts: liveAdverts.length, unread: chats.unreadCount }}
         mobileOpen={mobileMenuOpen}
         onNavigate={navigateFromMenu}
         onMobileToggle={() => setMobileMenuOpen((open) => !open)}
@@ -339,13 +445,17 @@ export default function App() {
         <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
           {auth.profileError && <Banner tone="amber" message={auth.profileError} />}
           {notice && <Banner tone="red" message={notice} onDismiss={() => setNotice('')} />}
+          {info && <Banner tone={info.tone} message={info.message} onDismiss={() => setInfo(null)} />}
           {renderPage()}
         </main>
         <footer className="border-t border-ink-200 py-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500">
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
-          · Quick Jobs around the home and Job Adverts from local employers
+          · Quick Jobs around the home and Job Adverts from local employers ·{' '}
+          <button type="button" onClick={() => navigateFromMenu('terms')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
+            Terms and Conditions
+          </button>
         </footer>
       </div>
 
@@ -354,19 +464,21 @@ export default function App() {
   );
 }
 
-function Banner({ tone, message, onDismiss }: { tone: 'red' | 'amber'; message: string; onDismiss?: () => void }) {
+const BANNER_TONES: Record<InfoMessage['tone'], string> = {
+  red: 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300',
+  amber: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
+  green: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
+};
+
+function Banner({ tone, message, onDismiss }: { tone: InfoMessage['tone']; message: string; onDismiss?: () => void }) {
+  const Icon = tone === 'green' ? CheckCircle2 : AlertTriangle;
   return (
     <div
-      role="alert"
-      className={cx(
-        'mb-6 flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium',
-        tone === 'red'
-          ? 'border-red-200 bg-red-50 text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300'
-          : 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300',
-      )}
+      role={tone === 'red' ? 'alert' : 'status'}
+      className={cx('mb-6 flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-sm font-medium', BANNER_TONES[tone])}
     >
       <span className="flex items-start gap-2">
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        <Icon className="mt-0.5 h-4 w-4 shrink-0" />
         {message}
       </span>
       {onDismiss && (

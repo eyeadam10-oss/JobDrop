@@ -27,3 +27,6 @@ dist-ssr
 
 # Cloudflare Wrangler local state
 .wrangler
+# Wrangler local secrets (Stripe and Supabase secret keys for testing payments locally)
+.dev.vars*
+!.dev.vars.example

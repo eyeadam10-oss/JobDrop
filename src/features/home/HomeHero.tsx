@@ -124,7 +124,7 @@ function HeroCollage({ request, advert, loading, actions }: { request?: ServiceR
         loading={loading}
         onClick={advert ? actions.findWork : actions.hire}
         title={advert ? advert.title : 'No roles advertised yet'}
-        detail={advert ? `${advert.employer} · ${advert.location}` : 'Hiring? Advertise for free →'}
+        detail={advert ? `${advert.employer} · ${advert.location}` : 'Hiring? Advertise a job →'}
       />
     </div>
   );

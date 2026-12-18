@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { COMMUNITY_BUCKET } from '@/features/community/images';
+import { APPLICATIONS_BUCKET } from '@/lib/applicationFiles';
 import { NOT_SET_UP_CODES, rowOf, toProfile, type ProfileRow } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { Profile } from '@/types';
@@ -106,7 +107,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         email: input.email,
         password: input.password,
         options: {
-          data: { full_name: input.fullName, phone: input.phone, role: input.role, ...(input.inviteCode ? { invite_code: input.inviteCode } : {}) },
+          data: {
+            full_name: input.fullName,
+            phone: input.phone,
+            role: input.role,
+            ...(input.inviteCode ? { invite_code: input.inviteCode } : {}),
+            // A record of what the person agreed to and when, kept with their account.
+            ...(input.termsVersion ? { terms_version: input.termsVersion, terms_accepted_at: new Date().toISOString() } : {}),
+          },
           emailRedirectTo: window.location.origin,
         },
       });
@@ -162,14 +170,17 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error(check.error.code === 'invalid_credentials' ? 'That password is not right.' : friendlyAuthError(check.error));
       }
 
-      // Community pictures are files, not rows, so the database can't remove them itself.
-      // Best effort: the account is still deleted if a picture can't be.
-      for (let round = 0; round < 50; round++) {
-        const listed = await supabase.storage.from(COMMUNITY_BUCKET).list(userId, { limit: 100 });
-        const paths = (listed.data ?? []).map((file) => `${userId}/${file.name}`);
-        if (paths.length === 0) break;
-        const removed = await supabase.storage.from(COMMUNITY_BUCKET).remove(paths);
-        if (removed.error || !removed.data?.length) break;
+      // Community pictures and application files (CVs, cover letters) are files, not rows,
+      // so the database can't remove them itself.
+      // Best effort: the account is still deleted if a file can't be.
+      for (const bucket of [COMMUNITY_BUCKET, APPLICATIONS_BUCKET]) {
+        for (let round = 0; round < 50; round++) {
+          const listed = await supabase.storage.from(bucket).list(userId, { limit: 100 });
+          const paths = (listed.data ?? []).map((file) => `${userId}/${file.name}`);
+          if (paths.length === 0) break;
+          const removed = await supabase.storage.from(bucket).remove(paths);
+          if (removed.error || !removed.data?.length) break;
+        }
       }
 
       const { error } = await supabase.rpc('delete_my_account');

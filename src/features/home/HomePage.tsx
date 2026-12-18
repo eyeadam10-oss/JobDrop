@@ -79,7 +79,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
         <JoinSection actions={actions} />
       </main>
 
-      <HomeFooter actions={actions} signedIn={signedIn} onStaffLogin={() => onNavigate('admin')} />
+      <HomeFooter actions={actions} signedIn={signedIn} onStaffLogin={() => onNavigate('admin')} onOpenTerms={() => onNavigate('terms')} />
 
       {reviewOpen && signedIn && (
         <ReviewModal myReview={site.myReview} onSubmit={site.submitReview} onRemove={site.removeMyReview} onClose={() => setReviewOpen(false)} />
@@ -153,7 +153,14 @@ function HomeNav({ signedIn, onOpenDashboard }: { signedIn: boolean; onOpenDashb
   );
 }
 
-function HomeFooter({ actions, signedIn, onStaffLogin }: { actions: HomeActions; signedIn: boolean; onStaffLogin: () => void }) {
+interface FooterProps {
+  actions: HomeActions;
+  signedIn: boolean;
+  onStaffLogin: () => void;
+  onOpenTerms: () => void;
+}
+
+function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms }: FooterProps) {
   const { openAuth, profile } = useAuth();
   const linkClass = 'text-sm text-ink-600 transition hover:text-accent-700 dark:text-ink-300 dark:hover:text-accent-400';
 
@@ -185,6 +192,11 @@ function HomeFooter({ actions, signedIn, onStaffLogin }: { actions: HomeActions;
             <li>
               <button type="button" onClick={() => scrollToId('reviews')} className={linkClass}>
                 Reviews
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={onOpenTerms} className={linkClass}>
+                Terms and Conditions
               </button>
             </li>
           </ul>

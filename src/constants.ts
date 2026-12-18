@@ -39,6 +39,9 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
 /** The address of the staff login page. */
 export const STAFF_PATH = '/admin';
 
+/** The address of the Terms and Conditions page: jobdrop.work/terms. */
+export const TERMS_PATH = '/terms';
+
 export const TRADES: Trade[] = ['Cleaner', 'Car Detailer', 'Landscaper', 'Builder', 'Gardener'];
 export const TIMINGS: Timing[] = ['This Week', 'Weekends', 'Flexible', 'Specific Date'];
 export const CHANNELS: ContactChannel[] = ['Website/App message', 'Email', 'Phone/SMS', 'WhatsApp'];

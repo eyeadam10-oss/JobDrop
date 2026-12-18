@@ -11,6 +11,8 @@ export interface SignUpInput {
   role: Role;
   /** Required for staff accounts: the one-time code from the invite. */
   inviteCode?: string;
+  /** The version of the Terms and Conditions the person ticked to accept; saved on the account with the time. */
+  termsVersion?: string;
 }
 
 export interface AuthPrompt {

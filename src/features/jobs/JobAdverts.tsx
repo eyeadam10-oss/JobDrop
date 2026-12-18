@@ -7,7 +7,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { RulesCard } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { cx, plural } from '@/lib/utils';
-import type { JobAdvert, JobView, NewJobAdvert, NewJobApplication } from '@/types';
+import type { ApplicationFiles, JobAdvert, JobView, NewJobAdvert, NewJobApplication } from '@/types';
 import JobAdvertCard from './JobAdvertCard';
 import JobAdvertForm from './JobAdvertForm';
 import JobApplicationDrawer from './JobApplicationDrawer';
@@ -21,12 +21,14 @@ import {
 } from './jobAdvertRules';
 
 interface Props {
+  /** Live adverts only. */
   adverts: JobAdvert[];
   view: JobView;
   onViewChange: (view: JobView) => void;
+  /** Saves the advert as a draft and opens the payment page. */
   onAddAdvert: (advert: NewJobAdvert) => Promise<void>;
   onRemoveAdvert: (id: string) => void;
-  onApply: (application: NewJobApplication) => Promise<void>;
+  onApply: (application: NewJobApplication, files: ApplicationFiles) => Promise<void>;
   onReport: (targetName: string) => void;
   /** Search to start with, e.g. from the front page's search box. */
   initialSearch?: string;
@@ -49,11 +51,6 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
       .filter((advert) => !query || [advert.title, advert.employer, advert.location, advert.description].some((text) => text.toLowerCase().includes(query)))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [adverts, search]);
-
-  const handleAddAdvert = async (advert: NewJobAdvert) => {
-    await onAddAdvert(advert);
-    onViewChange('dashboard');
-  };
 
   return (
     <div className="space-y-8">
@@ -126,7 +123,7 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
           )}
         </section>
       ) : (
-        <JobAdvertForm onSubmit={handleAddAdvert} />
+        <JobAdvertForm onSubmit={onAddAdvert} />
       )}
 
       {selectedJob && profile && (

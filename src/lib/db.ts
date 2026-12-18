@@ -17,6 +17,7 @@ import type {
   NewServiceRequest,
   NewWorker,
   OfferState,
+  PaymentStatus,
   Profile,
   ReportStatus,
   ReportTarget,
@@ -77,9 +78,26 @@ export interface ServiceRequestRow {
   // Added by supabase/004_communication.sql; missing until it has been run.
   price?: number | string | null;
   accepted_worker_id?: string | null;
+  // Added by supabase/007_payments.sql; missing until it has been run.
+  payment_status?: PaymentStatus;
+  paid_at?: string | null;
+  expires_at?: string | null;
   status: RequestStatus;
   created_at: string;
 }
+
+interface ListingRow {
+  payment_status?: PaymentStatus;
+  paid_at?: string | null;
+  expires_at?: string | null;
+}
+
+/** Payment fields of a post. Before supabase/007_payments.sql has been run, every post counts as paid and never ends. */
+const toListing = (row: ListingRow): Pick<ServiceRequest, 'paymentStatus' | 'paidAt' | 'expiresAt'> => ({
+  paymentStatus: row.payment_status ?? 'paid',
+  paidAt: row.paid_at ?? null,
+  expiresAt: row.expires_at ?? null,
+});
 
 /** Postgres numbers may arrive as text; null stays null. */
 const toAmount = (value: number | string | null | undefined): number | null => (value === null || value === undefined ? null : Number(value));
@@ -96,6 +114,7 @@ export const toServiceRequest = (row: ServiceRequestRow): ServiceRequest => ({
   price: toAmount(row.price),
   status: row.status,
   acceptedWorkerId: row.accepted_worker_id ?? null,
+  ...toListing(row),
   createdAt: row.created_at,
 });
 
@@ -108,6 +127,9 @@ export const serviceRequestInsert = (input: NewServiceRequest) => ({
   // Only sent when there is one, so posting still works before 004_communication.sql is run.
   ...(input.price !== null ? { price: input.price } : {}),
 });
+
+/** An edit to a quick job always sends the price, so it can be cleared to "open to offers". */
+export const serviceRequestUpdate = (input: NewServiceRequest) => ({ ...serviceRequestInsert(input), price: input.price });
 
 export interface ConversationRow {
   id: string;
@@ -250,6 +272,9 @@ export interface JobAdvertRow {
   require_cv: boolean;
   require_cover_letter: boolean;
   application_count: number;
+  payment_status?: PaymentStatus;
+  paid_at?: string | null;
+  expires_at?: string | null;
   created_at: string;
 }
 
@@ -265,6 +290,7 @@ export const toJobAdvert = (row: JobAdvertRow): JobAdvert => ({
   requireCv: row.require_cv,
   requireCoverLetter: row.require_cover_letter,
   applicationCount: row.application_count,
+  ...toListing(row),
   createdAt: row.created_at,
 });
 
@@ -279,6 +305,8 @@ export const jobAdvertInsert = (input: NewJobAdvert) => ({
   require_cover_letter: input.requireCoverLetter,
 });
 
+export const jobAdvertUpdate = jobAdvertInsert;
+
 export interface JobApplicationRow {
   id: string;
   advert_id: string;
@@ -290,6 +318,8 @@ export interface JobApplicationRow {
   cv_summary: string | null;
   cover_letter: string | null;
   cover_file_name: string | null;
+  cv_path?: string | null;
+  cover_path?: string | null;
   created_at: string;
 }
 
@@ -304,6 +334,8 @@ export const toJobApplication = (row: JobApplicationRow): JobApplication => ({
   cvSummary: row.cv_summary ?? undefined,
   coverLetter: row.cover_letter ?? undefined,
   coverFileName: row.cover_file_name ?? undefined,
+  cvPath: row.cv_path ?? undefined,
+  coverPath: row.cover_path ?? undefined,
   createdAt: row.created_at,
 });
 
@@ -316,6 +348,9 @@ export const jobApplicationInsert = (input: NewJobApplication) => ({
   cv_summary: input.cvSummary ?? null,
   cover_letter: input.coverLetter ?? null,
   cover_file_name: input.coverFileName ?? null,
+  // Only sent with a file, so applying still works before 007_payments.sql is run.
+  ...(input.cvPath ? { cv_path: input.cvPath } : {}),
+  ...(input.coverPath ? { cover_path: input.coverPath } : {}),
 });
 
 export interface ReportRow {

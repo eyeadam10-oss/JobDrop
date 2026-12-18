@@ -13,8 +13,36 @@ export type ReportStatus = 'Open' | 'Investigating' | 'Resolved';
 export type Role = 'customer' | 'worker' | 'staff';
 
 /** Every screen in the app. There is no router: App.tsx renders the page for this value. */
-export type Page = 'home' | 'local-post' | 'local-board' | 'jobs-dashboard' | 'jobs-advertise' | 'chat' | 'community' | 'settings' | 'admin';
+export type Page =
+  | 'home'
+  | 'local-post'
+  | 'local-board'
+  | 'my-quick-jobs'
+  | 'jobs-dashboard'
+  | 'jobs-advertise'
+  | 'my-adverts'
+  | 'chat'
+  | 'community'
+  | 'settings'
+  | 'admin'
+  | 'terms';
 export type JobView = 'dashboard' | 'advertise';
+
+/** quick: a quick job (£1); advert: a job advert (£5). See src/lib/listing.ts. */
+export type PostKind = 'quick' | 'advert';
+
+/**
+ * A post is saved as a draft and goes live when its posting fee is paid (supabase/007_payments.sql).
+ * Only live posts appear on the dashboards; the poster sees all of theirs in My Quick Jobs / My Adverts.
+ */
+export type PaymentStatus = 'draft' | 'paid';
+
+interface Listing {
+  paymentStatus: PaymentStatus;
+  paidAt: string | null;
+  /** When it stops being live; null until it is paid. */
+  expiresAt: string | null;
+}
 
 export interface Profile {
   id: string;
@@ -25,7 +53,7 @@ export interface Profile {
   isAdmin: boolean;
 }
 
-export interface ServiceRequest {
+export interface ServiceRequest extends Listing {
   id: string;
   posterId: string;
   /** The poster's name, taken from their account. */
@@ -52,7 +80,7 @@ export interface Worker {
   days: string[];
 }
 
-export interface JobAdvert {
+export interface JobAdvert extends Listing {
   id: string;
   posterId: string;
   title: string;
@@ -78,6 +106,9 @@ export interface JobApplication {
   cvSummary?: string;
   coverLetter?: string;
   coverFileName?: string;
+  /** Where the uploaded file is kept in the private "applications" storage bucket. */
+  cvPath?: string;
+  coverPath?: string;
   createdAt: string;
 }
 
@@ -224,9 +255,15 @@ export interface AppSettings {
   preferredContact: ContactChannel;
 }
 
-// Shapes the forms submit; the database fills in ids, owners, timestamps and statuses.
-export type NewServiceRequest = Omit<ServiceRequest, 'id' | 'posterId' | 'name' | 'status' | 'acceptedWorkerId' | 'createdAt'>;
+// Shapes the forms submit; the database fills in ids, owners, timestamps, statuses and payments.
+export type NewServiceRequest = Omit<ServiceRequest, 'id' | 'posterId' | 'name' | 'status' | 'acceptedWorkerId' | 'createdAt' | keyof Listing>;
 export type NewWorker = Omit<Worker, 'id' | 'userId'>;
-export type NewJobAdvert = Omit<JobAdvert, 'id' | 'posterId' | 'applicationCount' | 'createdAt'>;
+export type NewJobAdvert = Omit<JobAdvert, 'id' | 'posterId' | 'applicationCount' | 'createdAt' | keyof Listing>;
 export type NewJobApplication = Omit<JobApplication, 'id' | 'applicantId' | 'createdAt'>;
 export type NewComplaintReport = Omit<ComplaintReport, 'id' | 'status' | 'createdAt'>;
+
+/** Files chosen in the application form, uploaded when it is sent. */
+export interface ApplicationFiles {
+  cv?: File;
+  cover?: File;
+}

@@ -13,4 +13,10 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
+  // While developing, payment requests go to the local payment server (npm run dev:api).
+  server: {
+    proxy: {
+      '/api': 'http://localhost:8787',
+    },
+  },
 });

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Send } from 'lucide-react';
+import { CreditCard, Save } from 'lucide-react';
 import { CheckOption } from '@/components/ui/CheckOption';
+import { FeeNote } from '@/components/ui/FeeNote';
 import { Field, FormError } from '@/components/ui/Field';
 import { AgreeCheckbox } from '@/components/ui/Rules';
-import { cardClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { JOB_TYPES } from '@/constants';
+import { POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage } from '@/lib/utils';
 import type { JobType, NewJobAdvert } from '@/types';
 import { ADVERTISE_RULES_TITLE } from './jobAdvertRules';
@@ -22,8 +24,17 @@ const EMPTY_FORM: FormState = {
   requireCoverLetter: false,
 };
 
-export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobAdvert) => Promise<void> }) {
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
+interface Props {
+  onSubmit: (advert: NewJobAdvert) => Promise<void>;
+  /** Editing an advert already posted: the form starts with its details and saves without the rules tick box or payment. */
+  initial?: NewJobAdvert;
+  onCancel?: () => void;
+}
+
+export default function JobAdvertForm({ onSubmit, initial, onCancel }: Props) {
+  const editing = initial !== undefined;
+  const fee = POSTING_FEES.advert;
+  const [form, setForm] = useState<FormState>(() => (initial ? { ...initial, pay: initial.pay ?? '' } : EMPTY_FORM));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -37,8 +48,9 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
     event.preventDefault();
     const detailsMissing = !form.title.trim() || !form.employer.trim() || !form.location.trim() || form.description.trim().length < 20;
     setError(detailsMissing ? 'Add a job title, employer, location, and a description of at least 20 characters.' : '');
-    setAgreeError(agreed ? '' : 'Please tick the box to agree to the rules before you publish.');
-    if (detailsMissing || !agreed) return;
+    const needsAgreement = !editing && !agreed;
+    setAgreeError(needsAgreement ? 'Please tick the box to agree to the rules before you publish.' : '');
+    if (detailsMissing || needsAgreement) return;
     setSubmitting(true);
     setError('');
     try {
@@ -59,8 +71,10 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
   return (
     <form onSubmit={submit} className={cx(cardClass, 'p-5 sm:p-7')}>
       <div className="mb-5">
-        <h2 className="text-lg font-bold text-ink-900 dark:text-white">Post a Job Advert</h2>
-        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Give applicants the details they need to decide if the role is right for them.</p>
+        <h2 className="text-lg font-bold text-ink-900 dark:text-white">{editing ? 'Edit job advert' : 'Post a Job Advert'}</h2>
+        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
+          {editing ? 'Changes are free and show straight away.' : 'Give applicants the details they need to decide if the role is right for them.'}
+        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -112,16 +126,38 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
         </div>
       </fieldset>
 
-      <div className="mt-5">
-        <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
-          I have read and agree to the {ADVERTISE_RULES_TITLE.toLowerCase()} above.
-        </AgreeCheckbox>
-      </div>
+      {!editing && (
+        <div className="mt-5 space-y-4">
+          <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
+            I have read and agree to the {ADVERTISE_RULES_TITLE.toLowerCase()} above.
+          </AgreeCheckbox>
+          <FeeNote>
+            Posting a job advert costs <strong>{fee.price}</strong> and it stays live {fee.duration}. You pay by card on Stripe's secure page, and
+            your advert goes live as soon as the payment goes through. You can edit it for free while it's live. If you don't finish paying, it's
+            saved as a draft in My Adverts.
+          </FeeNote>
+        </div>
+      )}
 
       <FormError message={error} className="mt-4" />
-      <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'mt-5 px-5 py-3 text-sm disabled:opacity-60')}>
-        <Send className="h-4 w-4" /> {submitting ? 'Publishing…' : 'Publish Job Advert'}
-      </button>
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'px-5 py-3 text-sm disabled:opacity-60')}>
+          {editing ? (
+            <>
+              <Save className="h-4 w-4" /> {submitting ? 'Saving…' : 'Save changes'}
+            </>
+          ) : (
+            <>
+              <CreditCard className="h-4 w-4" /> {submitting ? 'Opening secure payment…' : `Continue to payment · ${fee.price}`}
+            </>
+          )}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={submitting} className={cx(secondaryButtonClass, 'px-5 py-3 text-sm')}>
+            Cancel
+          </button>
+        )}
+      </div>
     </form>
   );
 }

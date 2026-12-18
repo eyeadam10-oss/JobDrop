@@ -166,7 +166,7 @@ const AUDIENCES: Audience[] = [
     icon: HandHelping,
     steps: [
       { title: 'Create a free account', text: 'Choose Customer / Employer when you sign up. It takes under a minute.' },
-      { title: 'Post a quick job', text: 'Pick the trade, add your area, what you need and when.' },
+      { title: 'Post a quick job', text: 'Pick the trade, add your area, what you need and when. Posting costs £1.' },
       { title: 'Hear from local pros', text: 'Your job appears on the Quick Jobs board, where local workers can see it.' },
     ],
     cta: 'Post a quick job',
@@ -177,8 +177,8 @@ const AUDIENCES: Audience[] = [
     icon: Store,
     steps: [
       { title: 'Create a free account', text: 'Sign up as a Customer / Employer for your business.' },
-      { title: 'Advertise the role', text: 'Add the job title, pay, hours and whether you need a CV or cover letter.' },
-      { title: 'Receive applications', text: 'Job seekers apply straight from your advert on the Job Adverts board.' },
+      { title: 'Advertise the role', text: 'Add the job title, pay, hours and whether you need a CV or cover letter. £5 for 30 days.' },
+      { title: 'Receive applications', text: 'Job seekers apply from your advert, and you see their details and CVs in My Adverts.' },
     ],
     cta: 'Advertise a job',
   },

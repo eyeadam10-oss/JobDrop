@@ -79,7 +79,8 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
         <div className="rounded-xl bg-ink-50 p-4 text-sm leading-relaxed text-ink-600 dark:bg-ink-800 dark:text-ink-300">
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
           on public posts or in Chat. Chats can only be read by the two people in them. Pictures you post in the Community are stored online and can be seen by
-          logged-in members. Preferences on this page stay on this device. CV and cover letter files are not uploaded; only their filenames are kept.
+          logged-in members. Preferences on this page stay on this device. CV and cover letter files are stored privately: only you, the employer you applied to and
+          the JobDrop team can open them. Posting fees are paid on Stripe's secure page; JobDrop never sees your card details.
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           {confirmReset ? (

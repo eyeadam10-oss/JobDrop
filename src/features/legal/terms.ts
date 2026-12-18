@@ -1,0 +1,629 @@
+// JobDrop's Terms and Conditions, shown at /terms and from the sign-up form.
+// When the wording changes, update TERMS_VERSION and TERMS_LAST_UPDATED: every new account
+// records the version it accepted (see SignUpInput.termsVersion).
+
+export const TERMS_VERSION = '1.1';
+export const TERMS_LAST_UPDATED = '18 December 2026';
+export const TERMS_APPLIES_TO = 'United Kingdom';
+
+/** A list item: plain text, or a bold label followed by its text (with an optional link). */
+export type TermsItem = string | { label: string; text: string; href?: string };
+export type TermsBlock =
+  | { kind: 'p'; text: string }
+  | { kind: 'list'; items: TermsItem[] }
+  | { kind: 'table'; headers: string[]; rows: string[][] };
+
+export interface TermsPart {
+  number: string;
+  title: string;
+  blocks: TermsBlock[];
+}
+
+export interface TermsSection extends TermsPart {
+  parts?: TermsPart[];
+}
+
+const p = (text: string): TermsBlock => ({ kind: 'p', text });
+const list = (...items: TermsItem[]): TermsBlock => ({ kind: 'list', items });
+const table = (headers: string[], ...rows: string[][]): TermsBlock => ({ kind: 'table', headers, rows });
+
+export const TERMS_SECTIONS: TermsSection[] = [
+  {
+    number: '1',
+    title: 'General Terms',
+    blocks: [],
+    parts: [
+      {
+        number: '1.1',
+        title: 'About JobDrop',
+        blocks: [
+          p('JobDrop is an online marketplace that connects people and businesses who need work done with people looking for work.'),
+          p('JobDrop has two services:'),
+          list(
+            {
+              label: 'Quick Jobs',
+              text: 'short, one-off tasks that someone posts and another user picks up, such as cleaning, gardening, car washing, removals, deliveries, assembly, small repairs and many other tasks.',
+            },
+            {
+              label: 'Job Adverts',
+              text: 'vacancies posted by businesses for full-time, part-time, temporary or permanent roles, which jobseekers apply for with their CV.',
+            },
+          ),
+          p(
+            'By creating an account or using JobDrop, you agree to these Terms and Conditions and to our Privacy Policy. If you do not agree, you must not use JobDrop.',
+          ),
+        ],
+      },
+      {
+        number: '1.2',
+        title: 'Eligibility',
+        blocks: [
+          p('To use JobDrop, you must:'),
+          list(
+            'Be at least 18 years old.',
+            'Provide accurate registration information.',
+            'Use only your own account.',
+            'Keep your login details secure.',
+            'Comply with UK law.',
+            'Not use JobDrop for illegal activities.',
+          ),
+          p('JobDrop may ask for more information to verify an account.'),
+        ],
+      },
+      {
+        number: '1.3',
+        title: 'User Accounts',
+        blocks: [
+          p('You are responsible for your account and everything done through it.'),
+          p('You must not:'),
+          list(
+            'Create fake accounts.',
+            'Pretend to be another person or business.',
+            'Give false identity information.',
+            'Use another person’s account without permission.',
+            'Try to access another user’s account.',
+            'Use JobDrop to harass, threaten or deceive others.',
+          ),
+          p('JobDrop may restrict or suspend accounts that break these rules.'),
+        ],
+      },
+      {
+        number: '1.4',
+        title: 'JobDrop’s Role',
+        blocks: [
+          p('JobDrop provides a platform where people can advertise work, find work and contact each other.'),
+          p(
+            'Unless a separate written agreement says otherwise, JobDrop is not the employer, employment agency, recruitment agency, contractor or customer for any job arranged through the platform. For Job Adverts, the business that posts the advert is the employer.',
+          ),
+          p('The person posting a job and the person taking it are responsible for agreeing the details of the work.'),
+          p('JobDrop never charges jobseekers or workers a fee to apply for a job, be considered for a job or be hired.'),
+          p('JobDrop does not guarantee that:'),
+          list(
+            'A job will be completed or filled.',
+            'A worker or applicant will be suitable for a job.',
+            'A customer or employer will pay.',
+            'A job listing is completely accurate.',
+            'A user has particular qualifications or experience, unless JobDrop has specifically verified them.',
+          ),
+          p('Users should make sensible checks before agreeing to work.'),
+        ],
+      },
+      {
+        number: '1.5',
+        title: 'Payments and Fees',
+        blocks: [
+          p(
+            'Payments for Quick Jobs are arranged directly between the customer and the worker, and pay for Job Adverts is agreed between the employer and the person hired. JobDrop does not collect, hold or transfer these payments.',
+          ),
+          p('Browsing jobs, applying for Job Adverts and picking up Quick Jobs is free. Posting costs:'),
+          table(
+            ['What you post', 'Price', 'How long it stays live'],
+            ['Quick Job', '£1 per job', 'Until someone picks it up, or 14 days'],
+            ['Job Advert', '£5 per advert', '30 days'],
+          ),
+          p(
+            'Prices include VAT where it applies. You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.',
+          ),
+          p('Your advert goes live once payment is confirmed. You can edit a live advert for free, but a new job needs a new advert.'),
+          p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
+          p('Refunds of posting fees are covered in section 7.4.'),
+        ],
+      },
+      {
+        number: '1.6',
+        title: 'Content You Post',
+        blocks: [
+          p('You own the content you post on JobDrop, such as adverts, profile details, CVs, messages and reviews.'),
+          p(
+            'By posting it, you give JobDrop permission to store, display and share it on the platform as needed to run JobDrop. For example, we show your advert to other users and send your CV to the employers you apply to. This permission ends when you delete the content or close your account, except where we must keep it for the reasons in our Privacy Policy.',
+          ),
+          p('You must only post content you have the right to share. JobDrop may remove content that breaks these terms.'),
+        ],
+      },
+      {
+        number: '1.7',
+        title: 'Our Liability',
+        blocks: [
+          p(
+            'Nothing in these terms limits JobDrop’s liability for death or personal injury caused by our negligence, for fraud, or for anything else that cannot be limited by law. Nothing affects your statutory rights.',
+          ),
+          p('JobDrop is not responsible for the actions of users, for the quality or safety of work arranged between users, or for payments between users.'),
+          p(
+            'As far as the law allows, JobDrop is not liable for indirect losses or for loss of profit, income or business. Our total liability to you for any claim is limited to the fees you have paid JobDrop in the 12 months before the claim, or £100 if you have paid no fees.',
+          ),
+        ],
+      },
+      {
+        number: '1.8',
+        title: 'Account Closure',
+        blocks: [
+          p('You can close your account at any time from your account settings or by contacting us.'),
+          p('JobDrop may suspend or close accounts where users:'),
+          list(
+            'Break these Terms and Conditions.',
+            'Post fraudulent or misleading jobs.',
+            'Behave abusively.',
+            'Repeatedly receive credible complaints.',
+            'Use JobDrop for illegal activities.',
+            'Put other users at risk.',
+          ),
+          p('Where appropriate, JobDrop will give users the chance to explain or appeal a decision.'),
+        ],
+      },
+      {
+        number: '1.9',
+        title: 'Governing Law',
+        blocks: [
+          p(
+            'These terms are governed by the laws of England and Wales. If you live in Scotland or Northern Ireland, you can also bring a claim in your local courts.',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    number: '2',
+    title: 'Acceptable Use',
+    blocks: [
+      p('All users must use JobDrop responsibly. The following are not allowed:'),
+      list(
+        'Fraud or scams.',
+        'Fake job adverts.',
+        'Misleading pay offers.',
+        'Harassment, bullying or threats.',
+        'Discriminatory content.',
+        'Illegal services.',
+        'Spam and unwanted advertising.',
+        'Publishing another person’s private information without permission.',
+        'Uploading viruses or harmful software.',
+        'Trying to damage, overload or disrupt the website.',
+        'Creating fake reviews or ratings.',
+        'Copying or collecting other users’ information, including CVs, for use outside JobDrop.',
+      ),
+      p('JobDrop may remove content, restrict accounts or report suspected illegal activity to the relevant authorities.'),
+    ],
+  },
+  {
+    number: '3',
+    title: 'Job Posting Rules',
+    blocks: [],
+    parts: [
+      {
+        number: '3.1',
+        title: 'Rules for All Adverts',
+        blocks: [
+          p('Anyone posting a Quick Job or a Job Advert must make sure it is genuine, accurate and lawful.'),
+          p('Every advert must include:'),
+          list(
+            'A clear title.',
+            'A description of the work.',
+            'The location.',
+            'The pay, stated clearly.',
+            'Any qualifications, experience or licences needed.',
+            'Any relevant safety requirements.',
+          ),
+        ],
+      },
+      {
+        number: '3.2',
+        title: 'Extra Rules for Quick Jobs',
+        blocks: [
+          p('Quick Jobs must also include:'),
+          list('When the job needs doing.', 'Roughly how long it will take.', 'Whether tools or equipment will be provided.'),
+        ],
+      },
+      {
+        number: '3.3',
+        title: 'Extra Rules for Job Adverts',
+        blocks: [
+          p('Job Adverts are for real employment, so UK employment law applies. Businesses posting Job Adverts must:'),
+          list(
+            'Only advertise real vacancies that currently exist.',
+            'State the job title, location, hours, contract type (full-time, part-time, temporary or permanent) and pay.',
+            'Pay at least the National Minimum Wage or National Living Wage.',
+            'Not discriminate because of age, disability, gender reassignment, marriage or civil partnership, pregnancy or maternity, race, religion or belief, sex or sexual orientation, as required by the Equality Act 2010. For example, adverts must not ask for “young” or “male only” candidates.',
+            'Never charge applicants any fee to apply, interview or be hired.',
+            'Check that anyone they hire has the right to work in the UK.',
+            'Use applicants’ CVs and details only for the vacancy they applied for, and not share them, sell them or keep them longer than needed.',
+            'Close or remove the advert once the job is filled.',
+          ),
+        ],
+      },
+      {
+        number: '3.4',
+        title: 'Adverts That Are Not Allowed',
+        blocks: [
+          p('Users must not advertise:'),
+          list(
+            'Illegal activities.',
+            'Fraudulent opportunities.',
+            'Pyramid schemes or multi-level marketing.',
+            'Jobs that require workers to pay any upfront fee.',
+            'Commission-only roles presented as paid work.',
+            'Misleading income claims.',
+            'Discriminatory jobs.',
+            'Dangerous work that breaks safety rules.',
+            'Work that needs a qualification or licence the worker cannot lawfully provide.',
+          ),
+        ],
+      },
+      {
+        number: '3.5',
+        title: 'Qualifications and Licences',
+        blocks: [
+          p(
+            'Some jobs need specific qualifications, licences, training or insurance, such as electrical work, gas work, some construction work and childcare.',
+          ),
+          p('The person arranging the work must make sure all legal requirements are met.'),
+          p('JobDrop may remove adverts where the required qualifications or safety arrangements are not clear.'),
+        ],
+      },
+      {
+        number: '3.6',
+        title: 'Advert Removal',
+        blocks: [
+          p('JobDrop may remove or restrict an advert if:'),
+          list(
+            'It contains misleading information.',
+            'It appears fraudulent.',
+            'It breaks these rules.',
+            'It raises a safety concern.',
+            'It breaks the law.',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    number: '4',
+    title: 'Worker Guidelines (Quick Jobs)',
+    blocks: [
+      p('Workers who pick up Quick Jobs must:'),
+      list(
+        'Give accurate profile information.',
+        'Only accept work they are able to do.',
+        'Agree the job details before starting.',
+        'Arrive at the agreed time.',
+        'Tell the customer about delays or cancellations as early as possible.',
+        'Follow health and safety requirements.',
+        'Respect customers and their property.',
+        'Complete the agreed work to a reasonable standard.',
+        'Report unsafe or suspicious situations.',
+        'Keep other people’s personal information private.',
+      ),
+      p('Workers must not accept illegal work or work they are not qualified to do.'),
+      p('Workers are responsible for their own tax, National Insurance, insurance and other legal obligations.'),
+      p('These guidelines do not decide anyone’s legal employment status.'),
+    ],
+  },
+  {
+    number: '5',
+    title: 'Applicant Guidelines (Job Adverts)',
+    blocks: [
+      p('People applying for Job Adverts must:'),
+      list(
+        'Only apply for jobs they are genuinely interested in and able to do.',
+        'Make sure their CV and details are true and up to date.',
+        'Read the full advert before applying.',
+        'Be respectful in all messages with employers.',
+        'Tell the employer as soon as possible if they cannot attend an interview.',
+      ),
+      p('For your safety:'),
+      list(
+        'Never pay anyone to apply for a job, get an interview or be hired. Report any request for money to JobDrop.',
+        'Do not share bank details, passwords or ID documents until you have a formal job offer and are sure the employer is genuine.',
+      ),
+    ],
+  },
+  {
+    number: '6',
+    title: 'Customer and Business Rules',
+    blocks: [
+      p('Customers posting Quick Jobs and businesses posting Job Adverts must treat workers and applicants fairly and respectfully.'),
+      p('They must:'),
+      list(
+        'Give accurate job descriptions.',
+        'Explain the work before it is agreed.',
+        'Agree the pay before work starts.',
+        'Provide a safe place to work where they are legally responsible for it.',
+        'Not ask for extra unpaid work.',
+        'Respect the agreed working arrangements.',
+        'Pay as agreed and on time.',
+        'Tell workers as soon as possible if a job is cancelled.',
+        'Not discriminate against anyone.',
+        'Report concerns to JobDrop.',
+      ),
+      p('Customers and businesses must not ask for illegal work or work that creates unreasonable risks.'),
+    ],
+  },
+  {
+    number: '7',
+    title: 'Payments and Refunds',
+    blocks: [],
+    parts: [
+      {
+        number: '7.1',
+        title: 'Direct Payments',
+        blocks: [
+          p(
+            'Apart from posting fees, JobDrop does not process payments for work. Payments are arranged directly between users, who must agree the amount and method before work begins.',
+          ),
+        ],
+      },
+      {
+        number: '7.2',
+        title: 'Unpaid Work',
+        blocks: [
+          p('If a customer does not pay for completed work, the worker should first contact the customer to sort it out. The worker can also report it to JobDrop.'),
+          p('JobDrop may review the report and take action against the account, but does not guarantee payment or collect debts.'),
+        ],
+      },
+      {
+        number: '7.3',
+        title: 'Refunds',
+        blocks: [
+          p(
+            'Because JobDrop does not collect payments for work, it cannot issue refunds for arrangements between users. Refunds must be agreed between the users or resolved through the payment provider or the courts.',
+          ),
+          p('This does not affect your statutory rights.'),
+        ],
+      },
+      {
+        number: '7.4',
+        title: 'Posting Fees and Refunds',
+        blocks: [
+          p('We will refund a posting fee in full if:'),
+          list(
+            'You were charged but your advert did not go live because of a fault on our side.',
+            'You were charged more than once for the same advert.',
+          ),
+          p(
+            'If you post as an individual rather than a business, you have a legal right to cancel within 14 days. By posting, you ask us to publish your advert straight away. If you cancel within 14 days, we will refund the fee minus a fair amount for the time your advert was live.',
+          ),
+          p('We do not refund fees for adverts we remove because they break these rules.'),
+          p(
+            'To ask for a refund, email jobdrop.work@gmail.com. Refunds go back to the card you paid with, within 14 days of our agreeing the refund.',
+          ),
+          p('This does not affect your statutory rights.'),
+        ],
+      },
+    ],
+  },
+  {
+    number: '8',
+    title: 'Cancellations',
+    blocks: [],
+    parts: [
+      {
+        number: '8.1',
+        title: 'Customer Cancellations',
+        blocks: [
+          p(
+            'Customers should tell workers as soon as possible if a job is no longer needed. Any cancellation fee must be clearly agreed before the job is booked and must comply with the law.',
+          ),
+        ],
+      },
+      {
+        number: '8.2',
+        title: 'Worker Cancellations',
+        blocks: [
+          p(
+            'Workers should tell customers as soon as possible if they cannot attend or finish a job. Repeated cancellations without a good reason may lead to account restrictions.',
+          ),
+        ],
+      },
+      {
+        number: '8.3',
+        title: 'Changes to Jobs',
+        blocks: [
+          p(
+            'Any change to the work, pay, time or location must be agreed by both users. Neither user should assume extra work will be done or paid for without agreement.',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    number: '9',
+    title: 'Reviews and Ratings',
+    blocks: [
+      p('Reviews must:'),
+      list(
+        'Be honest.',
+        'Be about a real job or interaction.',
+        'Not contain abusive or threatening language.',
+        'Not contain discriminatory comments.',
+        'Not reveal private information.',
+        'Not be written in exchange for payment or rewards.',
+      ),
+      p('Users must not post fake reviews or manipulate ratings. JobDrop may remove reviews that break these rules.'),
+      p('You can report a review you believe is false or abusive. JobDrop may investigate, but cannot guarantee that every review gives a complete account.'),
+    ],
+  },
+  {
+    number: '10',
+    title: 'Safety',
+    blocks: [],
+    parts: [
+      {
+        number: '10.1',
+        title: 'Before Accepting a Job',
+        blocks: [
+          p('Workers should:'),
+          list(
+            'Understand the work required.',
+            'Check whether special equipment is needed.',
+            'Confirm the location.',
+            'Ask about possible hazards.',
+            'Check whether qualifications or insurance are needed.',
+            'Avoid jobs that seem unsafe or suspicious.',
+          ),
+        ],
+      },
+      {
+        number: '10.2',
+        title: 'During Work',
+        blocks: [
+          p(
+            'Everyone should follow health and safety requirements. Workers should stop work if there is serious and immediate danger. Customers must not pressure workers into unsafe work.',
+          ),
+        ],
+      },
+      {
+        number: '10.3',
+        title: 'Reporting Safety Concerns',
+        blocks: [
+          p('Report serious safety concerns to JobDrop. If anyone is in immediate danger, call 999 first.'),
+          p('JobDrop may remove an advert or suspend an account while a safety concern is investigated.'),
+        ],
+      },
+    ],
+  },
+  {
+    number: '11',
+    title: 'Fraud Prevention',
+    blocks: [
+      p('JobDrop does not allow fraud, including:'),
+      list(
+        'Fake job adverts.',
+        'Asking for money to secure a job.',
+        'Fake payment confirmations.',
+        'Identity theft.',
+        'Attempts to steal personal information.',
+        'Suspicious links.',
+        'Asking users to move money for someone else.',
+        'False business identities.',
+      ),
+      p('Never share passwords, bank security codes or login details. Report anything suspicious as soon as possible.'),
+      p('JobDrop may suspend accounts, remove adverts and report suspected crime to the police or Action Fraud.'),
+    ],
+  },
+  {
+    number: '12',
+    title: 'Reporting Content',
+    blocks: [
+      p(
+        'You can report any advert, profile, message, review or user that you think is illegal, harmful, fraudulent or breaks these rules. Use the report button where available, or email jobdrop.work@gmail.com.',
+      ),
+      p('When we receive a report, we will:'),
+      list(
+        'Review it as quickly as we can.',
+        'Remove illegal content promptly once we are aware of it.',
+        'Take action against the account where needed.',
+        'Let you know the outcome where appropriate.',
+      ),
+      p('If your content is removed or your account is restricted, we will tell you why where we can, and you can appeal by contacting us.'),
+    ],
+  },
+  {
+    number: '13',
+    title: 'Complaints and Disputes',
+    blocks: [],
+    parts: [
+      {
+        number: '13.1',
+        title: 'Reporting a Problem',
+        blocks: [
+          p('You can contact JobDrop about:'),
+          list(
+            'Fake adverts.',
+            'Unpaid work.',
+            'Inappropriate behaviour.',
+            'Fraud.',
+            'Account problems.',
+            'Misleading information.',
+            'Safety concerns.',
+            'How we have handled your personal information.',
+          ),
+        ],
+      },
+      {
+        number: '13.2',
+        title: 'How Complaints Are Handled',
+        blocks: [
+          p('We will review complaints based on the information available. We may:'),
+          list(
+            'Ask for more information.',
+            'Contact the users involved.',
+            'Review the relevant adverts or messages.',
+            'Remove content.',
+            'Restrict accounts.',
+            'Take further action where appropriate.',
+          ),
+        ],
+      },
+      {
+        number: '13.3',
+        title: 'Disputes Between Users',
+        blocks: [
+          p(
+            'Disputes about payment, work quality, cancellations or agreements should normally be settled directly between the users. JobDrop may help with communication but cannot guarantee a dispute will be resolved.',
+          ),
+          p('Users keep their right to take legal action.'),
+        ],
+      },
+    ],
+  },
+  {
+    number: '14',
+    title: 'Account Suspension and Closure',
+    blocks: [
+      p('JobDrop may suspend or close accounts where users:'),
+      list(
+        'Commit fraud.',
+        'Repeatedly break the rules.',
+        'Harass or threaten other users.',
+        'Post illegal adverts.',
+        'Create fake accounts.',
+        'Manipulate reviews.',
+        'Misuse personal information, including CVs.',
+        'Try to break the website’s security.',
+        'Commit other serious misconduct.',
+      ),
+      p('Depending on what happened, JobDrop may give a warning, suspend an account temporarily or close it permanently.'),
+      p('Where appropriate, users can appeal a decision.'),
+      p('JobDrop may restrict an account immediately where needed to protect users, investigate suspected fraud or meet legal duties.'),
+    ],
+  },
+  {
+    number: '15',
+    title: 'Changes to These Terms',
+    blocks: [
+      p('JobDrop may update these terms to reflect changes to the platform, its services or the law.'),
+      p(
+        'We will tell users about significant changes on the website or by email before they take effect. If you keep using JobDrop after the changes take effect, you accept the updated terms. If you do not agree, you can close your account.',
+      ),
+    ],
+  },
+  {
+    number: '16',
+    title: 'Contact Us',
+    blocks: [
+      list(
+        { label: 'Website', text: 'jobdrop.work', href: 'https://jobdrop.work' },
+        { label: 'Email', text: 'jobdrop.work@gmail.com', href: 'mailto:jobdrop.work@gmail.com' },
+        { label: 'Legal name or business name', text: 'JobDrop' },
+      ),
+    ],
+  },
+];

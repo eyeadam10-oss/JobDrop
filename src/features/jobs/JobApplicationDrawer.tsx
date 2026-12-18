@@ -4,7 +4,8 @@ import { Field, FormError } from '@/components/ui/Field';
 import { AgreeCheckbox, RulesBox } from '@/components/ui/Rules';
 import { fileInputClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage } from '@/lib/utils';
-import type { JobAdvert, NewJobApplication } from '@/types';
+import { checkApplicationFile, MAX_APPLICATION_FILE_MB } from '@/lib/applicationFiles';
+import type { ApplicationFiles, JobAdvert, NewJobApplication } from '@/types';
 import { APPLY_RULES, APPLY_RULES_TITLE } from './jobAdvertRules';
 
 interface Props {
@@ -13,17 +14,17 @@ interface Props {
   defaultName: string;
   defaultContact: string;
   onClose: () => void;
-  onSubmit: (application: NewJobApplication) => Promise<void>;
+  onSubmit: (application: NewJobApplication, files: ApplicationFiles) => Promise<void>;
 }
 
-/** Side drawer for applying to an advert. Uploaded files are not stored; only their filenames are kept. */
+/** Side drawer for applying to an advert. CV and cover letter files are uploaded privately when the application is sent. */
 export default function JobApplicationDrawer({ advert, defaultName, defaultContact, onClose, onSubmit }: Props) {
   const [fullName, setFullName] = useState(defaultName);
   const [contact, setContact] = useState(defaultContact);
-  const [cvFileName, setCvFileName] = useState('');
+  const [cvFile, setCvFile] = useState<File | null>(null);
   const [cvSummary, setCvSummary] = useState('');
   const [coverLetter, setCoverLetter] = useState('');
-  const [coverFileName, setCoverFileName] = useState('');
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -32,8 +33,8 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
 
   const validationError = (): string => {
     if (!fullName.trim() || !contact.trim()) return 'Add your full name and an email address or phone number.';
-    if (advert.requireCv && !cvFileName && !cvSummary.trim()) return 'This advert requires a CV file or a pasted CV summary.';
-    if (advert.requireCoverLetter && !coverLetter.trim() && !coverFileName) return 'This advert requires a cover letter. Add text or upload a file.';
+    if (advert.requireCv && !cvFile && !cvSummary.trim()) return 'This advert requires a CV file or a pasted CV summary.';
+    if (advert.requireCoverLetter && !coverLetter.trim() && !coverFile) return 'This advert requires a cover letter. Add text or upload a file.';
     return '';
   };
 
@@ -51,11 +52,11 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
         advertTitle: advert.title,
         applicantName: fullName.trim(),
         contact: contact.trim(),
-        cvFileName: cvFileName || undefined,
+        cvFileName: cvFile?.name,
         cvSummary: cvSummary.trim() || undefined,
         coverLetter: coverLetter.trim() || undefined,
-        coverFileName: coverFileName || undefined,
-      });
+        coverFileName: coverFile?.name,
+      }, { cv: cvFile ?? undefined, cover: coverFile ?? undefined });
       setSubmitted(true);
     } catch (caught) {
       setError(errorMessage(caught));
@@ -109,7 +110,7 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
 
               {advert.requireCv && (
                 <RequirementBox title="CV required" hint="Upload a PDF, DOC, or DOCX, or paste a short summary.">
-                  <FilePicker label="CV file" fileName={cvFileName} onChange={setCvFileName} />
+                  <FilePicker label="CV file" file={cvFile} onChange={setCvFile} />
                   <textarea
                     aria-label="CV summary"
                     value={cvSummary}
@@ -131,7 +132,7 @@ export default function JobApplicationDrawer({ advert, defaultName, defaultConta
                     placeholder="Tell the employer why this role interests you…"
                     className={inputClass}
                   />
-                  <FilePicker label="Cover letter file" fileName={coverFileName} onChange={setCoverFileName} />
+                  <FilePicker label="Cover letter file" file={coverFile} onChange={setCoverFile} />
                 </RequirementBox>
               )}
 
@@ -164,17 +165,30 @@ function RequirementBox({ title, hint, children }: { title: string; hint: string
   );
 }
 
-function FilePicker({ label, fileName, onChange }: { label: string; fileName: string; onChange: (fileName: string) => void }) {
+/** A PDF or Word file of up to 5 MB. A file that can't be used is refused straight away, with the reason. */
+function FilePicker({ label, file, onChange }: { label: string; file: File | null; onChange: (file: File | null) => void }) {
+  const [problem, setProblem] = useState('');
+
+  const choose = (input: HTMLInputElement) => {
+    const chosen = input.files?.[0] ?? null;
+    const reason = chosen ? checkApplicationFile(chosen) : '';
+    setProblem(reason);
+    if (reason) input.value = '';
+    onChange(reason ? null : chosen);
+  };
+
   return (
     <>
-      <input
-        type="file"
-        aria-label={label}
-        accept=".pdf,.doc,.docx"
-        onChange={(event) => onChange(event.target.files?.[0]?.name ?? '')}
-        className={fileInputClass}
-      />
-      {fileName && <p className="text-xs font-medium text-accent-700 dark:text-accent-400">Selected: {fileName}</p>}
+      <input type="file" aria-label={label} accept=".pdf,.doc,.docx" onChange={(event) => choose(event.target)} className={fileInputClass} />
+      {problem ? (
+        <p className="text-xs font-medium text-red-600 dark:text-red-400">{problem}</p>
+      ) : file ? (
+        <p className="text-xs font-medium text-accent-700 dark:text-accent-400">Selected: {file.name}</p>
+      ) : (
+        <p className="text-xs text-ink-500 dark:text-ink-400">
+          PDF or Word, up to {MAX_APPLICATION_FILE_MB} MB. Only this employer and the JobDrop team can open it.
+        </p>
+      )}
     </>
   );
 }

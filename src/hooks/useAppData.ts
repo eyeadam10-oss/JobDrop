@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   jobAdvertInsert,
+  jobAdvertUpdate,
   jobApplicationInsert,
   reportInsert,
   rowOf,
   rowsOf,
   serviceRequestInsert,
+  serviceRequestUpdate,
   toJobAdvert,
   toJobApplication,
   toReport,
@@ -20,8 +22,10 @@ import {
   type SiteReviewRow,
   type WorkerRow,
 } from '@/lib/db';
+import { removeApplicationFiles, uploadApplicationFile } from '@/lib/applicationFiles';
 import { supabase } from '@/lib/supabase';
 import type {
+  ApplicationFiles,
   ComplaintReport,
   JobAdvert,
   JobApplication,
@@ -124,6 +128,14 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     );
   }, []);
 
+  /** Changes what a quick job says. Only its poster can; the payment and status stay as they are. */
+  const updateRequest = async (id: string, input: NewServiceRequest) => {
+    const rows = rowsOf<ServiceRequestRow>(await supabase.from('service_requests').update(serviceRequestUpdate(input)).eq('id', id).select());
+    if (rows.length === 0) throw new Error('Only the person who posted this job can change it.');
+    const updated = toServiceRequest(rows[0]);
+    setRequests((previous) => previous.map((request) => (request.id === id ? updated : request)));
+  };
+
   const removeRequest = async (id: string) => {
     await deleteRow('service_requests', id, 'Only the person who posted this job, or an admin, can remove it.');
     setRequests((previous) => previous.filter((request) => request.id !== id));
@@ -136,9 +148,20 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
 
   // Job adverts
 
-  const addAdvert = async (input: NewJobAdvert) => {
+  /** Saves a new advert as an unpaid draft; it goes live once its fee is paid. */
+  const addAdvert = async (input: NewJobAdvert): Promise<JobAdvert> => {
     const row = rowOf<JobAdvertRow>(await supabase.from('job_adverts').insert(jobAdvertInsert(input)).select().single());
-    setAdverts((previous) => [toJobAdvert(row), ...previous]);
+    const advert = toJobAdvert(row);
+    setAdverts((previous) => [advert, ...previous]);
+    return advert;
+  };
+
+  /** Changes what an advert says (free, even while it is live). Only its poster can. */
+  const updateAdvert = async (id: string, input: NewJobAdvert) => {
+    const rows = rowsOf<JobAdvertRow>(await supabase.from('job_adverts').update(jobAdvertUpdate(input)).eq('id', id).select());
+    if (rows.length === 0) throw new Error('Only the person who posted this advert can change it.');
+    const updated = toJobAdvert(rows[0]);
+    setAdverts((previous) => previous.map((advert) => (advert.id === id ? updated : advert)));
   };
 
   const removeAdvert = async (id: string) => {
@@ -146,8 +169,21 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     setAdverts((previous) => previous.filter((advert) => advert.id !== id));
   };
 
-  const addApplication = async (input: NewJobApplication) => {
-    const row = rowOf<JobApplicationRow>(await supabase.from('job_applications').insert(jobApplicationInsert(input)).select().single());
+  /** Uploads the CV and cover letter files (if any), then sends the application. */
+  const addApplication = async (input: NewJobApplication, files: ApplicationFiles = {}) => {
+    if (!userId) throw new Error('Please log in first.');
+    const uploaded: string[] = [];
+    let row: JobApplicationRow;
+    try {
+      const cvPath = files.cv ? await uploadApplicationFile(userId, files.cv) : undefined;
+      if (cvPath) uploaded.push(cvPath);
+      const coverPath = files.cover ? await uploadApplicationFile(userId, files.cover) : undefined;
+      if (coverPath) uploaded.push(coverPath);
+      row = rowOf<JobApplicationRow>(await supabase.from('job_applications').insert(jobApplicationInsert({ ...input, cvPath, coverPath })).select().single());
+    } catch (error) {
+      void removeApplicationFiles(uploaded);
+      throw error;
+    }
     setApplications((previous) => [...previous, toJobApplication(row)]);
     // The database raises the advert's count itself; mirror it here so the card updates straight away.
     setAdverts((previous) =>
@@ -191,9 +227,11 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     reload: () => setReloadCount((count) => count + 1),
     addRequest,
     refreshRequest,
+    updateRequest,
     removeRequest,
     addWorker,
     addAdvert,
+    updateAdvert,
     removeAdvert,
     addApplication,
     addReport,

@@ -1,0 +1,32 @@
+// Posting fees and how long posts stay live. Keep in step with worker/index.ts,
+// supabase/007_payments.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
+import type { PaymentStatus, PostKind } from '@/types';
+
+export const POSTING_FEES: Record<PostKind, { price: string; days: number; duration: string }> = {
+  quick: { price: '£1', days: 14, duration: 'until someone picks it up, or 14 days' },
+  advert: { price: '£5', days: 30, duration: 'for 30 days' },
+};
+
+export type ListingState = 'draft' | 'live' | 'expired';
+
+interface Listed {
+  paymentStatus: PaymentStatus;
+  expiresAt: string | null;
+}
+
+/** Draft: not paid yet. Live: paid and not past its end date. Expired: paid, but its time is up. */
+export function listingState(post: Listed, now = Date.now()): ListingState {
+  if (post.paymentStatus !== 'paid') return 'draft';
+  // No end date means the database has not been updated for payments yet: treat it as live.
+  if (post.expiresAt === null) return 'live';
+  return new Date(post.expiresAt).getTime() > now ? 'live' : 'expired';
+}
+
+/** Shown on the dashboards and counted on the front page. */
+export const isLive = (post: Listed) => listingState(post) === 'live';
+
+/** Ever paid for, live or not: what Admin Control counts as posted. */
+export const isPaid = (post: Listed) => post.paymentStatus === 'paid';
+
+/** A timestamp as a date in this browser's time zone, e.g. "1 January 2027". */
+export const formatLongDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

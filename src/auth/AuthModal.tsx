@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { LogIn, UserPlus, X } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
+import { AgreeCheckbox } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
+import { TERMS_VERSION } from '@/features/legal/terms';
+import TermsDialog from '@/features/legal/TermsDialog';
 import { cx, errorMessage } from '@/lib/utils';
 import type { Role } from '@/types';
 import { useAuth, type AuthPrompt, type AuthMode } from './authContext';
@@ -142,6 +145,9 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmEmailSentTo, setConfirmEmailSentTo] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState('');
+  const [showTerms, setShowTerms] = useState(false);
 
   const validationError = (): string => {
     if (!role) return 'Choose how you will use JobDrop.';
@@ -156,11 +162,19 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
     event.preventDefault();
     const message = validationError();
     setError(message);
-    if (message || !role) return;
+    setTermsError(acceptedTerms ? '' : 'Please tick the box to confirm you have read and understood the Terms and Conditions.');
+    if (message || !role || !acceptedTerms) return;
 
     setSubmitting(true);
     try {
-      const { needsConfirmation } = await signUp({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim(), password, role });
+      const { needsConfirmation } = await signUp({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        password,
+        role,
+        termsVersion: TERMS_VERSION,
+      });
       if (needsConfirmation) {
         setConfirmEmailSentTo(email.trim());
         setSubmitting(false);
@@ -185,7 +199,7 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
     );
   }
 
-  return (
+  const form = (
     <form onSubmit={submit} noValidate className="space-y-4">
       <Field group label="I want to" required>
         <div className="grid gap-2">
@@ -220,10 +234,28 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
       <Field label="Password" required hint="at least 6 characters">
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" className={inputClass} />
       </Field>
+      <AgreeCheckbox checked={acceptedTerms} onChange={setAcceptedTerms} error={termsError}>
+        I have read and understood the{' '}
+        <button
+          type="button"
+          onClick={() => setShowTerms(true)}
+          className="font-semibold text-accent-700 underline underline-offset-2 hover:text-accent-800 dark:text-accent-400 dark:hover:text-accent-300"
+        >
+          Terms and Conditions
+        </button>
+        .
+      </AgreeCheckbox>
       <FormError message={error} />
       <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'w-full px-5 py-3 text-sm disabled:opacity-60')}>
         <UserPlus className="h-4 w-4" /> {submitting ? 'Creating account…' : 'Create account'}
       </button>
     </form>
+  );
+
+  return (
+    <>
+      {form}
+      {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}
+    </>
   );
 }
