@@ -42,7 +42,7 @@ export default function FindWorkers({ profiles, loaded, notSetUp, loadError, onO
 
   const workerAction = signedIn ? (
     canTakeWork(viewer) && (
-      <button type="button" onClick={onEditMine} className={cx(primaryButtonClass, 'px-4 py-2.5 text-sm')}>
+      <button type="button" onClick={onEditMine} className={cx(primaryButtonClass, 'whitespace-nowrap px-4 py-2.5 text-sm')}>
         <UserRoundPlus className="h-4 w-4" /> {mine ? 'Edit my profile' : 'Make my profile'}
       </button>
     )
@@ -50,7 +50,7 @@ export default function FindWorkers({ profiles, loaded, notSetUp, loadError, onO
     <button
       type="button"
       onClick={() => openAuth('signup', 'Create a free Worker account, then make your profile so customers can find you.', 'worker')}
-      className={cx(secondaryButtonClass, 'px-4 py-2.5 text-sm')}
+      className={cx(secondaryButtonClass, 'whitespace-nowrap px-4 py-2.5 text-sm')}
     >
       <UserRoundPlus className="h-4 w-4" /> I'm a worker: show my work
     </button>
