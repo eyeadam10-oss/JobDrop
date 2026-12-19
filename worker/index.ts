@@ -409,7 +409,9 @@ async function callRpc<T>(env: Env, supabaseKey: string, name: string, args: Rec
     console.error(`Supabase ${name} failed`, response.status, body?.message);
     throw new HttpError(502, 'The JobDrop Shop is not answering right now. Please try again in a minute.');
   }
-  return (await response.json()) as T;
+  // Functions that return nothing (e.g. email_mark_sent) send back an empty reply.
+  const text = await response.text();
+  return (text ? JSON.parse(text) : null) as T;
 }
 
 /** A Stripe call that may be refused without that being an error for the buyer (e.g. expiring a session that was just paid). */
