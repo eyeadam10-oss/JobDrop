@@ -30,15 +30,16 @@ import MyOrders from '@/features/shop/MyOrders';
 import ShopPage from '@/features/shop/ShopPage';
 import PrivacyPage from '@/features/legal/PrivacyPage';
 import TermsPage from '@/features/legal/TermsPage';
+import MyProfile from '@/features/profiles/MyProfile';
+import { ProfileLinksContext } from '@/features/profiles/profileContext';
+import ProfilePage from '@/features/profiles/ProfilePage';
 import FindWorkers from '@/features/workers/FindWorkers';
-import MyWorkerProfile from '@/features/workers/MyWorkerProfile';
-import WorkerProfilePage from '@/features/workers/WorkerProfilePage';
-import { PRIVACY_PATH, STAFF_PATH, TERMS_PATH, WORKERS_PATH } from '@/constants';
+import { PRIVACY_PATH, PROFILE_PATH, STAFF_PATH, TERMS_PATH, WORKERS_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { useShop } from '@/hooks/useShop';
-import { useWorkerProfiles } from '@/hooks/useWorkerProfiles';
+import { useMemberProfiles } from '@/hooks/useMemberProfiles';
 import { isLive, isPaid } from '@/lib/listing';
 import {
   cancelShopCheckout,
@@ -55,11 +56,28 @@ import type { ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, P
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
 const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').toLowerCase() === path;
 
-/** The worker whose profile the site was opened at (jobdrop.work/workers/<account id>), or null. */
-function workerFromAddress(): string | null {
-  const match = /^\/workers\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(window.location.pathname);
+/** The member whose profile the site was opened at (jobdrop.work/profile/<account id>), or null. */
+function profileFromAddress(): string | null {
+  const match = /^\/profile\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(window.location.pathname);
   return match ? match[1].toLowerCase() : null;
 }
+
+/** The "Back to …" link on a profile, by the page it was opened from. Anything else goes back to Find a worker. */
+const PROFILE_BACK: Partial<Record<Page, string>> = {
+  workers: 'Back to Find a worker',
+  chat: 'Back to Chat',
+  community: 'Back to Community',
+  'local-board': 'Back to Quick Jobs',
+  'jobs-dashboard': 'Back to Job Adverts',
+  'my-adverts': 'Back to My Adverts',
+  market: 'Back to the Market',
+  'my-profile': 'Back to My profile',
+};
+
+/** New accounts are sent to My profile once, if they open the site within this long of signing up. */
+const NEW_ACCOUNT_MS = 30 * 60 * 1000;
+/** Remembers, for this browser tab, that a new member was already sent to My profile. */
+const PROFILE_PROMPTED_KEY = 'jobdrop-profile-prompted';
 
 /** The page asked for by the address the site was opened at, or null for the plain site address. */
 function pageFromAddress(): Page | null {
@@ -67,7 +85,7 @@ function pageFromAddress(): Page | null {
   if (openedAt(TERMS_PATH)) return 'terms';
   if (openedAt(PRIVACY_PATH)) return 'privacy';
   if (openedAt(WORKERS_PATH)) return 'workers';
-  if (workerFromAddress()) return 'worker-profile';
+  if (profileFromAddress()) return 'profile';
   return null;
 }
 
@@ -113,9 +131,13 @@ export default function App() {
   const groups = useGroupChats(auth.profile);
   const market = useMarketplace(auth.profile, auth.ready);
   const shop = useShop(auth.profile, auth.ready);
-  const workers = useWorkerProfiles(auth.profile, auth.ready);
-  /** The worker profile to show on the worker-profile page. */
-  const [workerTarget, setWorkerTarget] = useState<string | null>(workerFromAddress);
+  const members = useMemberProfiles(auth.profile, auth.ready);
+  /** The member whose profile the profile page shows. */
+  const [profileTarget, setProfileTarget] = useState<string | null>(profileFromAddress);
+  /** The page a profile was opened from, for its Back link; null if it was opened from its address. */
+  const [profileReturn, setProfileReturn] = useState<Page | null>(null);
+  /** True once the "Finish your profile" reminder has been closed (until the page is reloaded). */
+  const [profileReminderClosed, setProfileReminderClosed] = useState(false);
   /** Set when the site was opened from a link in a notification email. */
   const [emailLink] = useState(readEmailLink);
   /** Chat to open when going to the Chat page, e.g. after picking up a job. */
@@ -165,7 +187,7 @@ export default function App() {
   const atStaffAddress = staffGate || page === 'admin';
 
   // Keep the address bar in step: /admin for the staff pages, /terms and /privacy for the legal pages,
-  // /workers and /workers/<id> for Find a worker and a profile (so they can be shared), the plain site address otherwise.
+  // /workers for Find a worker and /profile/<id> for a profile (so they can be shared), the plain site address otherwise.
   const address = atStaffAddress
     ? STAFF_PATH
     : page === 'terms'
@@ -174,8 +196,8 @@ export default function App() {
         ? PRIVACY_PATH
         : page === 'workers'
           ? WORKERS_PATH
-          : page === 'worker-profile' && workerTarget
-            ? `${WORKERS_PATH}/${workerTarget}`
+          : page === 'profile' && profileTarget
+            ? `${PROFILE_PATH}/${profileTarget}`
             : '/';
   useEffect(() => {
     if (window.location.pathname !== address) window.history.replaceState(null, '', address + window.location.search);
@@ -220,14 +242,37 @@ export default function App() {
     openChat(await chats.contactSeller(listingId, note));
   };
 
-  const openWorkerProfile = (workerId: string) => {
-    setWorkerTarget(workerId);
-    navigate('worker-profile');
+  /** Opens someone's profile; its Back link returns to this page (a profile opened from another profile keeps the first page). */
+  const openProfile = (memberId: string) => {
+    if (page !== 'profile') setProfileReturn(page);
+    setProfileTarget(memberId);
+    navigate('profile');
   };
 
-  const messageWorker = async (workerId: string, note: string) => {
-    openChat(await chats.contactWorker(workerId, note));
+  const profileBack = profileReturn && PROFILE_BACK[profileReturn] ? profileReturn : 'workers';
+  const closeProfile = () => (profileBack === 'workers' ? navigateFromMenu('workers') : navigate(profileBack));
+
+  const messageMember = async (memberId: string, note: string) => {
+    openChat(await chats.contactMember(memberId, note));
   };
+
+  const { myProfile } = members;
+  /** A logged-in member whose profile has no area yet: remind them to finish it. */
+  const profileUnfinished = auth.signedIn && !auth.profile?.isAdmin && members.loaded && myProfile !== null && myProfile.completedAt === null;
+
+  // Someone who has just created their account lands on My profile once, to finish it, unless
+  // they are in the middle of something (paying, posting, a link from an email).
+  const profilePrompted = useRef(false);
+  useEffect(() => {
+    if (profilePrompted.current || !profileUnfinished || !myProfile) return;
+    profilePrompted.current = true;
+    const isNew = Date.now() - new Date(myProfile.memberSince).getTime() < NEW_ACCOUNT_MS;
+    const busy = paymentReturn || shopReturn || emailLink || (page !== 'home' && page !== automaticPage);
+    if (!isNew || busy || sessionStorage.getItem(PROFILE_PROMPTED_KEY) === myProfile.userId) return;
+    sessionStorage.setItem(PROFILE_PROMPTED_KEY, myProfile.userId);
+    setRequestedPage('my-profile');
+    window.scrollTo({ top: 0 });
+  }, [profileUnfinished, myProfile, paymentReturn, shopReturn, emailLink, page, automaticPage]);
 
   // When one of my chats changes status (picked up, agreed, withdrawn…), its quick job's status
   // may have changed too, so reload that job for the Quick Jobs dashboard.
@@ -479,7 +524,6 @@ export default function App() {
             onRemoveRequest={(id) => runAction(removeRequest(id))}
             onReport={openReport}
             onAddWorker={data.addWorker}
-            profileOpener={(userId) => (workers.profileToOpen(userId) ? () => openWorkerProfile(userId) : null)}
           />
         );
 
@@ -594,46 +638,47 @@ export default function App() {
             onOpenBoard={() => navigateFromMenu('local-board')}
             onReport={openReport}
             onJobChanged={(requestId) => void data.refreshRequest(requestId)}
-            hasProfile={(userId) => workers.profileToOpen(userId) !== null}
-            onViewProfile={openWorkerProfile}
           />
         );
 
       case 'workers':
         return (
           <FindWorkers
-            profiles={workers.profiles}
-            loaded={workers.loaded}
-            notSetUp={workers.notSetUp}
-            loadError={workers.loadError}
-            onOpen={openWorkerProfile}
-            onEditMine={() => navigateFromMenu('my-worker-profile')}
+            profiles={members.profiles}
+            loaded={members.loaded}
+            notSetUp={members.notSetUp}
+            loadError={members.loadError}
+            onOpen={openProfile}
+            onEditMine={() => navigateFromMenu('my-profile')}
           />
         );
 
-      case 'worker-profile':
+      case 'profile':
         return (
-          <WorkerProfilePage
-            key={workerTarget ?? 'none'}
-            profile={workerTarget ? (workers.profiles.find((item) => item.userId === workerTarget) ?? null) : null}
-            loaded={workers.loaded}
-            onBack={() => navigateFromMenu('workers')}
-            onMessage={messageWorker}
-            onEdit={() => navigateFromMenu('my-worker-profile')}
+          <ProfilePage
+            key={profileTarget ?? 'none'}
+            profile={members.profileOf(profileTarget)}
+            loaded={members.loaded}
+            adverts={liveAdverts.filter((advert) => advert.posterId === profileTarget)}
+            backLabel={PROFILE_BACK[profileBack] ?? 'Back'}
+            onBack={closeProfile}
+            onMessage={messageMember}
+            onEdit={() => navigateFromMenu('my-profile')}
             onPostJob={() => navigateFromMenu('local-post')}
+            onOpenAdvert={(advert) => searchJobs(advert.title)}
             onReport={openReport}
-            onSetHidden={workers.setHidden}
+            onSetHidden={members.setHidden}
           />
         );
 
-      case 'my-worker-profile':
+      case 'my-profile':
         return (
-          <MyWorkerProfile
-            profile={workers.myProfile}
-            loaded={workers.loaded}
-            notSetUp={workers.notSetUp}
-            onSave={workers.saveMyProfile}
-            onView={() => auth.profile && openWorkerProfile(auth.profile.id)}
+          <MyProfile
+            profile={myProfile}
+            loaded={members.loaded}
+            notSetUp={members.notSetUp}
+            onSave={members.saveMyProfile}
+            onView={() => auth.profile && openProfile(auth.profile.id)}
           />
         );
 
@@ -702,8 +747,11 @@ export default function App() {
     );
   }
 
+  const profileLinks = { profileOf: members.profileOf, open: openProfile };
+
   if (page === 'home') {
     return (
+      <ProfileLinksContext.Provider value={profileLinks}>
       <div className="min-h-screen bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100">
         <HomePage
           requests={liveRequests}
@@ -715,10 +763,12 @@ export default function App() {
         />
         {modals}
       </div>
+      </ProfileLinksContext.Provider>
     );
   }
 
   return (
+    <ProfileLinksContext.Provider value={profileLinks}>
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
       <AppSidebar
         page={page}
@@ -743,6 +793,14 @@ export default function App() {
           {auth.profileError && <Banner tone="amber" message={auth.profileError} />}
           {notice && <Banner tone="red" message={notice} onDismiss={() => setNotice('')} />}
           {info && <Banner tone={info.tone} message={info.message} onDismiss={() => setInfo(null)} />}
+          {profileUnfinished && !profileReminderClosed && page !== 'my-profile' && (
+            <Banner
+              tone="amber"
+              message="Finish your profile so people on JobDrop can see who they're dealing with. It only takes a minute."
+              action={{ label: 'Finish my profile', onClick: () => navigateFromMenu('my-profile') }}
+              onDismiss={() => setProfileReminderClosed(true)}
+            />
+          )}
           {renderPage()}
         </main>
         <footer className="border-t border-ink-200 py-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500">
@@ -762,6 +820,7 @@ export default function App() {
 
       {modals}
     </div>
+    </ProfileLinksContext.Provider>
   );
 }
 
@@ -771,7 +830,7 @@ const BANNER_TONES: Record<InfoMessage['tone'], string> = {
   green: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300',
 };
 
-function Banner({ tone, message, onDismiss }: { tone: InfoMessage['tone']; message: string; onDismiss?: () => void }) {
+function Banner({ tone, message, action, onDismiss }: { tone: InfoMessage['tone']; message: string; action?: { label: string; onClick: () => void }; onDismiss?: () => void }) {
   const Icon = tone === 'green' ? CheckCircle2 : AlertTriangle;
   return (
     <div
@@ -780,7 +839,17 @@ function Banner({ tone, message, onDismiss }: { tone: InfoMessage['tone']; messa
     >
       <span className="flex items-start gap-2">
         <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-        {message}
+        <span>
+          {message}
+          {action && (
+            <>
+              {' '}
+              <button type="button" onClick={action.onClick} className="font-bold underline underline-offset-2 hover:no-underline">
+                {action.label}
+              </button>
+            </>
+          )}
+        </span>
       </span>
       {onDismiss && (
         <button type="button" onClick={onDismiss} aria-label="Dismiss" className="rounded p-0.5 hover:bg-black/5 dark:hover:bg-white/10">

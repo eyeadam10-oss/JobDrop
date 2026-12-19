@@ -9,6 +9,7 @@ import { IMAGE_ACCEPT } from '../images';
 import { GROUP_MESSAGE_MAX } from './groupRules';
 import type { GroupChatsApi } from './useGroupChats';
 import { useGroupMessages } from './useGroupMessages';
+import { ProfileName } from '@/features/profiles/ProfileName';
 
 interface Props {
   group: ChatGroup;
@@ -253,7 +254,9 @@ function GroupMessage({ message, mine, showSender, imageUrl, onRemove, onRemoveP
       <div className={cx('flex max-w-[80%] flex-col', mine ? 'items-end' : 'items-start')}>
         {showSender && !mine && (
           <p className="mb-0.5 flex items-center gap-1.5 text-xs">
-            <span className="font-bold text-ink-900 dark:text-white">{message.senderName}</span>
+            <ProfileName userId={message.senderId} className="font-bold text-ink-900 dark:text-white">
+              {message.senderName}
+            </ProfileName>
             {team ? (
               <span className="rounded-full bg-accent-100 px-1.5 py-px text-[10px] font-semibold text-accent-800 dark:bg-accent-500/15 dark:text-accent-300">JobDrop team</span>
             ) : (

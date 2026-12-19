@@ -61,7 +61,6 @@ const MAIN_GROUPS: NavGroup[] = [
       { page: 'local-post', label: 'Post a Quick Job', hint: 'Get help from local pros' },
       { page: 'my-quick-jobs', label: 'My Quick Jobs', hint: 'Drafts, payments and edits' },
       { page: 'workers', label: 'Find a worker', hint: 'Local pros and their work' },
-      { page: 'my-worker-profile', label: 'My worker profile', hint: 'Show customers your work' },
     ],
   },
   {
@@ -101,6 +100,7 @@ const MAIN_GROUPS: NavGroup[] = [
     items: [
       { page: 'chat', label: 'Chat', hint: 'Messages and offers', count: 'unread', alertOnly: true },
       { page: 'community', label: 'Community', hint: 'Posts and group chats', count: 'groups', alertOnly: true, alertLabel: 'new group messages' },
+      { page: 'my-profile', label: 'My profile', hint: 'Who you are and your work' },
     ],
   },
 ];
@@ -119,7 +119,7 @@ const PAGE_LABELS = new Map<Page, string>([
   ...SYSTEM_ITEMS.map((item): [Page, string] => [item.page, item.label]),
   ['terms', 'Terms and Conditions'],
   ['privacy', 'Privacy Policy'],
-  ['worker-profile', 'Quick Jobs · Worker profile'],
+  ['profile', 'Profile'],
 ]);
 
 interface Props {

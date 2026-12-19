@@ -9,6 +9,7 @@ import { endsSoon, listingState, POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage, plural, timeAgo } from '@/lib/utils';
 import type { JobAdvert, JobApplication, NewJobAdvert } from '@/types';
 import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
+import { ProfileName } from '@/features/profiles/ProfileName';
 
 interface Props {
   /** The logged-in employer's own adverts: drafts, live and ended. */
@@ -153,7 +154,9 @@ function ApplicantList({ applicants }: { applicants: JobApplication[] }) {
       {newestFirst.map((application) => (
         <li key={application.id} className="rounded-xl border border-ink-200 bg-ink-50 p-4 dark:border-ink-800 dark:bg-ink-950/40">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-bold text-ink-900 dark:text-white">{application.applicantName}</p>
+            <p className="text-sm font-bold text-ink-900 dark:text-white">
+              <ProfileName userId={application.applicantId}>{application.applicantName}</ProfileName>
+            </p>
             <p className="text-xs text-ink-500 dark:text-ink-400">Applied {timeAgo(application.createdAt)}</p>
           </div>
           <p className="mt-0.5 break-all text-sm text-ink-700 dark:text-ink-300">{application.contact}</p>

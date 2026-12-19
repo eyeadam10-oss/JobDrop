@@ -6,14 +6,14 @@ import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, compactSelectClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { TRADES } from '@/constants';
-import { isShown } from '@/hooks/useWorkerProfiles';
+import { isListedWorker } from '@/hooks/useMemberProfiles';
 import { cx } from '@/lib/utils';
-import type { WorkerProfile } from '@/types';
-import { ProfilePhoto, TradeChip } from './WorkerBits';
-import { FIND_WORKERS_DESCRIPTION, jobsAgreedText, memberSinceText, travelText } from './workerText';
+import { ProfilePhoto, TradeChip } from '@/features/profiles/ProfileBits';
+import { FIND_WORKERS_DESCRIPTION, jobsAgreedText, memberSinceText, travelText } from '@/features/profiles/profileText';
+import type { MemberProfile } from '@/types';
 
 interface Props {
-  profiles: WorkerProfile[];
+  profiles: MemberProfile[];
   loaded: boolean;
   notSetUp: boolean;
   loadError: string;
@@ -22,7 +22,7 @@ interface Props {
 }
 
 /** Shown cards fit the search: name, headline, trades or area. */
-function matches(profile: WorkerProfile, words: string[]): boolean {
+function matches(profile: MemberProfile, words: string[]): boolean {
   const text = [profile.name, profile.headline, profile.area, ...profile.trades].join(' ').toLowerCase();
   return words.every((word) => text.includes(word));
 }
@@ -34,22 +34,23 @@ export default function FindWorkers({ profiles, loaded, notSetUp, loadError, onO
   const [search, setSearch] = useState('');
   const isAdmin = viewer?.isAdmin ?? false;
 
-  // The JobDrop team also sees hidden profiles here, marked as hidden, so they can show them again.
-  const listed = useMemo(() => profiles.filter((item) => isShown(item) || (isAdmin && item.visible)), [profiles, isAdmin]);
+  // Workers who show their profile to everyone. The JobDrop team also sees the ones it has hidden, marked, so it can show them again.
+  const listed = useMemo(() => profiles.filter((item) => isListedWorker(item) || (isAdmin && isListedWorker({ ...item, hiddenByAdmin: false }))), [profiles, isAdmin]);
   const words = search.toLowerCase().split(/\s+/).filter(Boolean);
   const filtered = listed.filter((item) => (trade === 'All' || item.trades.includes(trade)) && matches(item, words));
   const mine = viewer ? profiles.find((item) => item.userId === viewer.id) : undefined;
+  const iAmListed = mine ? isListedWorker(mine) : false;
 
   const workerAction = signedIn ? (
     canTakeWork(viewer) && (
       <button type="button" onClick={onEditMine} className={cx(primaryButtonClass, 'whitespace-nowrap px-4 py-2.5 text-sm')}>
-        <UserRoundPlus className="h-4 w-4" /> {mine ? 'Edit my profile' : 'Make my profile'}
+        <UserRoundPlus className="h-4 w-4" /> {iAmListed ? 'Edit my profile' : 'Get listed here'}
       </button>
     )
   ) : (
     <button
       type="button"
-      onClick={() => openAuth('signup', 'Create a free Worker account, then make your profile so customers can find you.', 'worker')}
+      onClick={() => openAuth('signup', 'Create a free Worker account, then fill in your profile so customers can find you.', 'worker')}
       className={cx(secondaryButtonClass, 'whitespace-nowrap px-4 py-2.5 text-sm')}
     >
       <UserRoundPlus className="h-4 w-4" /> I'm a worker: show my work
@@ -62,7 +63,7 @@ export default function FindWorkers({ profiles, loaded, notSetUp, loadError, onO
 
       {notSetUp ? (
         <p className={cx(cardClass, 'p-5 text-sm text-ink-600 dark:text-ink-300')}>
-          Worker profiles are not switched on yet. An admin needs to run supabase/012_worker_profiles.sql in Supabase.
+          Profiles are not switched on yet. An admin needs to run supabase/013_member_profiles.sql in Supabase.
         </p>
       ) : loadError ? (
         <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm font-medium text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
@@ -76,7 +77,7 @@ export default function FindWorkers({ profiles, loaded, notSetUp, loadError, onO
         <EmptyState
           icon={UserSearch}
           title="No worker profiles yet"
-          text="Workers can make a free profile with their trades, area and photos of their work. Check back soon, or post a quick job and let workers come to you."
+          text="Workers appear here when they fill in their profile and choose to show it to everyone. Check back soon, or post a quick job and let workers come to you."
           action={workerAction}
         />
       ) : (
@@ -127,7 +128,7 @@ export default function FindWorkers({ profiles, loaded, notSetUp, loadError, onO
   );
 }
 
-function WorkerCard({ profile, onOpen }: { profile: WorkerProfile; onOpen: () => void }) {
+function WorkerCard({ profile, onOpen }: { profile: MemberProfile; onOpen: () => void }) {
   const travel = travelText(profile.travelMiles);
   const shownTrades = profile.trades.slice(0, 3);
   const moreTrades = profile.trades.length - shownTrades.length;

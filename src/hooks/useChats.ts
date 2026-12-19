@@ -104,9 +104,9 @@ export function useChats(profile: Profile | null) {
     return id;
   };
 
-  /** A worker's profile → Message. Opens (or reuses) a direct chat; returns its id. */
-  const contactWorker = async (workerId: string, note: string): Promise<string> => {
-    const id = await callFunction<string>('contact_worker', { p_worker: workerId, p_note: note });
+  /** A worker's or business's profile → Message. Opens (or reuses) a direct chat; returns its id. */
+  const contactMember = async (memberId: string, note: string): Promise<string> => {
+    const id = await callFunction<string>('contact_member', { p_member: memberId, p_note: note });
     await refresh();
     return id;
   };
@@ -151,7 +151,7 @@ export function useChats(profile: Profile | null) {
     [userId],
   );
 
-  return { conversations, loaded, notSetUp, loadError, unreadCount, refresh, pickUpJob, contactSeller, contactWorker, sendMessage, makeOffer, answerOffer, leaveChat, markRead };
+  return { conversations, loaded, notSetUp, loadError, unreadCount, refresh, pickUpJob, contactSeller, contactMember, sendMessage, makeOffer, answerOffer, leaveChat, markRead };
 }
 
 export type ChatsApi = ReturnType<typeof useChats>;

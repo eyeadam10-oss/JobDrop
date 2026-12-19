@@ -47,7 +47,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
             'Job adverts: your business name, the role, pay, hours and location.',
             'Marketplace items: the description, price, area and photos, and your phone number if you tick "Show my phone number".',
             'The days you are available, if you are a worker.',
-            'Your worker profile, if you are a worker: a headline, "about me", your trades, area, how far you travel, the days you usually work, a profile photo and photos of your work.',
+            'Your profile: your area, "about me", a headline and a profile photo or logo. Workers can add their trades, how far they travel, the days they usually work and photos of their work; customers hiring for a business can add the business name and photos.',
             'Community posts, group chat messages, pictures, comments and likes.',
             'Reviews of JobDrop, and reports or complaints you send us.',
           ),
@@ -123,7 +123,8 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         ['Keep payment and order records', 'Legal obligation: tax and accounting law'],
         ['Check reports, remove posts that break our rules, and prevent fraud and misuse', 'Legitimate interests: keeping JobDrop safe and working'],
         ['Show your phone number on a Marketplace item', 'Consent: only if you tick the box, and you can untick it at any time'],
-        ['Show your worker profile to everyone', 'Consent: only if you tick "Show my profile", and you can untick it at any time'],
+        ['Show your profile to logged-in members', 'Legitimate interests: letting the people you deal with on JobDrop see who you are'],
+        ['Show your profile to everyone (workers and businesses only)', 'Consent: only if you tick "Show my profile to everyone", and you can untick it at any time'],
       ),
       p('We do not sell your data, use it for advertising, or make decisions about you by computer alone that have legal or similarly important effects.'),
     ],
@@ -135,9 +136,9 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       list(
         {
           label: 'Everyone visiting JobDrop',
-          text: 'quick jobs, job adverts and Marketplace items, and the details shown on them, such as the area and a business name; and worker profiles that the worker has chosen to show (never their phone number or email address).',
+          text: 'quick jobs, job adverts and Marketplace items, and the details shown on them, such as the area and a business name; and the profiles of workers and businesses who have chosen to show them to everyone (never their phone number or email address).',
         },
-        { label: 'Logged-in members', text: 'Community posts and group chats, workers\' availability, and your phone number on a Marketplace item if you chose to show it.' },
+        { label: 'Logged-in members', text: 'your profile, Community posts and group chats, workers\' availability, and your phone number on a Marketplace item if you chose to show it.' },
         { label: 'The other person in a chat', text: 'your messages and offers. Only the two people in a chat can read it; JobDrop staff cannot.' },
         { label: 'Employers you apply to', text: 'your application, CV and cover letter.' },
         {
@@ -181,7 +182,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       table(
         ['Information', 'How long we keep it'],
         ['Your account', 'Until you delete your account'],
-        ['Posts, worker profiles, applications, chats, Community posts, group chat messages, reviews and reports', 'Until you remove them or delete your account. Deleting your account removes them straight away'],
+        ['Posts, profiles, applications, chats, Community posts, group chat messages, reviews and reports', 'Until you remove them or delete your account. Deleting your account removes them straight away'],
         ['CV and cover letter files', 'Until you delete your account. Once an advert or application is removed, the employer can no longer open them'],
         ['Payment records for posting fees', '6 years, for tax and accounting, even if you delete your account'],
         ['JobDrop Shop orders', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],

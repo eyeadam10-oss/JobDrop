@@ -9,6 +9,8 @@ import { cx, errorMessage, formatDay, formatPrice, parsePrice } from '@/lib/util
 import type { ChatMessage, Conversation, MarketListing, ServiceRequest } from '@/types';
 import { CHAT_STATUS_META, closedText, eventText, otherPerson } from './chatText';
 import { useChatMessages } from './useChatMessages';
+import { useProfileLinks } from '@/features/profiles/profileContext';
+import { roleText } from '@/features/profiles/profileText';
 
 interface Props {
   conversation: Conversation;
@@ -21,8 +23,6 @@ interface Props {
   onBack: () => void;
   onReport: (targetName: string) => void;
   onJobChanged: (requestId: string) => void;
-  /** Given when the other person has a worker profile the logged-in person can open. */
-  onViewProfile?: (userId: string) => void;
 }
 
 /** What the leave button says and asks, for each side of each kind of chat. */
@@ -38,15 +38,19 @@ function leaveTexts(item: boolean, iAmResponder: boolean, otherName: string) {
 }
 
 /** One chat: the messages, the current offer and the message box. */
-export default function ChatThread({ conversation, userId, request, listing, chats, onBack, onReport, onJobChanged, onViewProfile }: Props) {
+export default function ChatThread({ conversation, userId, request, listing, chats, onBack, onReport, onJobChanged }: Props) {
   const { messages, loading, error: loadError, refresh } = useChatMessages(conversation.id);
   const [actionError, setActionError] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const other = otherPerson(conversation, userId);
+  const { profileOf, open: openProfile } = useProfileLinks();
+  const otherProfile = profileOf(other.id);
+  // A direct chat isn't about a job or item, so say who the other person is from their profile.
+  const otherRole = conversation.topic === 'direct' && otherProfile ? roleText(otherProfile) : other.role;
   const iAmWorker = conversation.workerId === userId;
   const item = conversation.topic === 'item';
-  /** A message sent from a worker's profile: just talking, with no job or item to agree a price for. */
+  /** A message sent from someone's profile: just talking, with no job or item to agree a price for. */
   const direct = conversation.topic === 'direct';
   const leaveText = leaveTexts(item, iAmWorker, other.name);
   const summary = item ? listing?.description : request?.details;
@@ -93,11 +97,11 @@ export default function ChatThread({ conversation, userId, request, listing, cha
         <Avatar name={other.name} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-ink-900 dark:text-white">
-            {other.name} <span className="font-medium text-ink-500 dark:text-ink-400">· {other.role}</span>
-            {onViewProfile && (
+            {other.name} <span className="font-medium text-ink-500 dark:text-ink-400">· {otherRole}</span>
+            {otherProfile && (
               <button
                 type="button"
-                onClick={() => onViewProfile(other.id)}
+                onClick={() => openProfile(other.id)}
                 className="ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-accent-700 transition hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-500/10"
               >
                 <UserRound className="h-3.5 w-3.5" /> View profile

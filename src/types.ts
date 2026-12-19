@@ -45,8 +45,8 @@ export type Page =
   | 'chat'
   | 'community'
   | 'workers'
-  | 'worker-profile'
-  | 'my-worker-profile'
+  | 'profile'
+  | 'my-profile'
   | 'settings'
   | 'admin'
   | 'terms'
@@ -326,7 +326,7 @@ export interface StaffInvite {
 /**
  * A private chat between two members (see supabase/004_communication.sql and 008_marketplace.sql).
  * job: a customer and one Worker about one quick job. item: a seller and one buyer about one Marketplace item.
- * direct: a member who wrote to a Worker from their profile (customer = the member, worker = the Worker).
+ * direct: a member who wrote to a worker or business from their profile (customer = who wrote first, worker = who they wrote to).
  * open: being discussed · accepted: price agreed (for a job, this Worker got it) · declined: the poster said no ·
  * withdrawn: the Worker or buyer pulled out · closed: the job or item went to someone else, was sold or was removed.
  */
@@ -426,35 +426,43 @@ export interface ChatGroupMessage {
 }
 
 /**
- * A Worker's public profile (supabase/012_worker_profiles.sql). Anyone can see it once the
- * Worker ticks "Show my profile", unless the JobDrop team has hidden it. Never holds a phone
- * number or email address.
+ * Every account's profile (supabase/013_member_profiles.sql), shown from names around the site.
+ * Logged-in members can see every profile; workers and businesses can also show theirs to
+ * everyone. Never holds a phone number or email address.
  */
-export interface WorkerProfile {
+export interface MemberProfile {
   userId: string;
   name: string;
+  role: Role;
+  /** Customers / employers hiring for a business. */
+  isBusiness: boolean;
+  businessName: string;
+  /** Workers: e.g. "Reliable plumber". Businesses: what the business does. */
   headline: string;
   about: string;
-  /** Up to 5, in the order the Worker chose. Usually from TRADES. */
+  /** Workers only: up to 5, in the order chosen. Usually from TRADES. */
   trades: string[];
   area: string;
-  /** How far they travel for work, in miles; null if they didn't say. */
+  /** Workers only: how far they travel for work, in miles; null if they didn't say. */
   travelMiles: number | null;
-  /** Days they usually work: Mon … Sun. */
+  /** Workers only: days they usually work, Mon … Sun. */
   days: string[];
-  /** Paths in the "worker-photos" storage bucket. */
+  /** Paths in the "worker-photos" storage bucket (used for every profile's photos). */
   photoPath: string | null;
   workPhotos: string[];
+  /** Shown to everyone, not just members (workers and businesses only). */
   visible: boolean;
   hiddenByAdmin: boolean;
   memberSince: string;
+  /** When the member first finished My profile; null until then. */
+  completedAt: string | null;
   updatedAt: string;
-  /** Quick jobs agreed on JobDrop (an offer accepted in Chat). */
+  /** Workers: quick jobs agreed on JobDrop (an offer accepted in Chat). */
   jobsAgreed: number;
 }
 
-/** What the Worker fills in on My worker profile. */
-export interface WorkerProfileInput {
+/** What a member fills in on My profile. Fields that don't apply to their role are ignored. */
+export interface ProfileInput {
   headline: string;
   about: string;
   trades: string[];
@@ -462,6 +470,8 @@ export interface WorkerProfileInput {
   travelMiles: number | null;
   days: string[];
   visible: boolean;
+  isBusiness: boolean;
+  businessName: string;
 }
 
 /** Preferences kept in this browser only. */

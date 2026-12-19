@@ -19,6 +19,7 @@ import type {
   JobType,
   MarketCategory,
   MarketListing,
+  MemberProfile,
   NewComplaintReport,
   NewJobAdvert,
   NewJobApplication,
@@ -43,7 +44,6 @@ import type {
   Trade,
   VehicleType,
   Worker,
-  WorkerProfile,
 } from '@/types';
 
 interface QueryResult {
@@ -246,9 +246,12 @@ export const toCommunityPost = (row: CommunityPostRow, likedByMe: boolean): Comm
   likedByMe,
 });
 
-export interface WorkerProfileRow {
+export interface MemberProfileRow {
   user_id: string;
   name: string;
+  role: Role;
+  is_business: boolean | null;
+  business_name: string | null;
   headline: string;
   about: string;
   trades: string[] | null;
@@ -260,13 +263,17 @@ export interface WorkerProfileRow {
   visible: boolean;
   hidden_by_admin: boolean;
   member_since: string;
+  completed_at: string | null;
   updated_at: string;
 }
 
 /** jobsAgreed comes from worker_jobs_agreed(), not from the row. */
-export const toWorkerProfile = (row: WorkerProfileRow, jobsAgreed = 0): WorkerProfile => ({
+export const toMemberProfile = (row: MemberProfileRow, jobsAgreed = 0): MemberProfile => ({
   userId: row.user_id,
   name: row.name,
+  role: row.role,
+  isBusiness: row.is_business ?? false,
+  businessName: row.business_name ?? '',
   headline: row.headline,
   about: row.about,
   trades: row.trades ?? [],
@@ -278,6 +285,7 @@ export const toWorkerProfile = (row: WorkerProfileRow, jobsAgreed = 0): WorkerPr
   visible: row.visible,
   hiddenByAdmin: row.hidden_by_admin,
   memberSince: row.member_since,
+  completedAt: row.completed_at,
   updatedAt: row.updated_at,
   jobsAgreed,
 });

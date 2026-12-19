@@ -6,6 +6,7 @@ import { TradeBadge } from '@/components/ui/TradeBadge';
 import { STATUS_META } from '@/constants';
 import { cx, formatPrice, timeAgo } from '@/lib/utils';
 import type { ServiceRequest } from '@/types';
+import { ProfileName } from '@/features/profiles/ProfileName';
 
 /** What the logged-in person can do with this job, besides reporting or removing it. */
 export type CardAction =
@@ -63,7 +64,7 @@ export default function RequestCard({ request, highlighted, action, canManage, c
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-100 pt-3 dark:border-ink-800">
         <p className="text-xs text-ink-500 dark:text-ink-400">
-          {request.name} · {timeAgo(request.createdAt)}
+          <ProfileName userId={request.posterId}>{request.name}</ProfileName> · {timeAgo(request.createdAt)}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           {canReport && <ReportButton onClick={onReport} />}

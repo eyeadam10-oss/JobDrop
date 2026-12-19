@@ -24,8 +24,6 @@ interface Props {
   onRemoveRequest: (id: string) => void;
   onReport: (targetName: string) => void;
   onAddWorker: (worker: NewWorker) => Promise<void>;
-  /** Opens a worker's profile, if they have one the visitor can see. */
-  profileOpener: (userId: string) => (() => void) | null;
   /** Trade to filter by when the board opens, e.g. after clicking a trade on the front page. */
   initialTrade?: Trade | 'All';
 }
@@ -68,7 +66,6 @@ export default function RequestsBoard({
   onRemoveRequest,
   onReport,
   onAddWorker,
-  profileOpener,
   initialTrade = 'All',
 }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
@@ -157,7 +154,7 @@ export default function RequestsBoard({
         </ul>
       )}
 
-      {profile && <WorkerStrip workers={workers} canAdd={canTakeWork(profile)} onAddWorker={onAddWorker} profileOpener={profileOpener} />}
+      {profile && <WorkerStrip workers={workers} canAdd={canTakeWork(profile)} onAddWorker={onAddWorker} />}
 
       {pickingUp && (
         <PickUpDialog

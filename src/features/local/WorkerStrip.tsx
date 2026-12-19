@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Plus, Users, X } from 'lucide-react';
 import { DAYS, TRADES, TRADE_STYLES } from '@/constants';
+import { useProfileLinks } from '@/features/profiles/profileContext';
 import { cx, errorMessage } from '@/lib/utils';
 import type { NewWorker, Trade, Worker } from '@/types';
 
@@ -9,13 +10,12 @@ interface Props {
   /** Only workers can list their availability. */
   canAdd: boolean;
   onAddWorker: (worker: NewWorker) => Promise<void>;
-  /** Opens a worker's profile, if they have one the visitor can see. */
-  profileOpener: (userId: string) => (() => void) | null;
 }
 
 /** "Available Local Pros Today": the list of workers, plus a form for workers to add themselves. */
-export default function WorkerStrip({ workers, canAdd, onAddWorker, profileOpener }: Props) {
+export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
   const [showForm, setShowForm] = useState(false);
+  const { profileOf, open } = useProfileLinks();
 
   return (
     <section className="rounded-2xl bg-ink-900 p-5 ring-1 ring-ink-200 dark:ring-ink-800 sm:p-6">
@@ -59,13 +59,13 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker, profileOpene
       {workers.length > 0 && (
         <ul className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
           {workers.map((worker) => {
-            const openProfile = profileOpener(worker.userId);
+            const hasProfile = profileOf(worker.userId) !== null;
             return (
               <li key={worker.id} className="min-w-[240px] snap-start rounded-xl bg-ink-800 p-4 ring-1 ring-ink-700 sm:min-w-0">
                 <p className="flex items-center justify-between gap-2 text-sm font-semibold text-white">
                   {worker.name}
-                  {openProfile && (
-                    <button type="button" onClick={openProfile} className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-amber-400 transition hover:bg-ink-700 hover:text-amber-300">
+                  {hasProfile && (
+                    <button type="button" onClick={() => open(worker.userId)} className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-amber-400 transition hover:bg-ink-700 hover:text-amber-300">
                       View profile
                     </button>
                   )}

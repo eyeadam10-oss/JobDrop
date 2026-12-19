@@ -11,6 +11,7 @@ import type { MarketListing } from '@/types';
 import { Chip } from './ListingCard';
 import { CATEGORY_LABELS, categoryIcon, CONDITION_LABELS, kindLabel, VEHICLE_LABELS } from './marketOptions';
 import { listingPhotoUrl } from './marketPhotos';
+import { ProfileName } from '@/features/profiles/ProfileName';
 
 interface Props {
   listing: MarketListing;
@@ -87,7 +88,10 @@ export default function ListingDetail({ listing, onClose, onContact, getPhone, o
             </dl>
 
             <p className="text-xs text-ink-500 dark:text-ink-400">
-              Sold by <span className="font-semibold text-ink-800 dark:text-ink-200">{listing.sellerName}</span> · listed {timeAgo(listing.paidAt ?? listing.createdAt)}
+              Sold by{' '}
+              <ProfileName userId={listing.sellerId} className="font-semibold text-ink-800 dark:text-ink-200">
+                {listing.sellerName}
+              </ProfileName> · listed {timeAgo(listing.paidAt ?? listing.createdAt)}
             </p>
 
             {own ? (

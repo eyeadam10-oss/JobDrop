@@ -94,7 +94,7 @@ function contentFor(item: QueuedEmail, site: string, fees: Fees): Content | null
       subject: offer ? `${from} sent you an offer on JobDrop` : `New message from ${from} on JobDrop`,
       heading: offer ? 'You have a new offer' : 'You have a new message',
       paragraphs: [
-        // A message from a worker's profile isn't about a job or item, so there's nothing to name.
+        // A message sent from someone's profile isn't about a job or item, so there's nothing to name.
         data.topic === 'direct' ? `${from} sent you ${what} on JobDrop.` : `${from} sent you ${what} about “${title || 'your chat'}”.`,
         "Open the chat on JobDrop to read it and reply. We won't email you about this chat again until you've opened it.",
       ],

@@ -221,7 +221,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         'Community posts and group chats can be read by any logged-in member, so keep them friendly and about work. Members can start up to 3 group chats. The person who starts a group can remove messages and people from it; the JobDrop team can do so in any group.',
       ),
       p(
-        'Workers can show a profile with their trades, area and photos of their work. Once a worker chooses to show it, anyone can see it, even without an account, so only include information and photos you are happy to make public and have the right to share. JobDrop does not check workers\' identity, qualifications or insurance: customers should ask about them before work starts. The JobDrop team can hide profiles that break these Terms.',
+        'Every account has a profile, with your name, your area, a short "about me" and, if you choose, a photo. Workers can add their trades and photos of their work; customers who hire for a business can add the business name, a logo and photos. Logged-in members can see your profile, for example from a chat, a Community post or a job advert. Workers and businesses can also choose to show their profile to everyone, even people without an account; a private customer\'s profile is never shown to people who are not logged in. Only include information and photos you are happy for others to see and have the right to share. Your phone number and email address are never shown on your profile. JobDrop does not check anyone\'s identity, qualifications or insurance: ask about them before work starts. The JobDrop team can hide profiles that break these Terms.',
       ),
     ],
   },

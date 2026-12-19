@@ -10,6 +10,7 @@ import { ROLE_LABELS } from '@/constants';
 import { cx, errorMessage, timeAgo } from '@/lib/utils';
 import type { CommunityComment, CommunityPost, Role } from '@/types';
 import type { CommunityApi } from './useCommunity';
+import { ProfileName } from '@/features/profiles/ProfileName';
 
 const MAX_COMMENT_LENGTH = 500;
 
@@ -41,7 +42,7 @@ export default function PostCard({ post, imageUrl, community, onReport }: Props)
       <div className="flex items-start gap-3">
         <Avatar name={post.authorName} />
         <div className="min-w-0 flex-1">
-          <AuthorLine name={post.authorName} role={post.authorRole} time={post.createdAt} />
+          <AuthorLine userId={post.authorId} name={post.authorName} role={post.authorRole} time={post.createdAt} />
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {canReport(profile, post.authorId) && <ReportButton onClick={onReport} />}
@@ -125,10 +126,12 @@ export default function PostCard({ post, imageUrl, community, onReport }: Props)
   );
 }
 
-function AuthorLine({ name, role, time, small = false }: { name: string; role: Role | ''; time: string; small?: boolean }) {
+function AuthorLine({ userId, name, role, time, small = false }: { userId: string; name: string; role: Role | ''; time: string; small?: boolean }) {
   return (
     <p className={cx('flex flex-wrap items-center gap-x-2 gap-y-0.5', small ? 'text-xs' : 'text-sm')}>
-      <span className="font-bold text-ink-900 dark:text-white">{name}</span>
+      <ProfileName userId={userId} className="font-bold text-ink-900 dark:text-white">
+        {name}
+      </ProfileName>
       {role === 'staff' ? (
         <span className="rounded-full bg-accent-100 px-2 py-0.5 text-[10px] font-semibold text-accent-800 ring-1 ring-accent-200 dark:bg-accent-500/15 dark:text-accent-300 dark:ring-accent-500/30">
           {ROLE_LABELS.staff}
@@ -205,7 +208,7 @@ function Comments({ post, community }: { post: CommunityPost; community: Communi
               <li key={comment.id} className="flex items-start gap-2.5">
                 <Avatar name={comment.authorName} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <AuthorLine name={comment.authorName} role={comment.authorRole} time={comment.createdAt} small />
+                  <AuthorLine userId={comment.authorId} name={comment.authorName} role={comment.authorRole} time={comment.createdAt} small />
                   <p className="mt-0.5 whitespace-pre-wrap break-words text-sm text-ink-800 dark:text-ink-100">{comment.body}</p>
                 </div>
                 {canManage(profile, comment.authorId) && (

@@ -4,6 +4,8 @@ import { RemoveConfirmPanel, RemoveToggleButton, ReportButton } from '@/componen
 import { primaryButtonClass } from '@/components/ui/styles';
 import { cx, plural } from '@/lib/utils';
 import type { JobAdvert } from '@/types';
+import { ProfileName } from '@/features/profiles/ProfileName';
+import { useProfileLinks } from '@/features/profiles/profileContext';
 
 interface Props {
   advert: JobAdvert;
@@ -19,13 +21,24 @@ interface Props {
 
 export default function JobAdvertCard({ advert, canApply, canManage, canReport, onApply, onRemove, onReport }: Props) {
   const [confirming, setConfirming] = useState(false);
+  const { profileOf, open } = useProfileLinks();
 
   return (
     <li className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="text-base font-bold text-ink-900 dark:text-white">{advert.title}</h3>
-          <p className="mt-1 text-sm font-medium text-accent-700 dark:text-accent-400">{advert.employer}</p>
+          <p className="mt-1 text-sm font-medium text-accent-700 dark:text-accent-400">
+            <ProfileName userId={advert.posterId}>{advert.employer}</ProfileName>
+            {profileOf(advert.posterId) && (
+              <>
+                {' · '}
+                <button type="button" onClick={() => open(advert.posterId)} className="text-xs font-semibold text-ink-500 underline-offset-2 hover:text-accent-700 hover:underline dark:text-ink-400 dark:hover:text-accent-400">
+                  About the employer
+                </button>
+              </>
+            )}
+          </p>
         </div>
         <span className="shrink-0 rounded-full bg-ink-100 px-3 py-1 text-xs font-semibold text-ink-700 dark:bg-ink-800 dark:text-ink-300">{advert.jobType}</span>
       </div>

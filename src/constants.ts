@@ -72,6 +72,8 @@ export const MAX_PROFILE_TRADES = 5;
 
 /** The address of the Find a worker page; a profile is at /workers/<account id>. */
 export const WORKERS_PATH = '/workers';
+/** A member's profile is at /profile/<account id>. */
+export const PROFILE_PATH = '/profile';
 export const TIMINGS: Timing[] = ['This Week', 'Weekends', 'Flexible', 'Specific Date'];
 export const CHANNELS: ContactChannel[] = ['Website/App message', 'Email', 'Phone/SMS', 'WhatsApp'];
 export const JOB_TYPES: JobType[] = ['Full-time', 'Part-time', 'Temporary', 'Apprenticeship'];
