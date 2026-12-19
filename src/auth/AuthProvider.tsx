@@ -5,7 +5,7 @@ import { MARKETPLACE_BUCKET } from '@/features/market/marketPhotos';
 import { APPLICATIONS_BUCKET } from '@/lib/applicationFiles';
 import { NOT_SET_UP_CODES, rowOf, toProfile, type ProfileRow } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
-import type { Profile } from '@/types';
+import type { EmailPrefs, Profile } from '@/types';
 import { AuthContext, type AuthContextValue, type AuthPrompt, type SignUpInput } from './authContext';
 import NewPasswordDialog from './NewPasswordDialog';
 
@@ -201,6 +201,19 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     updateProfile: async ({ fullName, phone }) => {
       if (!userId) throw new Error('Please log in first.');
       const result = await supabase.from('profiles').update({ full_name: fullName, phone }).eq('id', userId).select().single();
+      setProfile(toProfile(rowOf<ProfileRow>(result), email));
+    },
+
+    updateEmailPrefs: async (changes: Partial<EmailPrefs>) => {
+      if (!userId) throw new Error('Please log in first.');
+      const columns: Record<string, boolean> = {};
+      if (changes.messages !== undefined) columns.email_messages = changes.messages;
+      if (changes.applications !== undefined) columns.email_applications = changes.applications;
+      if (changes.reminders !== undefined) columns.email_reminders = changes.reminders;
+      const result = await supabase.from('profiles').update(columns).eq('id', userId).select().single();
+      if (result.error && (NOT_SET_UP_CODES.has(result.error.code) || result.error.code === 'PGRST204' || result.error.code === '42703')) {
+        throw new Error("Email notifications aren't switched on yet. Please try again later.");
+      }
       setProfile(toProfile(rowOf<ProfileRow>(result), email));
     },
 

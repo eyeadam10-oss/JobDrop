@@ -12,12 +12,18 @@
  *   POST /api/stripe-webhook  Stripe's own notice of a payment (records it even if the payer never comes back)
  *   GET  /api/health          which settings are in place (yes/no only, never the values)
  *
+ * Every 5 minutes (the cron in wrangler.jsonc) it also sends the notification emails
+ * that are due: see sendNotificationEmails below and worker/emails.ts.
+ *
  * Secrets, set in Cloudflare (Workers → jobdrop → Settings → Variables and Secrets),
  * or for local testing in a .dev.vars file that is never committed:
  *   STRIPE_SECRET_KEY      sk_test_… or sk_live_… (or a restricted rk_live_… key)
  *   STRIPE_WEBHOOK_SECRET  whsec_…
  *   SUPABASE_SECRET_KEY    sb_secret_… (Supabase → Project Settings → API Keys)
+ *   RESEND_API_KEY         re_… (Resend → API Keys, "Sending access" for jobdrop.work)
  */
+
+import { buildEmail, type QueuedEmail } from './emails';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -27,6 +33,7 @@ interface Env {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   SUPABASE_SECRET_KEY?: string;
+  RESEND_API_KEY?: string;
 }
 
 type PostKind = 'quick' | 'advert' | 'listing';
@@ -56,6 +63,10 @@ const PRICES: Record<PostKind, { pence: number; days: number; table: string; nam
     columns: 'id,poster_id:seller_id,payment_status,expires_at,status,title,location',
   },
 };
+
+/** How close to its end a live post can be paid for again. Keep in step with EXTEND_DAYS in src/lib/listing.ts. */
+const EXTEND_WINDOW_DAYS = 3;
+const EXTEND_WINDOW_MS = EXTEND_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 const isPostKind = (value: unknown): value is PostKind => value === 'quick' || value === 'advert' || value === 'listing';
 
@@ -95,6 +106,15 @@ export default {
       return json({ error: 'Something went wrong on our side. Please try again in a minute.' }, 500);
     }
   },
+
+  /** Runs every 5 minutes (see wrangler.jsonc). */
+  async scheduled(_controller: unknown, env: Env): Promise<void> {
+    try {
+      await sendNotificationEmails(env);
+    } catch (error) {
+      console.error('Sending notification emails failed', error);
+    }
+  },
 };
 
 function health(env: Env): Response {
@@ -103,6 +123,7 @@ function health(env: Env): Response {
     stripeMode: env.STRIPE_SECRET_KEY ? (/^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY) ? 'live' : 'test') : null,
     webhook: Boolean(env.STRIPE_WEBHOOK_SECRET),
     supabase: Boolean(env.SUPABASE_SECRET_KEY),
+    email: Boolean(env.RESEND_API_KEY),
   });
 }
 
@@ -237,8 +258,12 @@ async function checkout(request: Request, env: Env): Promise<Response> {
   const post = await findPost(kind, id, supabaseKey, env);
   if (!post || post.poster_id !== user.id) throw new HttpError(404, 'That post was not found. It may have been removed.');
 
-  const live = post.payment_status === 'paid' && post.expires_at !== null && new Date(post.expires_at).getTime() > Date.now();
-  if (live) throw new HttpError(409, 'This post is already live, so there is nothing to pay.');
+  // A live post can be paid for again in its last few days: the new time goes on after its current end.
+  const endsAt = post.expires_at === null ? null : new Date(post.expires_at).getTime();
+  const live = post.payment_status === 'paid' && (endsAt === null || endsAt > Date.now());
+  if (live && (endsAt === null || endsAt - Date.now() > EXTEND_WINDOW_MS)) {
+    throw new HttpError(409, `This post is already live. You can keep it up for longer in its last ${EXTEND_WINDOW_DAYS} days.`);
+  }
   if (kind === 'quick' && post.status === 'matched') throw new HttpError(409, 'This job has already been given to a Worker.');
   if (kind === 'listing' && post.status === 'sold') throw new HttpError(409, 'This item is marked as sold. Mark it as available again first.');
 
@@ -563,4 +588,78 @@ async function shopCancel(request: Request, env: Env): Promise<Response> {
     }
   }
   return json({ status: await callRpc<string>(env, supabaseKey, 'shop_cancel_order', { p_order: orderId, p_user: user.id }) });
+}
+
+// ---------------------------------------------------------------------
+// Notification emails
+// ---------------------------------------------------------------------
+
+const EMAIL_FROM = 'JobDrop <notifications@jobdrop.work>';
+const EMAIL_REPLY_TO = 'jobdrop.work@gmail.com';
+/** Enough for JobDrop's size; Cloudflare allows a Worker about 50 outside calls each run. */
+const EMAILS_PER_RUN = 25;
+
+/**
+ * Asks the database which emails are due (supabase/010_notifications.sql), sends
+ * them through Resend one by one, then records which went out. Anything not sent
+ * is tried again on a later run.
+ */
+async function sendNotificationEmails(env: Env): Promise<void> {
+  if (!env.RESEND_API_KEY || !env.SUPABASE_SECRET_KEY) return;
+  const supabaseKey = env.SUPABASE_SECRET_KEY;
+
+  const due = await callRpc<QueuedEmail[]>(env, supabaseKey, 'email_claim', { p_limit: EMAILS_PER_RUN });
+  if (!Array.isArray(due) || due.length === 0) return;
+
+  const sent: string[] = [];
+  const failed: string[] = [];
+  let problem = '';
+
+  for (const item of due) {
+    // Stopped early (e.g. Resend said "too many"): the rest wait for the next run.
+    if (problem.startsWith('429')) {
+      failed.push(item.id);
+      continue;
+    }
+    const email = buildEmail(item, env.SITE_URL, PRICES);
+    if (!email) {
+      failed.push(item.id);
+      problem = 'The email could not be written.';
+      continue;
+    }
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+        // If this email was sent but not recorded, a second try sends nothing twice.
+        'Idempotency-Key': `jobdrop-${item.id}`,
+      },
+      body: JSON.stringify({
+        from: EMAIL_FROM,
+        to: [item.email],
+        reply_to: EMAIL_REPLY_TO,
+        subject: email.subject,
+        html: email.html,
+        text: email.text,
+        headers: { 'List-Unsubscribe': `<${env.SITE_URL.replace(/\/+$/, '')}/?go=settings>` },
+      }),
+    }).catch((error: unknown) => {
+      problem = `Resend could not be reached: ${error instanceof Error ? error.message : 'unknown error'}`;
+      return null;
+    });
+    if (response?.ok) {
+      sent.push(item.id);
+    } else {
+      failed.push(item.id);
+      if (response) problem = `${response.status} ${(await response.text().catch(() => '')).slice(0, 200)}`;
+    }
+  }
+
+  if (sent.length > 0) await callRpc(env, supabaseKey, 'email_mark_sent', { p_ids: sent });
+  if (failed.length > 0) {
+    console.error(`${failed.length} notification email(s) not sent:`, problem);
+    await callRpc(env, supabaseKey, 'email_mark_failed', { p_ids: failed, p_note: problem });
+  }
+  console.log(`Notification emails: ${sent.length} sent, ${failed.length} to try again.`);
 }

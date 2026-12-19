@@ -67,6 +67,10 @@ export interface ProfileRow {
   phone: string;
   role: Role;
   is_admin: boolean;
+  // Missing until supabase/010_notifications.sql has been run: treated as switched on.
+  email_messages?: boolean;
+  email_applications?: boolean;
+  email_reminders?: boolean;
 }
 
 export const toProfile = (row: ProfileRow, email: string): Profile => ({
@@ -76,6 +80,11 @@ export const toProfile = (row: ProfileRow, email: string): Profile => ({
   phone: row.phone,
   role: row.role,
   isAdmin: row.is_admin,
+  emailPrefs: {
+    messages: row.email_messages !== false,
+    applications: row.email_applications !== false,
+    reminders: row.email_reminders !== false,
+  },
 });
 
 export interface ServiceRequestRow {

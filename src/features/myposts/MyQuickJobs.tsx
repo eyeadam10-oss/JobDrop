@@ -6,7 +6,7 @@ import { TradeBadge } from '@/components/ui/TradeBadge';
 import { secondaryButtonClass } from '@/components/ui/styles';
 import { STATUS_META } from '@/constants';
 import PostRequestForm from '@/features/local/PostRequestForm';
-import { listingState, POSTING_FEES } from '@/lib/listing';
+import { endsSoon, listingState, POSTING_FEES } from '@/lib/listing';
 import { cx, formatPrice, timeAgo } from '@/lib/utils';
 import type { NewServiceRequest, ServiceRequest } from '@/types';
 import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
@@ -52,6 +52,7 @@ export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, on
           {sorted.map((job) => {
             const state = listingState(job);
             const matched = job.status === 'matched';
+            const ending = !matched && endsSoon(job);
             const editing = editingId === job.id;
             return (
               <MyPostCard key={job.id} highlighted={job.id === highlightId}>
@@ -94,9 +95,15 @@ export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, on
                         This job is no longer on the dashboard. Pay {fee.price} to put it back up for another {fee.days} days.
                       </p>
                     )}
+                    {ending && (
+                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+                        This job ends soon. Pay {fee.price} to keep it up for another {fee.days} days, added after its current end date.
+                      </p>
+                    )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
                       {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(job.id)} />}
                       {state === 'expired' && !matched && <PayButton label={`Pay ${fee.price} to post again`} onPay={() => onPay(job.id)} />}
+                      {ending && <PayButton label={`Pay ${fee.price} to keep it up`} onPay={() => onPay(job.id)} />}
                       {state === 'live' && (
                         <button type="button" onClick={() => onShowOnBoard(job.id)} className={cx(secondaryButtonClass, 'px-3 py-2 text-xs')}>
                           <Eye className="h-3.5 w-3.5" /> View on dashboard

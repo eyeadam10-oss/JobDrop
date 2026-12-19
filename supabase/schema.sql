@@ -17,12 +17,14 @@
 --   007_payments.sql       paid posting (Stripe), editing posts, CV uploads
 --   008_marketplace.sql    Marketplace: buying and selling work items
 --   009_shop.sql           JobDrop Shop: products, basket orders, Shop orders
+--   010_notifications.sql  email notifications (chat, applications, reminders)
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003, run
 -- 007_payments.sql again after re-running this file, 004 or 005, and run
 -- 008_marketplace.sql again after re-running 004 or 007. 009_shop.sql
--- needs 008 to have been run first.
+-- needs 008 to have been run first. Run 010_notifications.sql again after
+-- re-running this file (it resets who may change which profile details).
 -- =====================================================================
 
 

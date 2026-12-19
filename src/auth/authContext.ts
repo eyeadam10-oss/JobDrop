@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Profile, Role } from '@/types';
+import type { EmailPrefs, Profile, Role } from '@/types';
 
 export type AuthMode = 'login' | 'signup';
 
@@ -52,6 +52,8 @@ export interface AuthContextValue {
   finishPasswordRecovery: () => void;
   signOut: () => Promise<void>;
   updateProfile: (changes: { fullName: string; phone: string }) => Promise<void>;
+  /** Saves which notification emails the logged-in member wants. */
+  updateEmailPrefs: (changes: Partial<EmailPrefs>) => Promise<void>;
   authPrompt: AuthPrompt | null;
   openAuth: (mode?: AuthMode, reason?: string, role?: Role) => void;
   closeAuth: () => void;

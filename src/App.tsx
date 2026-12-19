@@ -58,6 +58,26 @@ function pageFromAddress(): Page | null {
   return null;
 }
 
+/** Pages the notification emails link to, with the note shown if the reader has to log in first. */
+const EMAIL_LINK_PAGES: Partial<Record<Page, string>> = {
+  chat: 'Log in to read your messages.',
+  'my-quick-jobs': 'Log in to see your quick jobs.',
+  'my-adverts': 'Log in to see your job adverts and applications.',
+  'my-listings': 'Log in to see your Marketplace items.',
+  settings: 'Log in to change your email choices.',
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The page (and chat) a link in a notification email asked for: /?go=chat&chat=…, /?go=my-adverts… */
+function readEmailLink(): { page: Page; chat: string | null } | null {
+  const params = new URLSearchParams(window.location.search);
+  const go = params.get('go') as Page | null;
+  if (!go || !Object.prototype.hasOwnProperty.call(EMAIL_LINK_PAGES, go)) return null;
+  const chat = params.get('chat');
+  return { page: go, chat: go === 'chat' && chat && UUID.test(chat) ? chat : null };
+}
+
 /** Where a member manages each kind of post, what it's called in messages, and where it goes live. */
 const MY_POSTS: Record<PostKind, { page: Page; name: string; liveOn: string }> = {
   quick: { page: 'my-quick-jobs', name: 'quick job', liveOn: 'is now live' },
@@ -79,8 +99,10 @@ export default function App() {
   const chats = useChats(auth.profile);
   const market = useMarketplace(auth.profile, auth.ready);
   const shop = useShop(auth.profile, auth.ready);
+  /** Set when the site was opened from a link in a notification email. */
+  const [emailLink] = useState(readEmailLink);
   /** Chat to open when going to the Chat page, e.g. after picking up a job. */
-  const [chatTarget, setChatTarget] = useState<string | null>(null);
+  const [chatTarget, setChatTarget] = useState<string | null>(() => emailLink?.chat ?? null);
 
   /** Set when Stripe has just sent the poster back here, after paying or cancelling. */
   const [paymentReturn] = useState(readPaymentReturn);
@@ -88,7 +110,13 @@ export default function App() {
   const [shopReturn] = useState(readShopReturn);
   /** The page asked for, or null to pick automatically (see landingPage). */
   const [requestedPage, setRequestedPage] = useState<Page | null>(() =>
-    paymentReturn ? MY_POSTS[paymentReturn.kind].page : shopReturn ? (shopReturn.outcome === 'success' ? 'my-orders' : 'shop-basket') : pageFromAddress(),
+    paymentReturn
+      ? MY_POSTS[paymentReturn.kind].page
+      : shopReturn
+        ? shopReturn.outcome === 'success'
+          ? 'my-orders'
+          : 'shop-basket'
+        : (emailLink?.page ?? pageFromAddress()),
   );
   /** Filters handed to a board when it is opened from the front page. */
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
@@ -203,6 +231,17 @@ export default function App() {
   };
   const signOut = () => signOutTo('home');
 
+  // Opened from a notification email: tidy the address bar and, if this browser isn't
+  // logged in, ask them to log in; the page they wanted opens once they have.
+  const { openAuth } = auth;
+  const emailLinkHandled = useRef(false);
+  useEffect(() => {
+    if (!emailLink || emailLinkHandled.current || !auth.ready) return;
+    emailLinkHandled.current = true;
+    clearPaymentReturn();
+    if (!auth.signedIn) openAuth('login', EMAIL_LINK_PAGES[emailLink.page]);
+  }, [emailLink, auth.ready, auth.signedIn, openAuth]);
+
   // Back from Stripe: publish the post if it was paid for (the server checks with Stripe),
   // then show it on its My… page. Handled once, even if React runs this effect twice.
   const { reload } = data;
@@ -215,7 +254,7 @@ export default function App() {
     const { name, liveOn } = MY_POSTS[paymentReturn.kind];
 
     if (paymentReturn.outcome === 'cancelled') {
-      setInfo({ tone: 'amber', message: `Payment cancelled. Your ${name} is saved as a draft below: use "Pay to publish" whenever you're ready.` });
+      setInfo({ tone: 'amber', message: `Payment cancelled, so nothing was charged. Your ${name} is saved below: you can pay whenever you're ready.` });
       return;
     }
 

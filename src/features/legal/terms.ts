@@ -4,7 +4,7 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.4';
+export const TERMS_VERSION = '1.5';
 export const TERMS_LAST_UPDATED = '19 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -137,6 +137,9 @@ export const TERMS_SECTIONS: TermsSection[] = [
             `${VAT_SENTENCE} You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.`,
           ),
           p('Your advert goes live once payment is confirmed. You can edit a live advert for free, but a new job needs a new advert.'),
+          p(
+            'In the last 3 days before a post ends, you can pay the same fee again to keep it up: the new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
+          ),
           p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
           p('Refunds of posting fees are covered in section 9.4.'),
           p('Things you buy in the JobDrop Shop are paid for by card when you order. Section 8 covers delivery, collection, cancelling and returns.'),

@@ -23,6 +23,15 @@ export function listingState(post: Listed, now = Date.now()): ListingState {
   return new Date(post.expiresAt).getTime() > now ? 'live' : 'expired';
 }
 
+/** A live post can be paid for again in its last few days. Keep in step with EXTEND_WINDOW_DAYS in worker/index.ts. */
+export const EXTEND_DAYS = 3;
+
+/** Live and ending within EXTEND_DAYS: paying again now adds the time on after its current end. */
+export function endsSoon(post: Listed, now = Date.now()): boolean {
+  if (listingState(post, now) !== 'live' || post.expiresAt === null) return false;
+  return new Date(post.expiresAt).getTime() - now <= EXTEND_DAYS * 24 * 60 * 60 * 1000;
+}
+
 /** Shown on the dashboards and counted on the front page. */
 export const isLive = (post: Listed) => listingState(post) === 'live';
 

@@ -115,6 +115,10 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         ['Run your account and show your posts, applications, chats and orders', 'Contract: we need it to provide the service you signed up for'],
         ['Take payments for posting fees and Shop orders, and deliver Shop orders', 'Contract'],
         ['Send emails your account needs, such as verification codes and password resets', 'Contract'],
+        [
+          'Email you about new chat messages and offers, applications to your job adverts, and posts that are about to end',
+          'Legitimate interests: letting you know when something on JobDrop needs you. You can switch each kind off in Settings → Email notifications',
+        ],
         ['Keep payment and order records', 'Legal obligation: tax and accounting law'],
         ['Check reports, remove posts that break our rules, and prevent fraud and misuse', 'Legitimate interests: keeping JobDrop safe and working'],
         ['Show your phone number on a Marketplace item', 'Consent: only if you tick the box, and you can untick it at any time'],
@@ -149,7 +153,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
             ['Supabase', 'Stores our database, files (photos, CVs) and logins'],
             ['Cloudflare', 'Hosts the website and protects it from attacks'],
             ['Stripe', 'Takes card payments. Stripe also uses some payment data for its own fraud prevention and legal duties'],
-            ['Resend', 'Sends account emails, such as verification codes and password resets'],
+            ['Resend', 'Sends our emails: account emails, such as verification codes and password resets, and the notification emails you can switch off in Settings'],
             ['Google (Gmail)', 'Our support inbox, when you email us'],
           ),
         ],
@@ -177,6 +181,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         ['Payment records for posting fees', '6 years, for tax and accounting, even if you delete your account'],
         ['JobDrop Shop orders', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],
         ['Emails you send us', 'Up to 2 years after we have dealt with them'],
+        ['Records of which notification emails we sent you', '90 days'],
         ['Technical logs kept by our providers', 'For short periods, as set by each provider'],
       ),
     ],
@@ -195,7 +200,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         'Withdraw your consent at any time, where we rely on it.',
       ),
       p(
-        `You can change your name and phone number in Settings, and delete your account (and everything in it) in Settings → Delete Account. For anything else, email ${BUSINESS.email}. It is free, and we reply within one month.`,
+        `You can change your name and phone number, and choose which notification emails you get, in Settings. You can delete your account (and everything in it) in Settings → Delete Account. For anything else, email ${BUSINESS.email}. It is free, and we reply within one month.`,
       ),
       p(
         "If you are unhappy with how we have used your data, please tell us first so we can put it right. You can also complain to the Information Commissioner's Office (ICO) at ico.org.uk/make-a-complaint or on 0303 123 1113.",

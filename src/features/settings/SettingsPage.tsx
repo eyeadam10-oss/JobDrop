@@ -1,6 +1,24 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Bell, Check, FileText, LogOut, Mail, MessageCircle, Palette, Phone, RotateCcw, ShieldCheck, Trash2, TriangleAlert, UserRound, type LucideIcon } from 'lucide-react';
+import {
+  Bell,
+  BriefcaseBusiness,
+  CalendarClock,
+  Check,
+  FileText,
+  Loader2,
+  LogOut,
+  MessageCircle,
+  Palette,
+  Phone,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  TriangleAlert,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
+import { canPost } from '@/auth/permissions';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { Field, FormError } from '@/components/ui/Field';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -9,12 +27,9 @@ import { CHANNELS, PRIVACY_PATH, ROLE_LABELS, STORAGE_KEYS } from '@/constants';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { cx, errorMessage } from '@/lib/utils';
 import { ThemeOptions } from '@/theme/ThemePicker';
-import type { AppSettings, ContactChannel, Profile } from '@/types';
+import type { AppSettings, ContactChannel, EmailPrefs, Profile } from '@/types';
 
 const DEFAULT_SETTINGS: AppSettings = {
-  emailAlerts: true,
-  smsAlerts: false,
-  jobMatchUpdates: true,
   defaultLocation: '',
   preferredContact: 'Website/App message',
 };
@@ -52,13 +67,15 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
         <ThemeOptions columns={3} />
       </SettingsSection>
 
-      <SettingsSection icon={Bell} title="Notifications Preferences" description="Choose which updates are useful to you.">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <CheckOption checked={settings.emailAlerts} onChange={(value) => update('emailAlerts', value)} icon={<Mail className="h-4 w-4" />} label="Email alerts" />
-          <CheckOption checked={settings.smsAlerts} onChange={(value) => update('smsAlerts', value)} icon={<MessageCircle className="h-4 w-4" />} label="WhatsApp / SMS alerts" />
-          <CheckOption checked={settings.jobMatchUpdates} onChange={(value) => update('jobMatchUpdates', value)} icon={<Bell className="h-4 w-4" />} label="Job match updates" />
-        </div>
-      </SettingsSection>
+      {profile && (
+        <SettingsSection
+          icon={Bell}
+          title="Email notifications"
+          description={`Choose which emails JobDrop sends to ${profile.email}. Your choices are saved with your account.`}
+        >
+          <EmailNotifications profile={profile} />
+        </SettingsSection>
+      )}
 
       <SettingsSection icon={Phone} title="Posting Defaults" description="These defaults make future posts quicker. They stay on this device.">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -80,7 +97,7 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
           on public posts or in Chat, unless you tick &quot;Show my phone number&quot; on a Marketplace item: then logged-in members can see it on that item
           while it is for sale. Chats can only be read by the two people in them. Pictures you post in the Community can be seen by logged-in members, and
-          Marketplace photos by anyone viewing the item. Preferences on this page stay on this device. CV and cover letter files are stored privately: only you, the employer you applied to and
+          Marketplace photos by anyone viewing the item. Appearance and posting defaults stay on this device; your email choices are saved with your account. Notification emails are sent through our email provider and never include what people wrote. CV and cover letter files are stored privately: only you, the employer you applied to and
           the JobDrop team can open them. Posting fees and JobDrop Shop orders are paid on Stripe's secure page; JobDrop never sees your card details. The
           JobDrop team uses your name, delivery address and phone number only to send or hand over your Shop order.
           {' '}
@@ -134,6 +151,75 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
           <DeleteAccount onDeleted={onSignOut} />
         </SettingsSection>
       )}
+    </div>
+  );
+}
+
+const EMAIL_OPTIONS: { key: keyof EmailPrefs; icon: LucideIcon; label: string; description: string; forPosters?: boolean }[] = [
+  {
+    key: 'messages',
+    icon: MessageCircle,
+    label: 'Chat messages & offers',
+    description: "When someone messages you or makes an offer. One email per chat until you've opened it.",
+  },
+  {
+    key: 'applications',
+    icon: BriefcaseBusiness,
+    label: 'Job applications',
+    description: 'When someone applies to one of your job adverts. At most one email an hour for each advert.',
+    forPosters: true,
+  },
+  {
+    key: 'reminders',
+    icon: CalendarClock,
+    label: 'Posts ending soon',
+    description: 'About 2 days before something you posted comes off JobDrop, so you can keep it up if you still need it.',
+  },
+];
+
+/** Email choices, saved to the account as soon as they are ticked or unticked. */
+function EmailNotifications({ profile }: { profile: Profile }) {
+  const { updateEmailPrefs } = useAuth();
+  const [saving, setSaving] = useState<keyof EmailPrefs | null>(null);
+  const [status, setStatus] = useState<{ kind: 'idle' | 'saved' } | { kind: 'error'; message: string }>({ kind: 'idle' });
+
+  const change = async (key: keyof EmailPrefs, value: boolean) => {
+    setSaving(key);
+    setStatus({ kind: 'idle' });
+    try {
+      await updateEmailPrefs({ [key]: value });
+      setStatus({ kind: 'saved' });
+    } catch (caught) {
+      setStatus({ kind: 'error', message: errorMessage(caught) });
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const options = EMAIL_OPTIONS.filter((option) => !option.forPosters || canPost(profile));
+  return (
+    <div>
+      <div className={cx('grid gap-3', options.length === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+        {options.map(({ key, icon: Icon, label, description }) => (
+          <CheckOption
+            key={key}
+            checked={profile.emailPrefs[key]}
+            onChange={(value) => {
+              if (saving === null) void change(key, value);
+            }}
+            icon={saving === key ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />}
+            label={label}
+            description={description}
+          />
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+        Emails never include what someone wrote: read and reply on JobDrop. Account emails, such as verification codes and password resets, are always sent.
+      </p>
+      <div aria-live="polite">
+        {status.kind === 'saved' && <p className="mt-3 text-sm font-medium text-emerald-700 dark:text-emerald-400">Your email choices are saved.</p>}
+        {status.kind === 'error' && <FormError message={status.message} className="mt-3" />}
+      </div>
     </div>
   );
 }

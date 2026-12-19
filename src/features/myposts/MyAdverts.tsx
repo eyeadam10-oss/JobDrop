@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { secondaryButtonClass } from '@/components/ui/styles';
 import JobAdvertForm from '@/features/jobs/JobAdvertForm';
 import { applicationFileUrl } from '@/lib/applicationFiles';
-import { listingState, POSTING_FEES } from '@/lib/listing';
+import { endsSoon, listingState, POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage, plural, timeAgo } from '@/lib/utils';
 import type { JobAdvert, JobApplication, NewJobAdvert } from '@/types';
 import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
@@ -54,6 +54,7 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
         <ul className="space-y-4">
           {sorted.map((advert) => {
             const state = listingState(advert);
+            const ending = endsSoon(advert);
             const editing = editingId === advert.id;
             const applicants = applications.filter((application) => application.advertId === advert.id);
             const showApplicants = openApplicants === advert.id;
@@ -89,9 +90,15 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                         This advert is no longer on the dashboard. Pay {fee.price} to put it back up for another {fee.days} days.
                       </p>
                     )}
+                    {ending && (
+                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+                        This advert ends soon. Pay {fee.price} to keep it up for another {fee.days} days, added after its current end date.
+                      </p>
+                    )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
                       {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(advert.id)} />}
                       {state === 'expired' && <PayButton label={`Pay ${fee.price} to post again`} onPay={() => onPay(advert.id)} />}
+                      {ending && <PayButton label={`Pay ${fee.price} to keep it up`} onPay={() => onPay(advert.id)} />}
                       {state !== 'draft' && (
                         <button
                           type="button"

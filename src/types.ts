@@ -58,6 +58,17 @@ export interface Profile {
   phone: string;
   role: Role;
   isAdmin: boolean;
+  /** Which notification emails this member wants (Settings → Email notifications). */
+  emailPrefs: EmailPrefs;
+}
+
+export interface EmailPrefs {
+  /** New chat messages and offers. */
+  messages: boolean;
+  /** New applications to their job adverts. */
+  applications: boolean;
+  /** A post is about to end. */
+  reminders: boolean;
 }
 
 export interface ServiceRequest extends Listing {
@@ -370,9 +381,6 @@ export interface CommunityComment {
 
 /** Preferences kept in this browser only. */
 export interface AppSettings {
-  emailAlerts: boolean;
-  smsAlerts: boolean;
-  jobMatchUpdates: boolean;
   defaultLocation: string;
   preferredContact: ContactChannel;
 }
