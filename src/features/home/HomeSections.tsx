@@ -30,7 +30,6 @@ import { Photo, type PhotoInfo } from '@/components/ui/Photo';
 import { Reveal } from '@/components/ui/Reveal';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { TRADES } from '@/constants';
-import { MARKET_CATEGORIES } from '@/features/market/marketOptions';
 import { cx } from '@/lib/utils';
 import type { JobAdvert, ServiceRequest, Trade } from '@/types';
 import { SectionHeading, sectionClass, type HomeActions } from './homeUi';
@@ -133,7 +132,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       title: 'Buy and sell what you use for work.',
       text: 'Sell the van, tractor, tools or workwear you no longer need, or find what you are after from local people and businesses. Message the seller, make an offer and arrange the sale together.',
       points: ['£1 to list an item for 30 days', 'Browsing and messaging sellers is free', 'Up to 6 photos on every item'],
-      showcase: MARKET_CATEGORIES.map((category) => ({ label: category.label, icon: category.icon })),
+      photo: PHOTOS.marketplace,
       icon: Store,
       open: actions.openMarket,
       openLabel: 'Open the Marketplace',

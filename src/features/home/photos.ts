@@ -10,6 +10,11 @@ export const PHOTOS = {
   hiring: { src: '/images/hiring.jpg', alt: 'A café owner handing an apron to a new team member', position: 'center 40%' },
   localBridge: { src: '/images/localbridge.jpg', alt: 'A gardener trimming a hedge outside a row of terraced houses', position: 'center 30%' },
   jobAlert: { src: '/images/jobalert.jpg', alt: 'A warehouse worker in a hi-vis vest scanning a parcel', position: 'center 25%' },
+  marketplace: {
+    src: '/images/marketplace.webp',
+    alt: 'Illustration of tradespeople around a globe, an online shop selling a hard hat, drill and hi-vis vest, a toolbox, a van and a mini digger',
+    position: 'center 62%',
+  },
   community: {
     src: '/images/community.jpg',
     alt: 'Local people at work: gardening, warehouse work, building, serving coffee, car cleaning, cleaning and bricklaying',
