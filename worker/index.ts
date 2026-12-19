@@ -20,7 +20,7 @@
  *   STRIPE_SECRET_KEY      sk_test_… or sk_live_… (or a restricted rk_live_… key)
  *   STRIPE_WEBHOOK_SECRET  whsec_…
  *   SUPABASE_SECRET_KEY    sb_secret_… (Supabase → Project Settings → API Keys)
- *   RESEND_API_KEY         re_… (Resend → API Keys, "Sending access" for jobdrop.work)
+ *   RESEND_API_KEY         re_… (Resend → API Keys, "Sending access" for notify.jobdrop.work)
  */
 
 import { buildEmail, type QueuedEmail } from './emails';
@@ -594,7 +594,8 @@ async function shopCancel(request: Request, env: Env): Promise<Response> {
 // Notification emails
 // ---------------------------------------------------------------------
 
-const EMAIL_FROM = 'JobDrop <notifications@jobdrop.work>';
+// notify.jobdrop.work is set up in its own Resend account, separate from the login-code emails (jobdrop.work).
+const EMAIL_FROM = 'JobDrop <notifications@notify.jobdrop.work>';
 const EMAIL_REPLY_TO = 'jobdrop.work@gmail.com';
 /** Enough for JobDrop's size; Cloudflare allows a Worker about 50 outside calls each run. */
 const EMAILS_PER_RUN = 25;
