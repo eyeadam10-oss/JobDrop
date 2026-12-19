@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { LayoutDashboard, LogIn, UserPlus } from 'lucide-react';
+import { LayoutDashboard, LogIn, UserPlus, Wrench } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { canPost } from '@/auth/permissions';
 import { primaryButtonClass } from '@/components/ui/styles';
@@ -66,6 +66,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
 
   return (
     <div className="app-backdrop min-h-screen">
+      <WorkInProgressNotice />
       <HomeNav signedIn={signedIn} onOpenDashboard={() => onNavigate('jobs-dashboard')} />
 
       <main>
@@ -84,6 +85,25 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
       {reviewOpen && signedIn && (
         <ReviewModal myReview={site.myReview} onSubmit={site.submitReview} onRemove={site.removeMyReview} onClose={() => setReviewOpen(false)} />
       )}
+    </div>
+  );
+}
+
+/** A slim bar above the menu: the site is live, but new features are still being added. */
+function WorkInProgressNotice() {
+  return (
+    <div role="note" className="border-b border-accent-200 bg-accent-50 dark:border-accent-500/25 dark:bg-accent-500/10">
+      <p className={cx(sectionClass, 'flex items-start justify-center gap-2 py-2.5 text-center text-xs leading-relaxed text-ink-700 sm:items-center sm:text-[13px] dark:text-ink-200')}>
+        <Wrench aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-700 sm:mt-0 dark:text-accent-400" />
+        <span>
+          <span className="font-semibold text-ink-900 dark:text-white">JobDrop is live and still growing.</span> We&apos;re adding new features and improving the
+          site, so now and then some parts may change or not work perfectly. Spotted a problem? Email{' '}
+          <a href="mailto:jobdrop.work@gmail.com" className="font-semibold text-accent-800 underline underline-offset-2 hover:text-accent-900 dark:text-accent-300 dark:hover:text-accent-200">
+            jobdrop.work@gmail.com
+          </a>
+          .
+        </span>
+      </p>
     </div>
   );
 }
