@@ -1,25 +1,36 @@
 import { useState, type KeyboardEvent } from 'react';
 import {
   ArrowRight,
+  BadgeCheck,
   BriefcaseBusiness,
   Car,
   Check,
   ClipboardList,
+  CreditCard,
   Flower2,
   Hammer,
+  HandCoins,
   HandHelping,
+  Heart,
+  MessageCircle,
+  MessagesSquare,
   Search,
+  ShoppingBag,
   Sparkles,
   Store,
+  Tag,
   Trees,
+  Truck,
   UserRound,
+  UsersRound,
   type LucideIcon,
 } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
-import { Photo } from '@/components/ui/Photo';
+import { Photo, type PhotoInfo } from '@/components/ui/Photo';
 import { Reveal } from '@/components/ui/Reveal';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { TRADES } from '@/constants';
+import { MARKET_CATEGORIES } from '@/features/market/marketOptions';
 import { cx } from '@/lib/utils';
 import type { JobAdvert, ServiceRequest, Trade } from '@/types';
 import { SectionHeading, sectionClass, type HomeActions } from './homeUi';
@@ -27,7 +38,21 @@ import { PHOTOS, TRADE_PHOTOS } from './photos';
 
 // Ticker
 
-const CATEGORIES = ['Cleaning', 'Car detailing', 'Landscaping', 'Building work', 'Gardening', 'Full-time roles', 'Part-time roles', 'Temporary work', 'Apprenticeships'];
+const CATEGORIES = [
+  'Cleaning',
+  'Car detailing',
+  'Landscaping',
+  'Building work',
+  'Gardening',
+  'Full-time roles',
+  'Part-time roles',
+  'Temporary work',
+  'Apprenticeships',
+  'Work vans & pickups',
+  'Tractors & plant',
+  'Tools',
+  'Workwear & PPE',
+];
 
 /** A slow, endless strip of the newest posts, or of what JobDrop covers while there are only a few. */
 export function HomeTicker({ requests, adverts }: { requests: ServiceRequest[]; adverts: JobAdvert[] }) {
@@ -63,13 +88,28 @@ export function HomeTicker({ requests, adverts }: { requests: ServiceRequest[]; 
 
 // What we do
 
+interface Service {
+  name: string;
+  tag: string;
+  title: string;
+  text: string;
+  points: string[];
+  icon: LucideIcon;
+  open: () => void;
+  openLabel: string;
+  photo?: PhotoInfo;
+  /** Shown instead of a photo: what you can find there. */
+  showcase?: { label: string; icon: LucideIcon }[];
+  badge?: string;
+}
+
 export function WhatWeDo({ actions }: { actions: HomeActions }) {
-  const services = [
+  const services: Service[] = [
     {
       name: 'Quick Jobs',
       tag: 'Around the home',
       title: 'Get a hand with jobs around the home.',
-      text: 'Need a cleaner, car detailer, landscaper, builder or gardener? Post what you need, where and when. Local pros see it on the Quick Jobs board and get in touch.',
+      text: 'Need a cleaner, car detailer, landscaper, builder or gardener? Post what you need, where and when. Local pros pick up your job and message you in Chat.',
       points: ['Post a job in about a minute', 'Five local trades to choose from', 'See who is available in your area'],
       photo: PHOTOS.localBridge,
       icon: ClipboardList,
@@ -87,6 +127,34 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       open: actions.findWork,
       openLabel: 'Open Job Adverts',
     },
+    {
+      name: 'Marketplace',
+      tag: 'Buy & sell work gear',
+      title: 'Buy and sell what you use for work.',
+      text: 'Sell the van, tractor, tools or workwear you no longer need, or find what you are after from local people and businesses. Message the seller, make an offer and arrange the sale together.',
+      points: ['£1 to list an item for 30 days', 'Browsing and messaging sellers is free', 'Up to 6 photos on every item'],
+      showcase: MARKET_CATEGORIES.map((category) => ({ label: category.label, icon: category.icon })),
+      icon: Store,
+      open: actions.openMarket,
+      openLabel: 'Open the Marketplace',
+    },
+    {
+      name: 'JobDrop Shop',
+      tag: 'Sold by JobDrop',
+      title: 'Work gear from JobDrop itself.',
+      text: 'New and used tools, workwear and equipment, sold by JobDrop at fixed prices. Fill your basket, pay securely by card, then choose delivery or collection.',
+      points: ['New and used items at fixed prices', 'Pay securely by card', '14 days to change your mind'],
+      showcase: [
+        { label: 'New & used', icon: Sparkles },
+        { label: 'Pay by card', icon: CreditCard },
+        { label: 'Delivery or collection', icon: Truck },
+        { label: 'Sold by JobDrop', icon: BadgeCheck },
+      ],
+      badge: 'Work in progress',
+      icon: ShoppingBag,
+      open: actions.openShop,
+      openLabel: 'Visit the Shop',
+    },
   ];
 
   return (
@@ -96,19 +164,23 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
           eyebrow="What we do"
           title={
             <>
-              Two ways to keep work <span className="italic text-accent-700 dark:text-accent-400">local.</span>
+              Four ways to keep work <span className="italic text-accent-700 dark:text-accent-400">local.</span>
             </>
           }
-          text="JobDrop exists so that the cleaner down the road, the builder in the next town and the café that is hiring can all be found in one place. When local people find local work, money and trust stay in the community."
+          text="JobDrop exists so that the cleaner down the road, the builder in the next town, the café that is hiring and the farmer selling an old tractor can all be found in one place. When local people find local work, money and trust stay in the community."
         />
       </Reveal>
 
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
         {services.map((service, index) => (
-          <Reveal key={service.name} delay={index * 120}>
+          <Reveal key={service.name} delay={(index % 2) * 120}>
             <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent-400/70 hover:shadow-xl dark:border-ink-800 dark:bg-ink-900 dark:hover:border-accent-500/50">
               <div className="relative h-56 overflow-hidden sm:h-64">
-                <Photo photo={service.photo} fallbackIcon={service.icon} className="h-full w-full transition duration-700 group-hover:scale-105" />
+                {service.photo ? (
+                  <Photo photo={service.photo} fallbackIcon={service.icon} className="h-full w-full transition duration-700 group-hover:scale-105" />
+                ) : (
+                  <ServiceShowcase icon={service.icon} items={service.showcase ?? []} />
+                )}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/70 via-ink-950/10 to-transparent" />
                 <div className="absolute bottom-4 left-5 flex items-center gap-2">
                   <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-500 text-ink-950">
@@ -119,6 +191,11 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
                     <span className="eyebrow block text-white/70">{service.tag}</span>
                   </span>
                 </div>
+                {service.badge && (
+                  <span className="absolute bottom-5 right-5 rounded-full bg-accent-500 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink-950">
+                    {service.badge}
+                  </span>
+                )}
               </div>
               <div className="flex flex-1 flex-col p-6 sm:p-7">
                 <h3 className="font-display text-2xl font-semibold text-ink-900 dark:text-white">{service.title}</h3>
@@ -147,9 +224,30 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
   );
 }
 
+/** The picture area of a service without a photo: a dark gold panel listing what you can find there. */
+function ServiceShowcase({ icon: Icon, items }: { icon: LucideIcon; items: { label: string; icon: LucideIcon }[] }) {
+  return (
+    <div className="absolute inset-0 bg-gradient-to-br from-ink-800 via-ink-950 to-accent-950">
+      <div aria-hidden="true" className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-accent-500/25 blur-3xl transition duration-700 group-hover:bg-accent-500/35" />
+      <Icon aria-hidden="true" className="absolute -bottom-8 right-6 h-44 w-44 text-white/[0.06] transition duration-700 group-hover:scale-105" />
+      <ul className="relative flex flex-wrap gap-2 p-5 sm:p-6">
+        {items.map((item) => (
+          <li
+            key={item.label}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/85 backdrop-blur"
+          >
+            <item.icon aria-hidden="true" className="h-3.5 w-3.5 text-accent-300" />
+            {item.label}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // How it works
 
-type AudienceId = 'help' | 'hire' | 'work';
+type AudienceId = 'help' | 'hire' | 'work' | 'trade';
 
 interface Audience {
   id: AudienceId;
@@ -167,14 +265,14 @@ const AUDIENCES: Audience[] = [
     steps: [
       { title: 'Create a free account', text: 'Choose Customer / Employer when you sign up. It takes under a minute.' },
       { title: 'Post a quick job', text: 'Pick the trade, add your area, what you need and when. Posting costs £1.' },
-      { title: 'Hear from local pros', text: 'Your job appears on the Quick Jobs board, where local workers can see it.' },
+      { title: 'Chat with local pros', text: 'Local workers pick up your job and message you in Chat. They can offer a different price, and you choose who does it.' },
     ],
     cta: 'Post a quick job',
   },
   {
     id: 'hire',
     label: 'I am hiring',
-    icon: Store,
+    icon: BriefcaseBusiness,
     steps: [
       { title: 'Create a free account', text: 'Sign up as a Customer / Employer for your business.' },
       { title: 'Advertise the role', text: 'Add the job title, pay, hours and whether you need a CV or cover letter. £5 for 30 days.' },
@@ -189,16 +287,27 @@ const AUDIENCES: Audience[] = [
     steps: [
       { title: 'Create a free account', text: 'Choose Worker / Job seeker when you sign up.' },
       { title: 'Browse both boards', text: 'Find quick jobs near you and longer-term roles in Job Adverts.' },
-      { title: 'Apply and get seen', text: 'Apply for jobs in a few clicks and list the days you are free so customers can find you.' },
+      { title: 'Pick up jobs and apply', text: 'Pick up quick jobs and chat with the customer, apply for roles in a few clicks, and list the days you are free.' },
     ],
     cta: 'Start finding work',
+  },
+  {
+    id: 'trade',
+    label: 'Buying & selling',
+    icon: Tag,
+    steps: [
+      { title: 'Create a free account', text: 'Any account can buy and sell on the Marketplace, whether you joined as a Customer or a Worker.' },
+      { title: 'List or browse', text: 'List a van, tractor, tools or workwear for £1 with up to 6 photos, live for 30 days. Browsing is free.' },
+      { title: 'Chat and agree', text: 'Message the seller in Chat, make an offer and arrange to see the item. You agree payment and collection together.' },
+    ],
+    cta: 'Open the Marketplace',
   },
 ];
 
 export function HowItWorks({ actions }: { actions: HomeActions }) {
   const [active, setActive] = useState<AudienceId>('help');
   const audience = AUDIENCES.find((option) => option.id === active) ?? AUDIENCES[0];
-  const runCta = { help: actions.getHelp, hire: actions.hire, work: actions.joinAsWorker }[active];
+  const runCta = { help: actions.getHelp, hire: actions.hire, work: actions.joinAsWorker, trade: actions.openMarket }[active];
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -269,6 +378,140 @@ export function HowItWorks({ actions }: { actions: HomeActions }) {
         </div>
       </div>
     </section>
+  );
+}
+
+// Chat and Community
+
+export function ChatAndCommunity({ actions }: { actions: HomeActions }) {
+  const { signedIn } = useAuth();
+
+  const features = [
+    {
+      icon: MessagesSquare,
+      name: 'Chat',
+      tag: 'Private messages',
+      text: 'Every quick job and Marketplace item comes with its own private chat. Only the two people in a chat can read it.',
+      points: ['Workers who pick up your quick job message you here', 'Make, accept or turn down offers on price', 'Ask sellers about Marketplace items', 'Your phone number stays private'],
+      preview: <ChatPreview />,
+      button: signedIn ? 'Open Chat' : 'Log in to chat',
+      action: actions.openChat,
+    },
+    {
+      icon: UsersRound,
+      name: 'Community',
+      tag: 'For JobDrop members',
+      text: 'A friendly place for JobDrop members to show their work, swap tips and have a laugh together.',
+      points: ['Share photos of your work, tips and news', 'Post memes and have a laugh', "Comment on and like other members' posts", 'Posts appear straight away, so keep it friendly'],
+      preview: <CommunityPreview />,
+      button: signedIn ? 'Open the Community' : 'Join the Community',
+      action: actions.openCommunity,
+    },
+  ];
+
+  return (
+    <section id="connect" className={cx(sectionClass, 'scroll-mt-20 py-20 sm:py-24')}>
+      <Reveal>
+        <SectionHeading
+          eyebrow="Chat & Community"
+          title={
+            <>
+              Talk it through, <span className="italic text-accent-700 dark:text-accent-400">right here.</span>
+            </>
+          }
+          text="No need to swap numbers with strangers. Agree prices and details in Chat, and meet other local workers and businesses in the Community."
+        />
+      </Reveal>
+
+      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+        {features.map((feature, index) => (
+          <Reveal key={feature.name} delay={index * 120}>
+            <article className="group flex h-full flex-col rounded-3xl border border-ink-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent-400/70 hover:shadow-xl dark:border-ink-800 dark:bg-ink-900 dark:hover:border-accent-500/50 sm:p-7">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent-500 text-ink-950">
+                  <feature.icon className="h-5 w-5" />
+                </span>
+                <span>
+                  <span className="block font-display text-2xl font-semibold text-ink-900 dark:text-white">{feature.name}</span>
+                  <span className="eyebrow block text-ink-500 dark:text-ink-400">{feature.tag}</span>
+                </span>
+              </div>
+              <div className="mt-6">{feature.preview}</div>
+              <p className="mt-6 leading-relaxed text-ink-600 dark:text-ink-300">{feature.text}</p>
+              <ul className="mt-5 space-y-2">
+                {feature.points.map((point) => (
+                  <li key={point} className="flex items-center gap-2.5 text-sm text-ink-700 dark:text-ink-200">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-500/15 text-accent-700 dark:text-accent-400">
+                      <Check className="h-3 w-3" strokeWidth={3} />
+                    </span>
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-auto pt-6">
+                <button type="button" onClick={feature.action} className={cx(secondaryButtonClass, 'group/button rounded-xl px-4 py-2.5 text-sm')}>
+                  {feature.button} <ArrowRight className="h-4 w-4 transition group-hover/button:translate-x-0.5" />
+                </button>
+              </div>
+            </article>
+          </Reveal>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+const previewBoxClass = 'rounded-2xl border border-ink-200 bg-ink-50 p-4 dark:border-ink-800 dark:bg-ink-950/60';
+
+/** An example conversation, to show what Chat looks like. Not real messages. */
+function ChatPreview() {
+  return (
+    <div aria-hidden="true" className={previewBoxClass}>
+      <p className="eyebrow text-ink-400 dark:text-ink-500">Example · Gardener needed</p>
+      <div className="mt-3 space-y-2 text-sm">
+        <p className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2 text-ink-700 shadow-sm dark:bg-ink-800 dark:text-ink-200">
+          Hi, I can trim the hedges this Saturday morning.
+        </p>
+        <p className="ml-auto flex w-fit max-w-[85%] items-center gap-2 rounded-2xl rounded-br-md bg-accent-500/15 px-3.5 py-2 font-semibold text-accent-800 dark:text-accent-300">
+          <HandCoins className="h-4 w-4 shrink-0" /> Offer: £40
+        </p>
+        <p className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-600 shadow-sm dark:bg-ink-800 dark:text-ink-300">
+          <Check className="h-3.5 w-3.5 text-accent-600 dark:text-accent-400" strokeWidth={3} /> Offer accepted. The price is agreed.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** An example Community post, to show what the Community looks like. Not a real post. */
+function CommunityPreview() {
+  return (
+    <div aria-hidden="true" className={previewBoxClass}>
+      <p className="eyebrow text-ink-400 dark:text-ink-500">Example post</p>
+      <div className="mt-3 flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-500 text-sm font-bold text-ink-950">J</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-ink-900 dark:text-white">A JobDrop member</p>
+          <p className="mt-1 text-sm text-ink-700 dark:text-ink-200">Patio finished today. Before and after! Tip: always check the fall for drainage.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <span className="flex h-14 items-center justify-center rounded-xl bg-ink-200 text-[11px] font-semibold uppercase tracking-wide text-ink-500 dark:bg-ink-800 dark:text-ink-400">
+              Before
+            </span>
+            <span className="flex h-14 items-center justify-center rounded-xl bg-accent-500/20 text-[11px] font-semibold uppercase tracking-wide text-accent-800 dark:text-accent-300">
+              After
+            </span>
+          </div>
+          <div className="mt-3 flex items-center gap-4 text-xs font-semibold text-ink-500 dark:text-ink-400">
+            <span className="inline-flex items-center gap-1.5">
+              <Heart className="h-4 w-4" /> Like
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <MessageCircle className="h-4 w-4" /> Comment
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -344,6 +587,13 @@ export function JoinSection({ actions }: { actions: HomeActions }) {
       text: 'Find quick jobs near you, apply for local roles and show when you are free.',
       button: signedIn ? 'Browse jobs' : 'Join as a Worker / Job seeker',
       action: signedIn ? actions.findWork : actions.joinAsWorker,
+    },
+    {
+      icon: Tag,
+      title: 'I want to buy or sell work gear',
+      text: 'List vans, tractors, tools and workwear on the Marketplace, or find what you need.',
+      button: signedIn ? 'Sell an item' : 'Join free and start selling',
+      action: actions.sell,
     },
   ];
 

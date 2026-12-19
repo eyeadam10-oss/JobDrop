@@ -15,6 +15,16 @@ export interface HomeActions {
   hire: () => void;
   /** Sign up as a worker, or open the boards if already logged in. */
   joinAsWorker: () => void;
+  /** Open the Marketplace (Market). */
+  openMarket: () => void;
+  /** List an item on the Marketplace, or sign up first. */
+  sell: () => void;
+  /** Open the JobDrop Shop. */
+  openShop: () => void;
+  /** Open Chat, or log in first. */
+  openChat: () => void;
+  /** Open the Community, or sign up first. */
+  openCommunity: () => void;
   openTrade: (trade: Trade) => void;
   searchJobs: (query: string) => void;
   leaveReview: () => void;

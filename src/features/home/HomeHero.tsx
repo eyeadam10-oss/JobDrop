@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type PointerEvent, type ReactNode } from 'react';
-import { ArrowRight, BadgeCheck, BriefcaseBusiness, ClipboardList, Hammer, Search, ShieldCheck, Users, Wrench, type LucideIcon } from 'lucide-react';
+import { ArrowRight, BadgeCheck, BriefcaseBusiness, ClipboardList, Hammer, Search, ShieldCheck, Store, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Photo } from '@/components/ui/Photo';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { SHOW_STATS_FROM, TRADE_STYLES, TRADES } from '@/constants';
@@ -42,8 +42,8 @@ export function HomeHero({ requests, adverts, stats, loading, actions }: Props) 
             Local help and local jobs, <span className="italic text-accent-700 dark:text-accent-400">all in one place.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-600 dark:text-ink-300">
-            JobDrop connects people who need a hand with trusted pros nearby, and local businesses with people looking for work. Post a quick job in a
-            minute, or find your next role.
+            JobDrop connects people who need a hand with trusted pros nearby, local businesses with people looking for work, and tradespeople with
+            the vans, tools and workwear they need. Post a quick job in a minute, find your next role, or buy and sell work gear.
           </p>
 
           <form onSubmit={search} role="search" className="mt-8 flex max-w-xl items-center gap-2 rounded-2xl border border-ink-200 bg-white p-2 shadow-xl shadow-ink-900/5 transition focus-within:border-accent-500 dark:border-ink-700 dark:bg-ink-900 dark:shadow-black/30">
@@ -73,6 +73,7 @@ export function HomeHero({ requests, adverts, stats, loading, actions }: Props) 
           <ul className="mt-10 flex flex-wrap gap-2.5" aria-label="JobDrop at a glance">
             <FactChip icon={Wrench}>{TRADES.length} local trades</FactChip>
             <FactChip icon={BriefcaseBusiness}>Full &amp; part-time roles</FactChip>
+            <FactChip icon={Store}>Buy &amp; sell work gear</FactChip>
             <FactChip icon={ShieldCheck}>Reviews checked by our team</FactChip>
             <FactChip icon={BadgeCheck}>Free to join</FactChip>
             {members !== null && <FactChip icon={Users}>{formatCount(members)} members</FactChip>}

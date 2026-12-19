@@ -10,7 +10,7 @@ import type { JobAdvert, Page, ServiceRequest, Trade } from '@/types';
 import { HomeHero } from './HomeHero';
 import { HomeLive } from './HomeLive';
 import { HomeReviews } from './HomeReviews';
-import { HomeTicker, HowItWorks, JoinSection, TradesGallery, WhatWeDo } from './HomeSections';
+import { ChatAndCommunity, HomeTicker, HowItWorks, JoinSection, TradesGallery, WhatWeDo } from './HomeSections';
 import type { HomeActions } from './homeUi';
 import { sectionClass } from './homeUi';
 import { PHOTO_CREDITS } from './photos';
@@ -19,6 +19,7 @@ import { ReviewModal } from './ReviewModal';
 const NAV_LINKS = [
   { id: 'what', label: 'What we do' },
   { id: 'how', label: 'How it works' },
+  { id: 'connect', label: 'Chat & Community' },
   { id: 'live', label: 'Live stats' },
   { id: 'trades', label: 'Trades' },
   { id: 'reviews', label: 'Reviews' },
@@ -56,6 +57,20 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
       if (signedIn) onNavigate('local-board');
       else openAuth('signup', 'Create a free Worker account to apply for jobs and show when you are available.', 'worker');
     },
+    openMarket: () => onNavigate('market'),
+    sell: () => {
+      if (signedIn) onNavigate('market-sell');
+      else openAuth('signup', 'Create a free account to sell work gear on the Marketplace. Any account can buy and sell.');
+    },
+    openShop: () => onNavigate('shop'),
+    openChat: () => {
+      if (signedIn) onNavigate('chat');
+      else openAuth('login', 'Log in or create a free account to chat with customers, workers and sellers.');
+    },
+    openCommunity: () => {
+      if (signedIn) onNavigate('community');
+      else openAuth('signup', 'Create a free account to join the JobDrop Community.');
+    },
     openTrade: onOpenTrade,
     searchJobs: onSearchJobs,
     leaveReview: () => {
@@ -74,6 +89,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
         <HomeTicker requests={requests} adverts={adverts} />
         <WhatWeDo actions={actions} />
         <HowItWorks actions={actions} />
+        <ChatAndCommunity actions={actions} />
         <HomeLive stats={site.stats} statsLoaded={site.loaded} requests={requests} adverts={adverts} actions={actions} />
         <TradesGallery actions={actions} />
         <HomeReviews stats={site.stats} reviews={site.reviews} myReview={site.myReview} onLeaveReview={actions.leaveReview} />
@@ -193,7 +209,8 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms }: FooterProp
             <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">
-            Quick Jobs for help around the home, and Job Adverts for jobs with local employers.
+            Quick Jobs for help around the home, Job Adverts for jobs with local employers, a Marketplace for buying and selling work gear, and the
+            JobDrop Shop. Chat and the Community keep everyone in touch.
           </p>
         </div>
         <div>
@@ -207,6 +224,21 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms }: FooterProp
             <li>
               <button type="button" onClick={actions.findWork} className={linkClass}>
                 Job Adverts
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={actions.openMarket} className={linkClass}>
+                Marketplace
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={actions.openShop} className={linkClass}>
+                JobDrop Shop
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={actions.openCommunity} className={linkClass}>
+                Community
               </button>
             </li>
             <li>
