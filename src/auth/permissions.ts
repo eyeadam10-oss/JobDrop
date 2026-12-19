@@ -2,11 +2,12 @@
 // these only decide which pages and buttons to show.
 import type { Page, Profile } from '@/types';
 
-/** Visitors who are not logged in see only the front page, the two dashboards, the Market, the Shop (and their basket) and the Terms and Conditions. */
+/** Visitors who are not logged in see only the front page, the two dashboards, the Market, the Shop (and their basket), the Terms and Conditions and the Privacy Policy. */
 export function canViewPage(page: Page, profile: Profile | null): boolean {
   switch (page) {
     case 'home':
     case 'terms':
+    case 'privacy':
     case 'jobs-dashboard':
     case 'local-board':
     case 'market':

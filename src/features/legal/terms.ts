@@ -2,7 +2,9 @@
 // When the wording changes, update TERMS_VERSION and TERMS_LAST_UPDATED: every new account
 // records the version it accepted (see SignUpInput.termsVersion).
 
-export const TERMS_VERSION = '1.3';
+import { BUSINESS, businessName, VAT_SENTENCE } from './business';
+
+export const TERMS_VERSION = '1.4';
 export const TERMS_LAST_UPDATED = '19 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -23,9 +25,9 @@ export interface TermsSection extends TermsPart {
   parts?: TermsPart[];
 }
 
-const p = (text: string): TermsBlock => ({ kind: 'p', text });
-const list = (...items: TermsItem[]): TermsBlock => ({ kind: 'list', items });
-const table = (headers: string[], ...rows: string[][]): TermsBlock => ({ kind: 'table', headers, rows });
+export const p = (text: string): TermsBlock => ({ kind: 'p', text });
+export const list = (...items: TermsItem[]): TermsBlock => ({ kind: 'list', items });
+export const table = (headers: string[], ...rows: string[][]): TermsBlock => ({ kind: 'table', headers, rows });
 
 export const TERMS_SECTIONS: TermsSection[] = [
   {
@@ -132,7 +134,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
             ['Marketplace item', '£1 per item', '30 days, or until you mark it as sold'],
           ),
           p(
-            'Prices include VAT where it applies. You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.',
+            `${VAT_SENTENCE} You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.`,
           ),
           p('Your advert goes live once payment is confirmed. You can edit a live advert for free, but a new job needs a new advert.'),
           p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
@@ -468,7 +470,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
           p(
             'We describe every product honestly, with photos of the actual item or, for new items, of the product. Used items may show signs of wear; we describe any marks, faults or wear we know about.',
           ),
-          p('Prices are in pounds sterling and include VAT where it applies.'),
+          p(`Prices are in pounds sterling. ${VAT_SENTENCE}`),
         ],
       },
       {
@@ -809,9 +811,12 @@ export const TERMS_SECTIONS: TermsSection[] = [
     title: 'Contact Us',
     blocks: [
       list(
-        { label: 'Website', text: 'jobdrop.work', href: 'https://jobdrop.work' },
-        { label: 'Email', text: 'jobdrop.work@gmail.com', href: 'mailto:jobdrop.work@gmail.com' },
-        { label: 'Legal name or business name', text: 'JobDrop' },
+        { label: 'Business name', text: businessName() },
+        ...(BUSINESS.address ? [{ label: 'Postal address', text: BUSINESS.address }] : []),
+        { label: 'Email', text: BUSINESS.email, href: `mailto:${BUSINESS.email}` },
+        { label: 'Website', text: BUSINESS.website, href: `https://${BUSINESS.website}` },
+        { label: 'VAT', text: BUSINESS.vatRegistered ? `VAT number ${BUSINESS.vatNumber}` : 'Not registered for VAT' },
+        { label: 'Privacy', text: 'How we use your personal data is explained in our Privacy Policy', href: '/privacy' },
       ),
     ],
   },

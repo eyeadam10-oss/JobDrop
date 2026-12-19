@@ -14,7 +14,7 @@
  *
  * Secrets, set in Cloudflare (Workers → jobdrop → Settings → Variables and Secrets),
  * or for local testing in a .dev.vars file that is never committed:
- *   STRIPE_SECRET_KEY      sk_test_… or sk_live_…
+ *   STRIPE_SECRET_KEY      sk_test_… or sk_live_… (or a restricted rk_live_… key)
  *   STRIPE_WEBHOOK_SECRET  whsec_…
  *   SUPABASE_SECRET_KEY    sb_secret_… (Supabase → Project Settings → API Keys)
  */
@@ -100,7 +100,7 @@ export default {
 function health(env: Env): Response {
   return json({
     stripe: Boolean(env.STRIPE_SECRET_KEY),
-    stripeMode: env.STRIPE_SECRET_KEY?.startsWith('sk_live_') ? 'live' : env.STRIPE_SECRET_KEY ? 'test' : null,
+    stripeMode: env.STRIPE_SECRET_KEY ? (/^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY) ? 'live' : 'test') : null,
     webhook: Boolean(env.STRIPE_WEBHOOK_SECRET),
     supabase: Boolean(env.SUPABASE_SECRET_KEY),
   });

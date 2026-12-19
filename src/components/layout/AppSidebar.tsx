@@ -116,6 +116,7 @@ const PAGE_LABELS = new Map<Page, string>([
   ...MAIN_GROUPS.flatMap((group) => group.items.map((item): [Page, string] => [item.page, `${group.title} · ${item.label}`])),
   ...SYSTEM_ITEMS.map((item): [Page, string] => [item.page, item.label]),
   ['terms', 'Terms and Conditions'],
+  ['privacy', 'Privacy Policy'],
 ]);
 
 interface Props {

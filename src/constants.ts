@@ -42,6 +42,9 @@ export const STAFF_PATH = '/admin';
 /** The address of the Terms and Conditions page: jobdrop.work/terms. */
 export const TERMS_PATH = '/terms';
 
+/** The address of the Privacy Policy page: jobdrop.work/privacy. */
+export const PRIVACY_PATH = '/privacy';
+
 export const TRADES: Trade[] = ['Cleaner', 'Car Detailer', 'Landscaper', 'Builder', 'Gardener'];
 export const TIMINGS: Timing[] = ['This Week', 'Weekends', 'Flexible', 'Specific Date'];
 export const CHANNELS: ContactChannel[] = ['Website/App message', 'Email', 'Phone/SMS', 'WhatsApp'];

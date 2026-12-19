@@ -27,8 +27,9 @@ import SettingsPage from '@/features/settings/SettingsPage';
 import BasketPage from '@/features/shop/BasketPage';
 import MyOrders from '@/features/shop/MyOrders';
 import ShopPage from '@/features/shop/ShopPage';
+import PrivacyPage from '@/features/legal/PrivacyPage';
 import TermsPage from '@/features/legal/TermsPage';
-import { STAFF_PATH, TERMS_PATH } from '@/constants';
+import { PRIVACY_PATH, STAFF_PATH, TERMS_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
 import { useMarketplace } from '@/hooks/useMarketplace';
@@ -53,6 +54,7 @@ const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').
 function pageFromAddress(): Page | null {
   if (openedAt(STAFF_PATH)) return 'admin';
   if (openedAt(TERMS_PATH)) return 'terms';
+  if (openedAt(PRIVACY_PATH)) return 'privacy';
   return null;
 }
 
@@ -117,8 +119,8 @@ export default function App() {
   const page = canViewPage(wanted, auth.profile) ? wanted : automaticPage;
   const atStaffAddress = staffGate || page === 'admin';
 
-  // Keep the address bar in step: /admin for the staff pages, /terms for the terms, the plain site address otherwise.
-  const address = atStaffAddress ? STAFF_PATH : page === 'terms' ? TERMS_PATH : '/';
+  // Keep the address bar in step: /admin for the staff pages, /terms and /privacy for the legal pages, the plain site address otherwise.
+  const address = atStaffAddress ? STAFF_PATH : page === 'terms' ? TERMS_PATH : page === 'privacy' ? PRIVACY_PATH : '/';
   useEffect(() => {
     if (window.location.pathname !== address) window.history.replaceState(null, '', address + window.location.search);
   }, [address]);
@@ -544,6 +546,9 @@ export default function App() {
       case 'terms':
         return <TermsPage />;
 
+      case 'privacy':
+        return <PrivacyPage />;
+
       case 'home':
         return null; // Rendered full-width below, without the sidebar.
     }
@@ -629,6 +634,10 @@ export default function App() {
           · Quick Jobs, Job Adverts, a Marketplace for work gear and the JobDrop Shop ·{' '}
           <button type="button" onClick={() => navigateFromMenu('terms')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Terms and Conditions
+          </button>
+          {' · '}
+          <button type="button" onClick={() => navigateFromMenu('privacy')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
+            Privacy Policy
           </button>
         </footer>
       </div>

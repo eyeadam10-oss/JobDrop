@@ -3,7 +3,7 @@ import { LogIn, UserPlus, X } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
 import { AgreeCheckbox } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
-import { ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
+import { PRIVACY_PATH, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
 import { TERMS_VERSION } from '@/features/legal/terms';
 import TermsDialog from '@/features/legal/TermsDialog';
 import { cx, errorMessage } from '@/lib/utils';
@@ -245,6 +245,18 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
         </button>
         .
       </AgreeCheckbox>
+      <p className="-mt-1 text-xs leading-relaxed text-ink-500 dark:text-ink-400">
+        Our{' '}
+        <a
+          href={PRIVACY_PATH}
+          target="_blank"
+          rel="noreferrer"
+          className="font-semibold text-accent-700 underline underline-offset-2 hover:text-accent-800 dark:text-accent-400 dark:hover:text-accent-300"
+        >
+          Privacy Policy
+        </a>{' '}
+        explains how we use and protect your details.
+      </p>
       <FormError message={error} />
       <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'w-full px-5 py-3 text-sm disabled:opacity-60')}>
         <UserPlus className="h-4 w-4" /> {submitting ? 'Creating account…' : 'Create account'}

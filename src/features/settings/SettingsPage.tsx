@@ -5,7 +5,7 @@ import { CheckOption } from '@/components/ui/CheckOption';
 import { Field, FormError } from '@/components/ui/Field';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, dangerOutlineButtonClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
-import { CHANNELS, ROLE_LABELS, STORAGE_KEYS } from '@/constants';
+import { CHANNELS, PRIVACY_PATH, ROLE_LABELS, STORAGE_KEYS } from '@/constants';
 import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { cx, errorMessage } from '@/lib/utils';
 import { ThemeOptions } from '@/theme/ThemePicker';
@@ -83,6 +83,11 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
           Marketplace photos by anyone viewing the item. Preferences on this page stay on this device. CV and cover letter files are stored privately: only you, the employer you applied to and
           the JobDrop team can open them. Posting fees and JobDrop Shop orders are paid on Stripe's secure page; JobDrop never sees your card details. The
           JobDrop team uses your name, delivery address and phone number only to send or hand over your Shop order.
+          {' '}
+          <a href={PRIVACY_PATH} className="font-semibold text-accent-700 underline underline-offset-2 hover:text-accent-800 dark:text-accent-400 dark:hover:text-accent-300">
+            Read the full Privacy Policy
+          </a>
+          .
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           {confirmReset ? (

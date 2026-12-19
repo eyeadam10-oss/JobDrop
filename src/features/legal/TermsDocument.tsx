@@ -1,14 +1,16 @@
 import { cx } from '@/lib/utils';
-import { TERMS_SECTIONS, type TermsBlock, type TermsItem, type TermsPart } from './terms';
+import { TERMS_SECTIONS, type TermsBlock, type TermsItem, type TermsPart, type TermsSection } from './terms';
 
 interface Props {
   /** Makes the section ids unique when the terms appear twice on screen (page and sign-up window). */
   idPrefix: string;
+  /** Which document to show: the Terms and Conditions unless another is given (e.g. the Privacy Policy). */
+  sections?: TermsSection[];
   className?: string;
 }
 
-/** The full Terms and Conditions with a clickable list of contents. */
-export default function TermsDocument({ idPrefix, className }: Props) {
+/** A legal document (the Terms and Conditions by default) with a clickable list of contents. */
+export default function TermsDocument({ idPrefix, sections = TERMS_SECTIONS, className }: Props) {
   const sectionId = (number: string) => `${idPrefix}-${number.replace('.', '-')}`;
   const jumpTo = (number: string) => document.getElementById(sectionId(number))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
@@ -17,7 +19,7 @@ export default function TermsDocument({ idPrefix, className }: Props) {
       <nav aria-label="Contents" className="rounded-xl bg-ink-50 p-4 dark:bg-ink-800/60 sm:p-5">
         <p className="eyebrow text-ink-500 dark:text-ink-400">Contents</p>
         <ol className="mt-3 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-          {TERMS_SECTIONS.map((section) => (
+          {sections.map((section) => (
             <li key={section.number}>
               <button
                 type="button"
@@ -32,7 +34,7 @@ export default function TermsDocument({ idPrefix, className }: Props) {
         </ol>
       </nav>
 
-      {TERMS_SECTIONS.map((section) => (
+      {sections.map((section) => (
         <section key={section.number} id={sectionId(section.number)} className="scroll-mt-4 space-y-4">
           <h2 className="font-display text-xl font-semibold text-ink-900 dark:text-white sm:text-2xl">
             {section.number}. {section.title}

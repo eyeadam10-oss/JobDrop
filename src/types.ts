@@ -31,7 +31,8 @@ export type Page =
   | 'community'
   | 'settings'
   | 'admin'
-  | 'terms';
+  | 'terms'
+  | 'privacy';
 export type JobView = 'dashboard' | 'advertise';
 
 /** quick: a quick job (£1); advert: a job advert (£5); listing: a Marketplace item (£1). See src/lib/listing.ts. */

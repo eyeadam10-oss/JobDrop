@@ -96,7 +96,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
         <JoinSection actions={actions} />
       </main>
 
-      <HomeFooter actions={actions} signedIn={signedIn} onStaffLogin={() => onNavigate('admin')} onOpenTerms={() => onNavigate('terms')} />
+      <HomeFooter actions={actions} signedIn={signedIn} onStaffLogin={() => onNavigate('admin')} onOpenTerms={() => onNavigate('terms')} onOpenPrivacy={() => onNavigate('privacy')} />
 
       {reviewOpen && signedIn && (
         <ReviewModal myReview={site.myReview} onSubmit={site.submitReview} onRemove={site.removeMyReview} onClose={() => setReviewOpen(false)} />
@@ -194,9 +194,10 @@ interface FooterProps {
   signedIn: boolean;
   onStaffLogin: () => void;
   onOpenTerms: () => void;
+  onOpenPrivacy: () => void;
 }
 
-function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms }: FooterProps) {
+function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivacy }: FooterProps) {
   const { openAuth, profile } = useAuth();
   const linkClass = 'text-sm text-ink-600 transition hover:text-accent-700 dark:text-ink-300 dark:hover:text-accent-400';
 
@@ -249,6 +250,11 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms }: FooterProp
             <li>
               <button type="button" onClick={onOpenTerms} className={linkClass}>
                 Terms and Conditions
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={onOpenPrivacy} className={linkClass}>
+                Privacy Policy
               </button>
             </li>
           </ul>
