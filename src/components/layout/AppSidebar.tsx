@@ -10,6 +10,7 @@ import {
   MessagesSquare,
   Settings,
   ShieldCheck,
+  Store,
   UserPlus,
   X,
   type LucideIcon,
@@ -22,7 +23,7 @@ import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
 import type { Page, Profile } from '@/types';
 
-type CountKey = 'requests' | 'adverts' | 'unread';
+type CountKey = 'requests' | 'adverts' | 'listings' | 'unread';
 
 interface NavItem {
   page: Page;
@@ -66,6 +67,16 @@ const MAIN_GROUPS: NavGroup[] = [
       { page: 'jobs-dashboard', label: 'Dashboard', hint: 'Browse and apply', count: 'adverts' },
       { page: 'jobs-advertise', label: 'Advertise a Job', hint: 'Find staff to hire' },
       { page: 'my-adverts', label: 'My Adverts', hint: 'Edits and applicants' },
+    ],
+  },
+  {
+    id: 'marketplace',
+    title: 'Marketplace',
+    icon: Store,
+    items: [
+      { page: 'market', label: 'Market', hint: 'Browse items for sale', count: 'listings' },
+      { page: 'market-sell', label: 'Sell an item', hint: '£1 per listing' },
+      { page: 'my-listings', label: 'My Listings', hint: 'Drafts, edits and sold' },
     ],
   },
   {

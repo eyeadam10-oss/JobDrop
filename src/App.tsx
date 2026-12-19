@@ -13,7 +13,11 @@ import ChatPage from '@/features/chat/ChatPage';
 import CommunityPage from '@/features/community/CommunityPage';
 import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
+import ListingForm from '@/features/market/ListingForm';
+import MarketPage from '@/features/market/MarketPage';
+import { isOnMarket, SELL_DESCRIPTION, SELL_RULES, SELL_RULES_TITLE } from '@/features/market/marketOptions';
 import MyAdverts from '@/features/myposts/MyAdverts';
+import MyListings from '@/features/myposts/MyListings';
 import MyQuickJobs from '@/features/myposts/MyQuickJobs';
 import PostRequestForm from '@/features/local/PostRequestForm';
 import { POSTING_DESCRIPTION, POSTING_RULES, POSTING_RULES_TITLE } from '@/features/local/quickJobRules';
@@ -24,10 +28,11 @@ import TermsPage from '@/features/legal/TermsPage';
 import { STAFF_PATH, TERMS_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
+import { useMarketplace } from '@/hooks/useMarketplace';
 import { isLive, isPaid } from '@/lib/listing';
 import { clearPaymentReturn, confirmPayment, readPaymentReturn, startCheckout } from '@/lib/payments';
 import { cx, errorMessage } from '@/lib/utils';
-import type { NewJobAdvert, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
+import type { ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
 
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
 const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').toLowerCase() === path;
@@ -39,10 +44,11 @@ function pageFromAddress(): Page | null {
   return null;
 }
 
-/** Where a customer manages each kind of post, and what it's called in messages. */
-const MY_POSTS: Record<PostKind, { page: Page; name: string }> = {
-  quick: { page: 'my-quick-jobs', name: 'quick job' },
-  advert: { page: 'my-adverts', name: 'job advert' },
+/** Where a member manages each kind of post, what it's called in messages, and where it goes live. */
+const MY_POSTS: Record<PostKind, { page: Page; name: string; liveOn: string }> = {
+  quick: { page: 'my-quick-jobs', name: 'quick job', liveOn: 'is now live' },
+  advert: { page: 'my-adverts', name: 'job advert', liveOn: 'is now live' },
+  listing: { page: 'my-listings', name: 'item', liveOn: 'is now on the Market' },
 };
 
 type InfoMessage = { tone: 'green' | 'amber' | 'red'; message: string };
@@ -57,6 +63,7 @@ export default function App() {
   const auth = useAuth();
   const data = useAppData(auth.profile, auth.ready);
   const chats = useChats(auth.profile);
+  const market = useMarketplace(auth.profile, auth.ready);
   /** Chat to open when going to the Chat page, e.g. after picking up a job. */
   const [chatTarget, setChatTarget] = useState<string | null>(null);
 
@@ -134,6 +141,10 @@ export default function App() {
     openChat(conversationId);
   };
 
+  const contactSeller = async (listingId: string, note: string) => {
+    openChat(await chats.contactSeller(listingId, note));
+  };
+
   // When one of my chats changes status (picked up, agreed, withdrawn…), its quick job's status
   // may have changed too, so reload that job for the Quick Jobs dashboard.
   const { refreshRequest } = data;
@@ -174,14 +185,15 @@ export default function App() {
   const signOut = () => signOutTo('home');
 
   // Back from Stripe: publish the post if it was paid for (the server checks with Stripe),
-  // then show it on My Quick Jobs / My Adverts. Handled once, even if React runs this effect twice.
+  // then show it on its My… page. Handled once, even if React runs this effect twice.
   const { reload } = data;
+  const { reload: reloadMarket } = market;
   const paymentHandled = useRef(false);
   useEffect(() => {
     if (!paymentReturn || paymentHandled.current) return;
     paymentHandled.current = true;
     clearPaymentReturn();
-    const { name } = MY_POSTS[paymentReturn.kind];
+    const { name, liveOn } = MY_POSTS[paymentReturn.kind];
 
     if (paymentReturn.outcome === 'cancelled') {
       setInfo({ tone: 'amber', message: `Payment cancelled. Your ${name} is saved as a draft below: use "Pay to publish" whenever you're ready.` });
@@ -193,8 +205,9 @@ export default function App() {
       .then((result) => {
         setMyPostHighlight(result.postId);
         if (result.status === 'published' || result.status === 'already_recorded') {
-          setInfo({ tone: 'green', message: `Payment received, thank you! Your ${name} is now live.` });
-          reload();
+          setInfo({ tone: 'green', message: `Payment received, thank you! Your ${name} ${liveOn}.` });
+          if (paymentReturn.kind === 'listing') reloadMarket();
+          else reload();
         } else if (result.status === 'unpaid') {
           setInfo({ tone: 'amber', message: `Stripe hasn't confirmed your payment yet. Your ${name} will go live as soon as it does, usually within a few minutes.` });
         } else {
@@ -202,7 +215,7 @@ export default function App() {
         }
       })
       .catch((error: unknown) => setInfo({ tone: 'red', message: errorMessage(error) }));
-  }, [paymentReturn, reload]);
+  }, [paymentReturn, reload, reloadMarket]);
 
   /** Opens Stripe's payment page for a draft. If it can't, the draft is shown on its My… page with the reason. */
   const payForNewPost = async (kind: PostKind, id: string) => {
@@ -226,6 +239,11 @@ export default function App() {
     await payForNewPost('advert', draft.id);
   };
 
+  const postListing = async (input: NewMarketListing, photos: ListingPhoto[]) => {
+    const draft = await market.addListing(input, photos);
+    await payForNewPost('listing', draft.id);
+  };
+
   const removeRequest = async (id: string) => {
     await data.removeRequest(id);
     setHighlightId((current) => (current === id ? null : current));
@@ -244,6 +262,8 @@ export default function App() {
   const myId = auth.profile?.id;
   const myRequests = data.requests.filter((request) => request.posterId === myId);
   const myAdverts = data.adverts.filter((advert) => advert.posterId === myId);
+  const marketListings = market.listings.filter(isOnMarket);
+  const myListings = market.listings.filter((listing) => listing.sellerId === myId);
 
   const renderPage = () => {
     if (!auth.ready || data.loading) {
@@ -339,12 +359,60 @@ export default function App() {
           />
         );
 
+      case 'market':
+        return (
+          <MarketPage
+            listings={marketListings}
+            loaded={market.loaded}
+            notSetUp={market.notSetUp}
+            loadError={market.loadError}
+            onContact={contactSeller}
+            getPhone={market.getPhone}
+            onRemove={market.removeListing}
+            onReport={openReport}
+            onManage={() => navigateFromMenu('my-listings')}
+          />
+        );
+
+      case 'market-sell':
+        return (
+          <div className="space-y-6">
+            <PageHeader eyebrow="Marketplace" title="Sell an item" description={SELL_DESCRIPTION} />
+            <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={SELL_RULES} defaultOpen />
+            {market.notSetUp ? (
+              <p className={cx(cardClass, 'p-5 text-sm text-ink-600 dark:text-ink-300')}>
+                The Marketplace is not switched on yet. An admin needs to run supabase/008_marketplace.sql in Supabase.
+              </p>
+            ) : (
+              <div className={cx(cardClass, 'p-5 sm:p-7')}>
+                <ListingForm onSubmit={postListing} phone={auth.profile?.phone ?? ''} />
+              </div>
+            )}
+          </div>
+        );
+
+      case 'my-listings':
+        return (
+          <MyListings
+            listings={myListings}
+            phone={auth.profile?.phone ?? ''}
+            highlightId={myPostHighlight}
+            notSetUp={market.notSetUp}
+            onPay={(id) => startCheckout('listing', id)}
+            onUpdate={market.updateListing}
+            onSetSold={market.setSold}
+            onRemove={market.removeListing}
+            onViewMarket={() => navigateFromMenu('market')}
+          />
+        );
+
       case 'chat':
         return (
           <ChatPage
             key={chatTarget ?? 'chats'}
             chats={chats}
             requests={data.requests}
+            listings={market.listings}
             initialConversationId={chatTarget}
             onOpenBoard={() => navigateFromMenu('local-board')}
             onReport={openReport}
@@ -433,7 +501,7 @@ export default function App() {
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
       <AppSidebar
         page={page}
-        counts={{ requests: liveRequests.length, adverts: liveAdverts.length, unread: chats.unreadCount }}
+        counts={{ requests: liveRequests.length, adverts: liveAdverts.length, listings: marketListings.length, unread: chats.unreadCount }}
         mobileOpen={mobileMenuOpen}
         onNavigate={navigateFromMenu}
         onMobileToggle={() => setMobileMenuOpen((open) => !open)}
@@ -452,7 +520,7 @@ export default function App() {
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
-          · Quick Jobs around the home and Job Adverts from local employers ·{' '}
+          · Quick Jobs around the home, Job Adverts from local employers and a Marketplace for work gear ·{' '}
           <button type="button" onClick={() => navigateFromMenu('terms')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Terms and Conditions
           </button>

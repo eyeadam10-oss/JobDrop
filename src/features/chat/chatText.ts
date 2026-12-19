@@ -1,13 +1,19 @@
 import { formatPrice } from '@/lib/utils';
 import type { ChatMessage, ChatStatus, Conversation } from '@/types';
 
+/** The two sides of a chat: the customer and Worker of a quick job, or the seller and buyer of a Marketplace item. */
+export function chatRoles(conversation: Conversation) {
+  return conversation.topic === 'item' ? { poster: 'Seller', responder: 'Buyer' } : { poster: 'Customer', responder: 'Worker' };
+}
+
 /** The other person in a chat, from the logged-in person's side. */
 export function otherPerson(conversation: Conversation, userId: string) {
-  const iAmCustomer = conversation.customerId === userId;
+  const iAmPoster = conversation.customerId === userId;
+  const roles = chatRoles(conversation);
   return {
-    id: iAmCustomer ? conversation.workerId : conversation.customerId,
-    name: iAmCustomer ? conversation.workerName : conversation.customerName,
-    role: iAmCustomer ? 'Worker' : 'Customer',
+    id: iAmPoster ? conversation.workerId : conversation.customerId,
+    name: iAmPoster ? conversation.workerName : conversation.customerName,
+    role: iAmPoster ? roles.responder : roles.poster,
   };
 }
 
@@ -23,22 +29,29 @@ export function senderName(conversation: Conversation, senderId: string | null, 
 export function eventText(message: ChatMessage, conversation: Conversation, userId: string): string {
   const who = senderName(conversation, message.senderId, userId);
   const price = message.amount !== null ? formatPrice(message.amount) : '';
+  const item = conversation.topic === 'item';
   const worker = conversation.workerId === userId ? 'You have' : `${conversation.workerName} has`;
   switch (message.body) {
     case 'picked_up':
       return `${who} picked up the job.`;
+    case 'enquired':
+      return `${who} asked about this item.`;
     case 'offer_declined':
       return `${who} declined the offer of ${price}.`;
     case 'offer_accepted':
-      return `${who} accepted ${price}. ${worker} the job.`;
+      return item ? `${who} accepted ${price}. The price is agreed.` : `${who} accepted ${price}. ${worker} the job.`;
     case 'withdrew':
-      return `${who} withdrew from the job.`;
+      return item ? `${who} is no longer interested.` : `${who} withdrew from the job.`;
     case 'turned_down':
       return `${who} decided not to go ahead.`;
     case 'job_taken':
       return 'The customer gave this job to another Worker.';
     case 'job_removed':
       return 'The customer removed this job.';
+    case 'item_sold':
+      return 'The seller marked this item as sold.';
+    case 'listing_removed':
+      return 'The seller removed this item.';
     default:
       return message.body;
   }
@@ -60,12 +73,24 @@ export const CHAT_STATUS_META: Record<ChatStatus, { label: string; classes: stri
 
 /** Why a chat can no longer be used, from the logged-in person's side. */
 export function closedText(conversation: Conversation, userId: string): string {
-  const iAmWorker = conversation.workerId === userId;
+  const iAmResponder = conversation.workerId === userId;
+  if (conversation.topic === 'item') {
+    switch (conversation.status) {
+      case 'declined':
+        return iAmResponder ? 'The seller decided not to go ahead with you.' : `You decided not to go ahead with ${conversation.workerName}.`;
+      case 'withdrawn':
+        return iAmResponder ? "You told the seller you're no longer interested." : `${conversation.workerName} is no longer interested.`;
+      case 'closed':
+        return 'This item was sold or removed, so this chat is closed.';
+      default:
+        return '';
+    }
+  }
   switch (conversation.status) {
     case 'declined':
-      return iAmWorker ? 'The customer decided not to go ahead with you for this job.' : `You decided not to go ahead with ${conversation.workerName}.`;
+      return iAmResponder ? 'The customer decided not to go ahead with you for this job.' : `You decided not to go ahead with ${conversation.workerName}.`;
     case 'withdrawn':
-      return iAmWorker ? 'You withdrew from this job.' : `${conversation.workerName} withdrew from this job.`;
+      return iAmResponder ? 'You withdrew from this job.' : `${conversation.workerName} withdrew from this job.`;
     case 'closed':
       return 'This job went to someone else or was removed, so this chat is closed.';
     default:

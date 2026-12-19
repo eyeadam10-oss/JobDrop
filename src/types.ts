@@ -21,6 +21,9 @@ export type Page =
   | 'jobs-dashboard'
   | 'jobs-advertise'
   | 'my-adverts'
+  | 'market'
+  | 'market-sell'
+  | 'my-listings'
   | 'chat'
   | 'community'
   | 'settings'
@@ -28,8 +31,8 @@ export type Page =
   | 'terms';
 export type JobView = 'dashboard' | 'advertise';
 
-/** quick: a quick job (£1); advert: a job advert (£5). See src/lib/listing.ts. */
-export type PostKind = 'quick' | 'advert';
+/** quick: a quick job (£1); advert: a job advert (£5); listing: a Marketplace item (£1). See src/lib/listing.ts. */
+export type PostKind = 'quick' | 'advert' | 'listing';
 
 /**
  * A post is saved as a draft and goes live when its posting fee is paid (supabase/007_payments.sql).
@@ -92,6 +95,39 @@ export interface JobAdvert extends Listing {
   requireCv: boolean;
   requireCoverLetter: boolean;
   applicationCount: number;
+  createdAt: string;
+}
+
+/** Marketplace sections (see src/features/market/marketOptions.ts for their names). */
+export type MarketCategory = 'vehicles' | 'tools' | 'workwear' | 'equipment' | 'other';
+/** Kinds of work vehicle. Ordinary cars can't be listed. */
+export type VehicleType = 'van' | 'pickup' | 'tipper' | 'lorry' | 'tractor' | 'plant' | 'trailer' | 'other_vehicle';
+export type ItemCondition = 'new' | 'like_new' | 'good' | 'fair' | 'spares';
+export type ItemStatus = 'available' | 'sold';
+
+/** Something a member is selling on the Marketplace (see supabase/008_marketplace.sql). */
+export interface MarketListing extends Listing {
+  id: string;
+  sellerId: string;
+  sellerName: string;
+  category: MarketCategory;
+  /** Only for work vehicles. */
+  vehicleType: VehicleType | null;
+  title: string;
+  description: string;
+  condition: ItemCondition;
+  /** Asking price in pounds. */
+  price: number;
+  location: string;
+  vehicleYear: number | null;
+  /** e.g. "85,000 miles" or "2,300 hours"; empty when not given. */
+  vehicleMileage: string;
+  /** Paths in the public "marketplace" storage bucket; the first is the cover photo. */
+  photos: string[];
+  /** Logged-in members can ask to see the seller's phone number. */
+  showPhone: boolean;
+  status: ItemStatus;
+  soldAt: string | null;
   createdAt: string;
 }
 
@@ -179,19 +215,25 @@ export interface StaffInvite {
 }
 
 /**
- * A private chat between a customer and one Worker about one quick job (see supabase/004_communication.sql).
- * open: being discussed · accepted: this Worker got the job · declined: the customer said no ·
- * withdrawn: the Worker pulled out · closed: the job went to someone else or was removed.
+ * A private chat between two members (see supabase/004_communication.sql and 008_marketplace.sql).
+ * job: a customer and one Worker about one quick job. item: a seller and one buyer about one Marketplace item.
+ * open: being discussed · accepted: price agreed (for a job, this Worker got it) · declined: the poster said no ·
+ * withdrawn: the Worker or buyer pulled out · closed: the job or item went to someone else, was sold or was removed.
  */
 export type ChatStatus = 'open' | 'accepted' | 'declined' | 'withdrawn' | 'closed';
 export type OfferState = 'pending' | 'accepted' | 'declined';
+export type ChatTopic = 'job' | 'item';
 
 export interface Conversation {
   id: string;
+  topic: ChatTopic;
   requestId: string | null;
-  /** e.g. "Cleaner · Bristol, BS7". */
+  listingId: string | null;
+  /** e.g. "Cleaner · Bristol, BS7", or for an item "Ford Transit · £8,500". */
   jobTitle: string;
+  /** The person who posted: the customer, or for an item the seller. */
   customerId: string;
+  /** The person who replied: the Worker, or for an item the buyer. */
   workerId: string;
   customerName: string;
   workerName: string;
@@ -259,6 +301,8 @@ export interface AppSettings {
 export type NewServiceRequest = Omit<ServiceRequest, 'id' | 'posterId' | 'name' | 'status' | 'acceptedWorkerId' | 'createdAt' | keyof Listing>;
 export type NewWorker = Omit<Worker, 'id' | 'userId'>;
 export type NewJobAdvert = Omit<JobAdvert, 'id' | 'posterId' | 'applicationCount' | 'createdAt' | keyof Listing>;
+/** A Marketplace item as the Sell form gives it; photos are uploaded separately (see ListingPhotos). */
+export type NewMarketListing = Omit<MarketListing, 'id' | 'sellerId' | 'sellerName' | 'photos' | 'status' | 'soldAt' | 'createdAt' | keyof Listing>;
 export type NewJobApplication = Omit<JobApplication, 'id' | 'applicantId' | 'createdAt'>;
 export type NewComplaintReport = Omit<ComplaintReport, 'id' | 'status' | 'createdAt'>;
 
@@ -267,3 +311,6 @@ export interface ApplicationFiles {
   cv?: File;
   cover?: File;
 }
+
+/** A listing's photos in the Sell form, in order: ones already uploaded (by path) and new ones to upload. */
+export type ListingPhoto = { kind: 'saved'; path: string } | { kind: 'new'; file: File; previewUrl: string };

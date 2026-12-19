@@ -4,7 +4,7 @@
  * Only addresses starting with /api/ come here (see wrangler.jsonc); everything
  * else is the website itself, served from ./dist.
  *
- *   POST /api/checkout        start paying for a draft post: returns a Stripe Checkout address
+ *   POST /api/checkout        start paying for a draft post (quick job, job advert or Marketplace listing): returns a Stripe Checkout address
  *   POST /api/confirm         after Stripe sends the payer back: publish the post if it is paid
  *   POST /api/stripe-webhook  Stripe's own notice of a payment (publishes it even if the payer never comes back)
  *   GET  /api/health          which settings are in place (yes/no only, never the values)
@@ -26,13 +26,35 @@ interface Env {
   SUPABASE_SECRET_KEY?: string;
 }
 
-type PostKind = 'quick' | 'advert';
+type PostKind = 'quick' | 'advert' | 'listing';
 
 /** What each kind of post costs and how long it stays live. Keep in step with src/lib/listing.ts and the Terms. */
-const PRICES: Record<PostKind, { pence: number; days: number; table: string; name: string }> = {
-  quick: { pence: 100, days: 14, table: 'service_requests', name: 'Quick Job listing (14 days)' },
-  advert: { pence: 500, days: 30, table: 'job_adverts', name: 'Job Advert listing (30 days)' },
+const PRICES: Record<PostKind, { pence: number; days: number; table: string; name: string; columns: string }> = {
+  quick: {
+    pence: 100,
+    days: 14,
+    table: 'service_requests',
+    name: 'Quick Job listing (14 days)',
+    columns: 'id,poster_id,payment_status,expires_at,status,trade,location',
+  },
+  advert: {
+    pence: 500,
+    days: 30,
+    table: 'job_adverts',
+    name: 'Job Advert listing (30 days)',
+    columns: 'id,poster_id,payment_status,expires_at,title,employer,location',
+  },
+  listing: {
+    pence: 100,
+    days: 30,
+    table: 'marketplace_listings',
+    name: 'Marketplace listing (30 days)',
+    // The seller is called poster_id here, like on the other posts.
+    columns: 'id,poster_id:seller_id,payment_status,expires_at,status,title,location',
+  },
 };
+
+const isPostKind = (value: unknown): value is PostKind => value === 'quick' || value === 'advert' || value === 'listing';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]+$/;
@@ -132,8 +154,8 @@ interface PostRow {
 }
 
 async function findPost(kind: PostKind, id: string, supabaseKey: string, env: Env): Promise<PostRow | null> {
-  const columns = kind === 'quick' ? 'id,poster_id,payment_status,expires_at,status,trade,location' : 'id,poster_id,payment_status,expires_at,title,employer,location';
-  const response = await fetch(`${env.SUPABASE_URL}/rest/v1/${PRICES[kind].table}?id=eq.${id}&select=${columns}`, {
+  const { table, columns } = PRICES[kind];
+  const response = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?id=eq.${id}&select=${columns}`, {
     headers: serviceHeaders(supabaseKey),
   });
   if (!response.ok) {
@@ -182,7 +204,7 @@ function returnBase(request: Request, env: Env): string {
 
 async function checkout(request: Request, env: Env): Promise<Response> {
   const body = await readJson(request);
-  const kind = body.kind === 'quick' || body.kind === 'advert' ? body.kind : null;
+  const kind = isPostKind(body.kind) ? body.kind : null;
   const id = typeof body.id === 'string' && UUID.test(body.id) ? body.id : null;
   if (!kind || !id) throw new HttpError(400, 'Choose a post to pay for.');
 
@@ -194,9 +216,11 @@ async function checkout(request: Request, env: Env): Promise<Response> {
   const live = post.payment_status === 'paid' && post.expires_at !== null && new Date(post.expires_at).getTime() > Date.now();
   if (live) throw new HttpError(409, 'This post is already live, so there is nothing to pay.');
   if (kind === 'quick' && post.status === 'matched') throw new HttpError(409, 'This job has already been given to a Worker.');
+  if (kind === 'listing' && post.status === 'sold') throw new HttpError(409, 'This item is marked as sold. Mark it as available again first.');
 
   const price = PRICES[kind];
-  const description = kind === 'quick' ? `${post.trade} · ${post.location}` : `${post.title} at ${post.employer} · ${post.location}`;
+  const description =
+    kind === 'quick' ? `${post.trade} · ${post.location}` : kind === 'advert' ? `${post.title} at ${post.employer} · ${post.location}` : `${post.title} · ${post.location}`;
   const base = returnBase(request, env);
   const metadata = { kind, post_id: post.id, user_id: user.id };
 
@@ -226,7 +250,7 @@ async function checkout(request: Request, env: Env): Promise<Response> {
 async function publish(session: CheckoutSession, env: Env, supabaseKey: string): Promise<{ status: string; kind: PostKind; postId: string }> {
   const kind = session.metadata?.kind;
   const postId = session.metadata?.post_id;
-  if ((kind !== 'quick' && kind !== 'advert') || !postId || !UUID.test(postId)) {
+  if (!isPostKind(kind) || !postId || !UUID.test(postId)) {
     throw new HttpError(400, 'This payment is not for a JobDrop post.');
   }
   if (session.mode !== 'payment' || session.payment_status !== 'paid') {

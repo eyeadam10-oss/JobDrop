@@ -3,9 +3,10 @@ import { ArrowLeft, CheckCircle2, Flag, HandCoins, Loader2, LogOut, Send, Tag, X
 import { Avatar } from '@/components/ui/Avatar';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { MAX_PRICE } from '@/constants';
+import { MAX_LISTING_PRICE } from '@/features/market/marketOptions';
 import { isUnread, type ChatsApi } from '@/hooks/useChats';
 import { cx, errorMessage, formatDay, formatPrice, parsePrice } from '@/lib/utils';
-import type { ChatMessage, Conversation, ServiceRequest } from '@/types';
+import type { ChatMessage, Conversation, MarketListing, ServiceRequest } from '@/types';
 import { CHAT_STATUS_META, closedText, eventText, otherPerson } from './chatText';
 import { useChatMessages } from './useChatMessages';
 
@@ -14,20 +15,37 @@ interface Props {
   userId: string;
   /** The quick job, while it is still on the board. */
   request?: ServiceRequest;
+  /** The Marketplace item, while the logged-in person can still see it. */
+  listing?: MarketListing;
   chats: ChatsApi;
   onBack: () => void;
   onReport: (targetName: string) => void;
   onJobChanged: (requestId: string) => void;
 }
 
+/** What the leave button says and asks, for each side of each kind of chat. */
+function leaveTexts(item: boolean, iAmResponder: boolean, otherName: string) {
+  if (item) {
+    return iAmResponder
+      ? { title: "I'm no longer interested", question: "Tell the seller you're no longer interested? The chat closes.", confirm: 'Yes, close the chat' }
+      : { title: 'Do not sell to this buyer', question: `Not go ahead with ${otherName}? They will be told, and the chat closes.`, confirm: 'Yes, close the chat' };
+  }
+  return iAmResponder
+    ? { title: 'Withdraw from this job', question: 'Withdraw from this job? The customer will be told.', confirm: 'Yes, withdraw' }
+    : { title: 'Do not go ahead with this Worker', question: `Not go ahead with ${otherName}? They will be told, and the chat closes.`, confirm: 'Yes, close the chat' };
+}
+
 /** One chat: the messages, the current offer and the message box. */
-export default function ChatThread({ conversation, userId, request, chats, onBack, onReport, onJobChanged }: Props) {
+export default function ChatThread({ conversation, userId, request, listing, chats, onBack, onReport, onJobChanged }: Props) {
   const { messages, loading, error: loadError, refresh } = useChatMessages(conversation.id);
   const [actionError, setActionError] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const other = otherPerson(conversation, userId);
   const iAmWorker = conversation.workerId === userId;
+  const item = conversation.topic === 'item';
+  const leaveText = leaveTexts(item, iAmWorker, other.name);
+  const summary = item ? listing?.description : request?.details;
   const status = CHAT_STATUS_META[conversation.status];
   const { markRead } = chats;
 
@@ -75,7 +93,8 @@ export default function ChatThread({ conversation, userId, request, chats, onBac
           </p>
           <p className="truncate text-xs text-ink-500 dark:text-ink-400">
             {conversation.jobTitle}
-            {request && (request.price !== null ? ` · Customer's price ${formatPrice(request.price)}` : ' · Open to offers')}
+            {!item && request && (request.price !== null ? ` · Customer's price ${formatPrice(request.price)}` : ' · Open to offers')}
+            {item && listing?.status === 'sold' && ' · Sold'}
           </p>
         </div>
         <span className={cx('hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 sm:inline-flex', status.classes)}>{status.label}</span>
@@ -85,11 +104,11 @@ export default function ChatThread({ conversation, userId, request, chats, onBac
               type="button"
               onClick={() => setConfirmLeave(!confirmLeave)}
               aria-expanded={confirmLeave}
-              title={iAmWorker ? 'Withdraw from this job' : 'Do not go ahead with this Worker'}
+              title={leaveText.title}
               className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white"
             >
               <LogOut className="h-4 w-4" />
-              <span className="sr-only">{iAmWorker ? 'Withdraw from this job' : 'Do not go ahead with this Worker'}</span>
+              <span className="sr-only">{leaveText.title}</span>
             </button>
           )}
           <button
@@ -106,11 +125,9 @@ export default function ChatThread({ conversation, userId, request, chats, onBac
 
       {confirmLeave && conversation.status === 'open' && (
         <div className="flex flex-wrap items-center gap-2 border-b border-red-200 bg-red-50 px-4 py-2.5 text-sm dark:border-red-500/30 dark:bg-red-500/10">
-          <span className="flex-1 font-semibold text-red-700 dark:text-red-300">
-            {iAmWorker ? 'Withdraw from this job? The customer will be told.' : `Not go ahead with ${other.name}? They will be told, and the chat closes.`}
-          </span>
+          <span className="flex-1 font-semibold text-red-700 dark:text-red-300">{leaveText.question}</span>
           <button type="button" onClick={() => void leave()} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700">
-            {iAmWorker ? 'Yes, withdraw' : 'Yes, close the chat'}
+            {leaveText.confirm}
           </button>
           <button type="button" onClick={() => setConfirmLeave(false)} className={cx(secondaryButtonClass, 'px-3 py-1.5 text-xs')}>
             Cancel
@@ -118,7 +135,7 @@ export default function ChatThread({ conversation, userId, request, chats, onBac
         </div>
       )}
 
-      {request && <p className="line-clamp-2 border-b border-ink-100 bg-ink-50 px-4 py-2 text-xs text-ink-600 dark:border-ink-800 dark:bg-ink-800/50 dark:text-ink-300">{request.details}</p>}
+      {summary && <p className="line-clamp-2 border-b border-ink-100 bg-ink-50 px-4 py-2 text-xs text-ink-600 dark:border-ink-800 dark:bg-ink-800/50 dark:text-ink-300">{summary}</p>}
 
       <div ref={scroller} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite">
         {loading && messages.length === 0 ? (
@@ -150,8 +167,17 @@ export default function ChatThread({ conversation, userId, request, chats, onBac
       {conversation.status === 'accepted' && (
         <p className="flex items-start gap-2 border-t border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">
           <CheckCircle2 className="mt-px h-4 w-4 shrink-0" />
-          Agreed{conversation.offerAmount !== null && ` at ${formatPrice(conversation.offerAmount)}`}. {iAmWorker ? 'You have' : `${other.name} has`} the job. Use this chat
-          to arrange the details.
+          {item ? (
+            <span>
+              Price agreed{conversation.offerAmount !== null && ` at ${formatPrice(conversation.offerAmount)}`}. Use this chat to arrange payment and collection. Never pay
+              before you&apos;ve seen the item.
+            </span>
+          ) : (
+            <span>
+              Agreed{conversation.offerAmount !== null && ` at ${formatPrice(conversation.offerAmount)}`}. {iAmWorker ? 'You have' : `${other.name} has`} the job. Use this
+              chat to arrange the details.
+            </span>
+          )}
         </p>
       )}
 
@@ -239,7 +265,15 @@ function OfferPanel({ conversation, userId, otherName, chats, run }: OfferPanelP
   const theirOffer = pending && conversation.offerBy !== userId;
   const myOffer = pending && conversation.offerBy === userId;
   const iAmCustomer = conversation.customerId === userId;
+  const item = conversation.topic === 'item';
   const price = conversation.offerAmount !== null ? formatPrice(conversation.offerAmount) : '';
+  const acceptQuestion = item
+    ? iAmCustomer
+      ? `Agree to sell for ${price}?`
+      : `Agree to buy for ${price}?`
+    : iAmCustomer
+      ? `Give ${otherName} the job at ${price}? Any other Workers who picked it up will be told it has gone.`
+      : `Agree to do the job for ${price}?`;
 
   const act = async (action: () => Promise<void>, jobMayChange = false) => {
     setBusy(true);
@@ -253,7 +287,8 @@ function OfferPanel({ conversation, userId, otherName, chats, run }: OfferPanelP
     const amount = parsePrice(amountText);
     if (amount === null || Number.isNaN(amount)) return setFormError('Enter a price, like 45 or 45.50.');
     if (amount <= 0) return setFormError('Enter a price above £0.');
-    if (amount > MAX_PRICE) return setFormError(`Enter a price of up to ${formatPrice(MAX_PRICE)}.`);
+    const maxPrice = item ? MAX_LISTING_PRICE : MAX_PRICE;
+    if (amount > maxPrice) return setFormError(`Enter a price of up to ${formatPrice(maxPrice)}.`);
     setFormError('');
     if (await act(() => chats.makeOffer(conversation.id, amount))) setAmountText('');
   };
@@ -263,11 +298,7 @@ function OfferPanel({ conversation, userId, otherName, chats, run }: OfferPanelP
       {theirOffer &&
         (confirmAccept ? (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="flex-1 font-semibold text-ink-900 dark:text-white">
-              {iAmCustomer
-                ? `Give ${otherName} the job at ${price}? Any other Workers who picked it up will be told it has gone.`
-                : `Agree to do the job for ${price}?`}
-            </span>
+            <span className="flex-1 font-semibold text-ink-900 dark:text-white">{acceptQuestion}</span>
             <button type="button" disabled={busy} onClick={() => void act(() => chats.answerOffer(conversation.id, true), true)} className={cx(primaryButtonClass, 'px-3.5 py-1.5 text-xs disabled:opacity-60')}>
               <CheckCircle2 className="h-3.5 w-3.5" /> Yes, agree
             </button>
@@ -281,7 +312,7 @@ function OfferPanel({ conversation, userId, otherName, chats, run }: OfferPanelP
               <span className="font-semibold text-ink-900 dark:text-white">{otherName}</span> offers <span className="font-bold text-ink-900 dark:text-white">{price}</span>
             </span>
             <button type="button" disabled={busy} onClick={() => setConfirmAccept(true)} className={cx(primaryButtonClass, 'px-3.5 py-1.5 text-xs disabled:opacity-60')}>
-              <CheckCircle2 className="h-3.5 w-3.5" /> {iAmCustomer ? 'Accept and give the job' : `Accept ${price}`}
+              <CheckCircle2 className="h-3.5 w-3.5" /> {iAmCustomer && !item ? 'Accept and give the job' : `Accept ${price}`}
             </button>
             <button type="button" disabled={busy} onClick={() => void act(() => chats.answerOffer(conversation.id, false))} className={cx(secondaryButtonClass, 'px-3.5 py-1.5 text-xs disabled:opacity-60')}>
               Decline

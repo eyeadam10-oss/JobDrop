@@ -45,7 +45,7 @@ export function readPaymentReturn(): PaymentReturn | null {
   const payment = params.get('payment');
   const kind = params.get('kind');
   const sessionId = params.get('session_id');
-  if (kind !== 'quick' && kind !== 'advert') return null;
+  if (kind !== 'quick' && kind !== 'advert' && kind !== 'listing') return null;
   if (payment === 'success' && sessionId) return { outcome: 'success', kind, sessionId };
   if (payment === 'cancelled') return { outcome: 'cancelled', kind };
   return null;

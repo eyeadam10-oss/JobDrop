@@ -2,7 +2,7 @@
 // When the wording changes, update TERMS_VERSION and TERMS_LAST_UPDATED: every new account
 // records the version it accepted (see SignUpInput.termsVersion).
 
-export const TERMS_VERSION = '1.1';
+export const TERMS_VERSION = '1.2';
 export const TERMS_LAST_UPDATED = '18 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -38,7 +38,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         title: 'About JobDrop',
         blocks: [
           p('JobDrop is an online marketplace that connects people and businesses who need work done with people looking for work.'),
-          p('JobDrop has two services:'),
+          p('JobDrop has three services:'),
           list(
             {
               label: 'Quick Jobs',
@@ -47,6 +47,10 @@ export const TERMS_SECTIONS: TermsSection[] = [
             {
               label: 'Job Adverts',
               text: 'vacancies posted by businesses for full-time, part-time, temporary or permanent roles, which jobseekers apply for with their CV.',
+            },
+            {
+              label: 'Marketplace',
+              text: 'a place where users buy and sell work vehicles, tools, workwear, equipment and other things used for work (see section 7).',
             },
           ),
           p(
@@ -96,6 +100,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
             'Unless a separate written agreement says otherwise, JobDrop is not the employer, employment agency, recruitment agency, contractor or customer for any job arranged through the platform. For Job Adverts, the business that posts the advert is the employer.',
           ),
           p('The person posting a job and the person taking it are responsible for agreeing the details of the work.'),
+          p('JobDrop is not the buyer or seller of anything listed on the Marketplace.'),
           p('JobDrop never charges jobseekers or workers a fee to apply for a job, be considered for a job or be hired.'),
           p('JobDrop does not guarantee that:'),
           list(
@@ -113,20 +118,21 @@ export const TERMS_SECTIONS: TermsSection[] = [
         title: 'Payments and Fees',
         blocks: [
           p(
-            'Payments for Quick Jobs are arranged directly between the customer and the worker, and pay for Job Adverts is agreed between the employer and the person hired. JobDrop does not collect, hold or transfer these payments.',
+            'Payments for Quick Jobs are arranged directly between the customer and the worker, pay for Job Adverts is agreed between the employer and the person hired, and payment for Marketplace items is agreed between the buyer and seller. JobDrop does not collect, hold or transfer these payments.',
           ),
-          p('Browsing jobs, applying for Job Adverts and picking up Quick Jobs is free. Posting costs:'),
+          p('Browsing, applying for Job Adverts, picking up Quick Jobs and contacting Marketplace sellers is free. Posting costs:'),
           table(
             ['What you post', 'Price', 'How long it stays live'],
             ['Quick Job', '£1 per job', 'Until someone picks it up, or 14 days'],
             ['Job Advert', '£5 per advert', '30 days'],
+            ['Marketplace item', '£1 per item', '30 days, or until you mark it as sold'],
           ),
           p(
             'Prices include VAT where it applies. You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.',
           ),
           p('Your advert goes live once payment is confirmed. You can edit a live advert for free, but a new job needs a new advert.'),
           p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
-          p('Refunds of posting fees are covered in section 7.4.'),
+          p('Refunds of posting fees are covered in section 8.4.'),
         ],
       },
       {
@@ -358,11 +364,97 @@ export const TERMS_SECTIONS: TermsSection[] = [
   },
   {
     number: '7',
-    title: 'Payments and Refunds',
+    title: 'Marketplace',
     blocks: [],
     parts: [
       {
         number: '7.1',
+        title: 'What You Can Sell',
+        blocks: [
+          p('The Marketplace is for buying and selling things used for work. You can list:'),
+          list(
+            {
+              label: 'Work vehicles',
+              text: 'vans, pickups, tippers, lorries, tractors, plant machinery, trailers and other vehicles used for work. Ordinary cars are not allowed.',
+            },
+            { label: 'Tools', text: 'hand tools, power tools and tool storage.' },
+            { label: 'Workwear', text: 'work clothing, boots and safety gear (PPE).' },
+            { label: 'Equipment', text: 'machinery, ladders, scaffolding, site equipment and similar items.' },
+            { label: 'Other', text: 'anything else used for work, such as materials and supplies.' },
+          ),
+          p('Items can be new or second-hand.'),
+        ],
+      },
+      {
+        number: '7.2',
+        title: 'Items That Are Not Allowed',
+        blocks: [
+          p('You must not list:'),
+          list(
+            'Ordinary cars, or anything not related to work.',
+            'Stolen goods, or items you do not have the right to sell.',
+            'Weapons, drugs, medicines, alcohol or tobacco.',
+            'Fake, counterfeit or copied branded goods.',
+            'Recalled or dangerous items, or safety equipment (PPE) that is damaged, out of date or fails UK safety standards.',
+            'Gas or electrical items that are unsafe to use.',
+            'Vehicles with outstanding finance that you are not allowed to sell.',
+            'Anything else that is illegal to sell in the UK.',
+          ),
+        ],
+      },
+      {
+        number: '7.3',
+        title: 'Seller Responsibilities',
+        blocks: [
+          p('If you sell on the Marketplace, you must:'),
+          list(
+            'Own the item, or have the owner’s permission to sell it.',
+            'Describe it honestly, including its condition and any faults or damage you know about.',
+            'Use your own photos of the actual item.',
+            'Give an honest price and not change it unfairly once a price is agreed.',
+            'For vehicles: give the correct year and mileage or hours, say if it has outstanding finance or has ever been written off, and hand over the V5C logbook and keys when it is sold.',
+            'Mark the item as sold, or remove it, once it is no longer for sale.',
+            'Follow UK consumer law if you sell as a business.',
+          ),
+        ],
+      },
+      {
+        number: '7.4',
+        title: 'Buying Safely',
+        blocks: [
+          p('Buyers should:'),
+          list(
+            'See the item, and check it works, before paying.',
+            'For vehicles, check the V5C logbook, MOT history and finance status, and make sure the seller’s details match the logbook.',
+            'Meet in a safe public place where possible, or bring someone with you.',
+            'Never pay by bank transfer before seeing the item, and never pay a deposit to someone you have not met.',
+            'Never share passwords, bank login details or verification codes.',
+          ),
+          p('If something feels wrong, do not go ahead, and report the listing to JobDrop.'),
+        ],
+      },
+      {
+        number: '7.5',
+        title: 'JobDrop’s Role in Sales',
+        blocks: [
+          p(
+            'JobDrop is not the buyer or seller of Marketplace items and is not a party to any sale. The price, payment, collection or delivery and any returns are agreed directly between the buyer and seller.',
+          ),
+          p(
+            'JobDrop does not inspect items, guarantee that they are as described, or hold or transfer payment for them. Any problem with an item must be resolved between the buyer and seller, or through the courts.',
+          ),
+          p('JobDrop may remove listings, and suspend or close accounts, that break these rules.'),
+        ],
+      },
+    ],
+  },
+  {
+    number: '8',
+    title: 'Payments and Refunds',
+    blocks: [],
+    parts: [
+      {
+        number: '8.1',
         title: 'Direct Payments',
         blocks: [
           p(
@@ -371,7 +463,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '7.2',
+        number: '8.2',
         title: 'Unpaid Work',
         blocks: [
           p('If a customer does not pay for completed work, the worker should first contact the customer to sort it out. The worker can also report it to JobDrop.'),
@@ -379,7 +471,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '7.3',
+        number: '8.3',
         title: 'Refunds',
         blocks: [
           p(
@@ -389,7 +481,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '7.4',
+        number: '8.4',
         title: 'Posting Fees and Refunds',
         blocks: [
           p('We will refund a posting fee in full if:'),
@@ -410,12 +502,12 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '8',
+    number: '9',
     title: 'Cancellations',
     blocks: [],
     parts: [
       {
-        number: '8.1',
+        number: '9.1',
         title: 'Customer Cancellations',
         blocks: [
           p(
@@ -424,7 +516,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '8.2',
+        number: '9.2',
         title: 'Worker Cancellations',
         blocks: [
           p(
@@ -433,7 +525,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '8.3',
+        number: '9.3',
         title: 'Changes to Jobs',
         blocks: [
           p(
@@ -444,7 +536,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '9',
+    number: '10',
     title: 'Reviews and Ratings',
     blocks: [
       p('Reviews must:'),
@@ -461,12 +553,12 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '10',
+    number: '11',
     title: 'Safety',
     blocks: [],
     parts: [
       {
-        number: '10.1',
+        number: '11.1',
         title: 'Before Accepting a Job',
         blocks: [
           p('Workers should:'),
@@ -481,7 +573,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '10.2',
+        number: '11.2',
         title: 'During Work',
         blocks: [
           p(
@@ -490,7 +582,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '10.3',
+        number: '11.3',
         title: 'Reporting Safety Concerns',
         blocks: [
           p('Report serious safety concerns to JobDrop. If anyone is in immediate danger, call 999 first.'),
@@ -500,7 +592,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '11',
+    number: '12',
     title: 'Fraud Prevention',
     blocks: [
       p('JobDrop does not allow fraud, including:'),
@@ -519,7 +611,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '12',
+    number: '13',
     title: 'Reporting Content',
     blocks: [
       p(
@@ -536,12 +628,12 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '13',
+    number: '14',
     title: 'Complaints and Disputes',
     blocks: [],
     parts: [
       {
-        number: '13.1',
+        number: '14.1',
         title: 'Reporting a Problem',
         blocks: [
           p('You can contact JobDrop about:'),
@@ -558,7 +650,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '13.2',
+        number: '14.2',
         title: 'How Complaints Are Handled',
         blocks: [
           p('We will review complaints based on the information available. We may:'),
@@ -573,7 +665,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '13.3',
+        number: '14.3',
         title: 'Disputes Between Users',
         blocks: [
           p(
@@ -585,7 +677,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '14',
+    number: '15',
     title: 'Account Suspension and Closure',
     blocks: [
       p('JobDrop may suspend or close accounts where users:'),
@@ -606,7 +698,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '15',
+    number: '16',
     title: 'Changes to These Terms',
     blocks: [
       p('JobDrop may update these terms to reflect changes to the platform, its services or the law.'),
@@ -616,7 +708,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '16',
+    number: '17',
     title: 'Contact Us',
     blocks: [
       list(

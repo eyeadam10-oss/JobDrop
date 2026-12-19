@@ -78,8 +78,9 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
       <SettingsSection icon={ShieldCheck} title="Privacy & Data" description="Where JobDrop keeps your information.">
         <div className="rounded-xl bg-ink-50 p-4 text-sm leading-relaxed text-ink-600 dark:bg-ink-800 dark:text-ink-300">
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
-          on public posts or in Chat. Chats can only be read by the two people in them. Pictures you post in the Community are stored online and can be seen by
-          logged-in members. Preferences on this page stay on this device. CV and cover letter files are stored privately: only you, the employer you applied to and
+          on public posts or in Chat, unless you tick &quot;Show my phone number&quot; on a Marketplace item: then logged-in members can see it on that item
+          while it is for sale. Chats can only be read by the two people in them. Pictures you post in the Community can be seen by logged-in members, and
+          Marketplace photos by anyone viewing the item. Preferences on this page stay on this device. CV and cover letter files are stored privately: only you, the employer you applied to and
           the JobDrop team can open them. Posting fees are paid on Stripe's secure page; JobDrop never sees your card details.
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
@@ -133,7 +134,7 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
 
 const DELETED_ITEMS = [
   'Your account, name and phone number',
-  'Quick jobs and job adverts you posted',
+  'Quick jobs, job adverts and Marketplace items you posted, with their photos',
   'Your job applications',
   'Your chats, which also disappear for the other person',
   'Your Community posts, pictures, comments and likes',

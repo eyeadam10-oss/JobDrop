@@ -8,13 +8,15 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
 import { isUnread, type ChatsApi } from '@/hooks/useChats';
 import { cx, timeAgo } from '@/lib/utils';
-import type { Conversation, ServiceRequest } from '@/types';
+import type { Conversation, MarketListing, ServiceRequest } from '@/types';
 import ChatThread from './ChatThread';
 import { CHAT_STATUS_META, otherPerson } from './chatText';
 
 interface Props {
   chats: ChatsApi;
   requests: ServiceRequest[];
+  /** Marketplace items the logged-in person can see, for item chats. */
+  listings: MarketListing[];
   /** Chat to open straight away, e.g. after picking up a job. */
   initialConversationId: string | null;
   onOpenBoard: () => void;
@@ -23,8 +25,8 @@ interface Props {
   onJobChanged: (requestId: string) => void;
 }
 
-/** Communication → Chat: every conversation about quick jobs, with offers. */
-export default function ChatPage({ chats, requests, initialConversationId, onOpenBoard, onReport, onJobChanged }: Props) {
+/** Communication → Chat: every conversation about quick jobs and Marketplace items, with offers. */
+export default function ChatPage({ chats, requests, listings, initialConversationId, onOpenBoard, onReport, onJobChanged }: Props) {
   const { profile } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId);
   const userId = profile?.id ?? '';
@@ -35,7 +37,7 @@ export default function ChatPage({ chats, requests, initialConversationId, onOpe
       eyebrow="Communication"
       eyebrowIcon={<MessagesSquare />}
       title="Chat"
-      description="Messages and offers about quick jobs. Phone numbers are never shared here."
+      description="Messages and offers about quick jobs and Marketplace items. Phone numbers are never shared here."
     />
   );
 
@@ -69,8 +71,8 @@ export default function ChatPage({ chats, requests, initialConversationId, onOpe
           title="No chats yet"
           text={
             canTakeWork(profile)
-              ? 'Pick up a quick job on the Quick Jobs dashboard and your chat with the customer starts here.'
-              : 'When a Worker picks up one of your quick jobs or makes an offer, their message appears here.'
+              ? 'Pick up a quick job on the Quick Jobs dashboard, or message a seller on the Marketplace, and your chat starts here.'
+              : 'When a Worker picks up one of your quick jobs, or a buyer messages you about an item, their message appears here.'
           }
           action={
             <button type="button" onClick={onOpenBoard} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
@@ -107,6 +109,7 @@ export default function ChatPage({ chats, requests, initialConversationId, onOpe
             conversation={selected}
             userId={userId}
             request={requests.find((request) => request.id === selected.requestId)}
+            listing={listings.find((listing) => listing.id === selected.listingId)}
             chats={chats}
             onBack={() => setSelectedId(null)}
             onReport={onReport}

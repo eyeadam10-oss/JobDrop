@@ -3,17 +3,23 @@ import type {
   ChatMessage,
   ChatMessageKind,
   ChatStatus,
+  ChatTopic,
   CommunityComment,
   CommunityPost,
   ComplaintReport,
   Conversation,
   DailyActivity,
+  ItemCondition,
+  ItemStatus,
   JobAdvert,
   JobApplication,
   JobType,
+  MarketCategory,
+  MarketListing,
   NewComplaintReport,
   NewJobAdvert,
   NewJobApplication,
+  NewMarketListing,
   NewServiceRequest,
   NewWorker,
   OfferState,
@@ -28,6 +34,7 @@ import type {
   SiteStats,
   Timing,
   Trade,
+  VehicleType,
   Worker,
 } from '@/types';
 
@@ -133,6 +140,9 @@ export const serviceRequestUpdate = (input: NewServiceRequest) => ({ ...serviceR
 
 export interface ConversationRow {
   id: string;
+  // Added by supabase/008_marketplace.sql; missing until it has been run (every chat is then about a job).
+  topic?: ChatTopic;
+  listing_id?: string | null;
   request_id: string | null;
   job_title: string;
   customer_id: string;
@@ -153,7 +163,9 @@ export interface ConversationRow {
 
 export const toConversation = (row: ConversationRow): Conversation => ({
   id: row.id,
+  topic: row.topic ?? 'job',
   requestId: row.request_id,
+  listingId: row.listing_id ?? null,
   jobTitle: row.job_title,
   customerId: row.customer_id,
   workerId: row.worker_id,
@@ -306,6 +318,68 @@ export const jobAdvertInsert = (input: NewJobAdvert) => ({
 });
 
 export const jobAdvertUpdate = jobAdvertInsert;
+
+export interface MarketListingRow {
+  id: string;
+  seller_id: string;
+  seller_name: string;
+  category: MarketCategory;
+  vehicle_type: VehicleType | null;
+  title: string;
+  description: string;
+  condition: ItemCondition;
+  price: number | string;
+  location: string;
+  vehicle_year: number | null;
+  vehicle_mileage: string | null;
+  photos: string[] | null;
+  show_phone: boolean;
+  status: ItemStatus;
+  sold_at: string | null;
+  payment_status: PaymentStatus;
+  paid_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
+export const toMarketListing = (row: MarketListingRow): MarketListing => ({
+  id: row.id,
+  sellerId: row.seller_id,
+  sellerName: row.seller_name,
+  category: row.category,
+  vehicleType: row.vehicle_type,
+  title: row.title,
+  description: row.description,
+  condition: row.condition,
+  price: Number(row.price),
+  location: row.location,
+  vehicleYear: row.vehicle_year,
+  vehicleMileage: row.vehicle_mileage ?? '',
+  photos: row.photos ?? [],
+  showPhone: row.show_phone,
+  status: row.status,
+  soldAt: row.sold_at,
+  ...toListing(row),
+  createdAt: row.created_at,
+});
+
+/** What the Sell form saves. Vehicle details are only kept for work vehicles. */
+export const marketListingWrite = (input: NewMarketListing, photos: string[]) => {
+  const vehicle = input.category === 'vehicles';
+  return {
+    category: input.category,
+    vehicle_type: vehicle ? input.vehicleType : null,
+    title: input.title,
+    description: input.description,
+    condition: input.condition,
+    price: input.price,
+    location: input.location,
+    vehicle_year: vehicle ? input.vehicleYear : null,
+    vehicle_mileage: vehicle && input.vehicleMileage ? input.vehicleMileage : null,
+    photos,
+    show_phone: input.showPhone,
+  };
+};
 
 export interface JobApplicationRow {
   id: string;

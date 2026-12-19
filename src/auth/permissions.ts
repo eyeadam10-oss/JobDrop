@@ -2,19 +2,23 @@
 // these only decide which pages and buttons to show.
 import type { Page, Profile } from '@/types';
 
-/** Visitors who are not logged in see only the front page, the two dashboards and the Terms and Conditions. */
+/** Visitors who are not logged in see only the front page, the two dashboards, the Market and the Terms and Conditions. */
 export function canViewPage(page: Page, profile: Profile | null): boolean {
   switch (page) {
     case 'home':
     case 'terms':
     case 'jobs-dashboard':
     case 'local-board':
+    case 'market':
       return true;
     case 'jobs-advertise':
     case 'local-post':
     case 'my-quick-jobs':
     case 'my-adverts':
       return canPost(profile);
+    // Anyone with an account can buy and sell on the Marketplace, whatever their role.
+    case 'market-sell':
+    case 'my-listings':
     case 'chat':
     case 'community':
     case 'settings':

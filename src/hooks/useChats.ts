@@ -22,7 +22,7 @@ async function callFunction<Result = unknown>(name: string, args: Record<string,
 }
 
 /**
- * The logged-in person's chats about quick jobs, newest first, kept up to date live,
+ * The logged-in person's chats about quick jobs and Marketplace items, newest first, kept up to date live,
  * and every action that can be taken in them (see supabase/004_communication.sql).
  * Every action throws an Error with a readable message if it fails.
  */
@@ -97,6 +97,13 @@ export function useChats(profile: Profile | null) {
     return id;
   };
 
+  /** A buyer messages the seller of a Marketplace item. Returns the chat's id. */
+  const contactSeller = async (listingId: string, note: string): Promise<string> => {
+    const id = await callFunction<string>('contact_seller', { p_listing: listingId, p_note: note });
+    await refresh();
+    return id;
+  };
+
   const sendMessage = async (conversationId: string, body: string) => {
     await callFunction('send_message', { p_conversation: conversationId, p_body: body });
     void refresh();
@@ -137,7 +144,7 @@ export function useChats(profile: Profile | null) {
     [userId],
   );
 
-  return { conversations, loaded, notSetUp, loadError, unreadCount, refresh, pickUpJob, sendMessage, makeOffer, answerOffer, leaveChat, markRead };
+  return { conversations, loaded, notSetUp, loadError, unreadCount, refresh, pickUpJob, contactSeller, sendMessage, makeOffer, answerOffer, leaveChat, markRead };
 }
 
 export type ChatsApi = ReturnType<typeof useChats>;

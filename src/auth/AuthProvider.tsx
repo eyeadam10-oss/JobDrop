@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { COMMUNITY_BUCKET } from '@/features/community/images';
+import { MARKETPLACE_BUCKET } from '@/features/market/marketPhotos';
 import { APPLICATIONS_BUCKET } from '@/lib/applicationFiles';
 import { NOT_SET_UP_CODES, rowOf, toProfile, type ProfileRow } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
@@ -170,10 +171,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         throw new Error(check.error.code === 'invalid_credentials' ? 'That password is not right.' : friendlyAuthError(check.error));
       }
 
-      // Community pictures and application files (CVs, cover letters) are files, not rows,
-      // so the database can't remove them itself.
+      // Community pictures, Marketplace photos and application files (CVs, cover letters) are
+      // files, not rows, so the database can't remove them itself.
       // Best effort: the account is still deleted if a file can't be.
-      for (const bucket of [COMMUNITY_BUCKET, APPLICATIONS_BUCKET]) {
+      for (const bucket of [COMMUNITY_BUCKET, MARKETPLACE_BUCKET, APPLICATIONS_BUCKET]) {
         for (let round = 0; round < 50; round++) {
           const listed = await supabase.storage.from(bucket).list(userId, { limit: 100 });
           const paths = (listed.data ?? []).map((file) => `${userId}/${file.name}`);

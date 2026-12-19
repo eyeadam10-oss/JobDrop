@@ -1,10 +1,11 @@
 // Posting fees and how long posts stay live. Keep in step with worker/index.ts,
-// supabase/007_payments.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
+// supabase/007_payments.sql, 008_marketplace.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
 import type { PaymentStatus, PostKind } from '@/types';
 
 export const POSTING_FEES: Record<PostKind, { price: string; days: number; duration: string }> = {
   quick: { price: '£1', days: 14, duration: 'until someone picks it up, or 14 days' },
   advert: { price: '£5', days: 30, duration: 'for 30 days' },
+  listing: { price: '£1', days: 30, duration: 'for 30 days, or until you mark it as sold' },
 };
 
 export type ListingState = 'draft' | 'live' | 'expired';
