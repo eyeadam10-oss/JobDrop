@@ -379,6 +379,33 @@ export interface CommunityComment {
   createdAt: string;
 }
 
+/** A group chat in the Community: a JobDrop room or a group a member started. */
+export interface ChatGroup {
+  id: string;
+  name: string;
+  description: string;
+  kind: 'official' | 'member';
+  /** Null once the person who started it has deleted their account. */
+  createdBy: string | null;
+  createdByName: string;
+  memberCount: number;
+  lastMessageAt: string | null;
+  lastPreview: string;
+  createdAt: string;
+}
+
+export interface ChatGroupMessage {
+  id: string;
+  groupId: string;
+  senderId: string;
+  senderName: string;
+  senderRole: Role | '';
+  body: string;
+  /** Path of the photo in the "community" storage bucket. */
+  imagePath: string | null;
+  createdAt: string;
+}
+
 /** Preferences kept in this browser only. */
 export interface AppSettings {
   defaultLocation: string;

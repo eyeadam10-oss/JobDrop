@@ -1,5 +1,7 @@
 // Conversions between database rows (snake_case, see supabase/schema.sql) and the app's types.
 import type {
+  ChatGroup,
+  ChatGroupMessage,
   ChatMessage,
   ChatMessageKind,
   ChatStatus,
@@ -241,6 +243,54 @@ export const toCommunityPost = (row: CommunityPostRow, likedByMe: boolean): Comm
   likeCount: row.community_likes?.[0]?.count ?? 0,
   commentCount: row.community_comments?.[0]?.count ?? 0,
   likedByMe,
+});
+
+export interface ChatGroupRow {
+  id: string;
+  name: string;
+  description: string;
+  kind: 'official' | 'member';
+  created_by: string | null;
+  created_by_name: string;
+  member_count: number;
+  last_message_at: string | null;
+  last_preview: string;
+  created_at: string;
+}
+
+export const toChatGroup = (row: ChatGroupRow): ChatGroup => ({
+  id: row.id,
+  name: row.name,
+  description: row.description,
+  kind: row.kind,
+  createdBy: row.created_by,
+  createdByName: row.created_by_name,
+  memberCount: row.member_count,
+  lastMessageAt: row.last_message_at,
+  lastPreview: row.last_preview,
+  createdAt: row.created_at,
+});
+
+export interface ChatGroupMessageRow {
+  id: string;
+  group_id: string;
+  sender_id: string;
+  sender_name: string;
+  sender_role: Role | '';
+  body: string;
+  image_path: string | null;
+  created_at: string;
+}
+
+export const toChatGroupMessage = (row: ChatGroupMessageRow): ChatGroupMessage => ({
+  id: row.id,
+  groupId: row.group_id,
+  senderId: row.sender_id,
+  senderName: row.sender_name,
+  senderRole: row.sender_role,
+  body: row.body,
+  imagePath: row.image_path,
+  createdAt: row.created_at,
 });
 
 export interface CommunityCommentRow {

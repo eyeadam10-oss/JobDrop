@@ -11,6 +11,7 @@ import AdminControl from '@/features/admin/AdminControl';
 import StaffLogin from '@/features/admin/StaffLogin';
 import ChatPage from '@/features/chat/ChatPage';
 import CommunityPage from '@/features/community/CommunityPage';
+import { useGroupChats } from '@/features/community/groups/useGroupChats';
 import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ListingForm from '@/features/market/ListingForm';
@@ -97,6 +98,7 @@ export default function App() {
   const auth = useAuth();
   const data = useAppData(auth.profile, auth.ready);
   const chats = useChats(auth.profile);
+  const groups = useGroupChats(auth.profile);
   const market = useMarketplace(auth.profile, auth.ready);
   const shop = useShop(auth.profile, auth.ready);
   /** Set when the site was opened from a link in a notification email. */
@@ -560,7 +562,7 @@ export default function App() {
         );
 
       case 'community':
-        return <CommunityPage onReport={openReport} />;
+        return <CommunityPage groups={groups} onReport={openReport} />;
 
       case 'settings':
         return <SettingsPage onReport={() => openReport()} onSignOut={signOut} />;
@@ -651,6 +653,7 @@ export default function App() {
           products: shopProducts.length,
           basket: basketCount,
           unread: chats.unreadCount,
+          groups: groups.unreadTotal,
         }}
         mobileOpen={mobileMenuOpen}
         onNavigate={navigateFromMenu}

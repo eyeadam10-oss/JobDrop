@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ImagePlus, Loader2, Send, UsersRound, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ImagePlus, Loader2, MessagesSquare, Newspaper, Send, UsersRound, X } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -8,15 +8,25 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage } from '@/lib/utils';
 import { IMAGE_ACCEPT } from './images';
+import GroupChats from './groups/GroupChats';
+import type { GroupChatsApi } from './groups/useGroupChats';
 import PostCard from './PostCard';
 import { useCommunity, type CommunityApi } from './useCommunity';
 
 const MAX_POST_LENGTH = 1000;
 
-/** Communication → Community: photos, memes and talk between members. */
-export default function CommunityPage({ onReport }: { onReport: (targetName: string) => void }) {
+type CommunityTab = 'posts' | 'groups';
+
+interface Props {
+  groups: GroupChatsApi;
+  onReport: (targetName: string) => void;
+}
+
+/** Communication → Community: posts (photos, memes and talk) and group chats. */
+export default function CommunityPage({ groups, onReport }: Props) {
   const { profile } = useAuth();
   const community = useCommunity(profile?.id ?? null);
+  const [tab, setTab] = useState<CommunityTab>('posts');
 
   return (
     <div className="space-y-6">
@@ -24,21 +34,53 @@ export default function CommunityPage({ onReport }: { onReport: (targetName: str
         eyebrow="Communication"
         eyebrowIcon={<UsersRound />}
         title="Community"
-        description="Share photos, memes, tips and news with other JobDrop members. Posts appear straight away, so keep it friendly."
+        description="Share photos, memes, tips and news with other JobDrop members, or talk live in group chats. Everything appears straight away, so keep it friendly."
       />
 
-      <div className="mx-auto max-w-2xl space-y-5">
-        {community.notSetUp ? (
-          <EmptyState icon={UsersRound} title="Community is not switched on yet" text="An admin needs to run supabase/004_communication.sql in Supabase to turn on the Community." />
-        ) : (
-          <>
-            {profile && <Composer name={profile.fullName} onPost={community.createPost} />}
-            {community.loadError && <FormError message={community.loadError} />}
-            <Feed community={community} onReport={onReport} />
-          </>
-        )}
+      <div role="tablist" aria-label="Community" className="flex gap-1 rounded-xl bg-ink-100 p-1 dark:bg-ink-800 sm:inline-flex">
+        <TabButton active={tab === 'posts'} onClick={() => setTab('posts')} icon={<Newspaper className="h-4 w-4" />} label="Posts" />
+        <TabButton active={tab === 'groups'} onClick={() => setTab('groups')} icon={<MessagesSquare className="h-4 w-4" />} label="Group chats" count={groups.unreadTotal} />
       </div>
+
+      {tab === 'groups' ? (
+        <GroupChats api={groups} onReport={onReport} />
+      ) : (
+        <div className="mx-auto max-w-2xl space-y-5">
+          {community.notSetUp ? (
+            <EmptyState icon={UsersRound} title="Community is not switched on yet" text="An admin needs to run supabase/004_communication.sql in Supabase to turn on the Community." />
+          ) : (
+            <>
+              {profile && <Composer name={profile.fullName} onPost={community.createPost} />}
+              {community.loadError && <FormError message={community.loadError} />}
+              <Feed community={community} onReport={onReport} />
+            </>
+          )}
+        </div>
+      )}
     </div>
+  );
+}
+
+function TabButton({ active, onClick, icon, label, count = 0 }: { active: boolean; onClick: () => void; icon: ReactNode; label: string; count?: number }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cx(
+        'inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition sm:flex-none',
+        active ? 'bg-white text-ink-900 shadow-sm dark:bg-ink-900 dark:text-white' : 'text-ink-600 hover:text-ink-900 dark:text-ink-300 dark:hover:text-white',
+      )}
+    >
+      {icon} {label}
+      {count > 0 && (
+        <span className="rounded-full bg-accent-600 px-1.5 py-px text-[10px] font-bold text-white dark:bg-accent-400 dark:text-ink-950">
+          {count >= 99 ? '99+' : count}
+          <span className="sr-only"> new messages</span>
+        </span>
+      )}
+    </button>
   );
 }
 

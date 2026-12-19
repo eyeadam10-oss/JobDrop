@@ -24,7 +24,7 @@ import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
 import type { Page, Profile } from '@/types';
 
-type CountKey = 'requests' | 'adverts' | 'listings' | 'products' | 'basket' | 'unread';
+type CountKey = 'requests' | 'adverts' | 'listings' | 'products' | 'basket' | 'unread' | 'groups';
 
 interface NavItem {
   page: Page;
@@ -98,7 +98,7 @@ const MAIN_GROUPS: NavGroup[] = [
     icon: MessagesSquare,
     items: [
       { page: 'chat', label: 'Chat', hint: 'Messages and offers', count: 'unread', alertOnly: true },
-      { page: 'community', label: 'Community', hint: 'Photos, memes and talk' },
+      { page: 'community', label: 'Community', hint: 'Posts and group chats', count: 'groups', alertOnly: true, alertLabel: 'new group messages' },
     ],
   },
 ];
@@ -152,12 +152,12 @@ export default function AppSidebar({ page, counts, mobileOpen, onNavigate, onMob
           <button
             type="button"
             onClick={onMobileToggle}
-            aria-label={mobileOpen ? 'Close navigation menu' : counts.unread > 0 ? 'Open navigation menu (new messages)' : 'Open navigation menu'}
+            aria-label={mobileOpen ? 'Close navigation menu' : counts.unread + counts.groups > 0 ? 'Open navigation menu (new messages)' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
             className="relative rounded-lg p-2 text-ink-600 transition hover:bg-ink-100 dark:text-ink-300 dark:hover:bg-ink-800"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            {!mobileOpen && counts.unread > 0 && (
+            {!mobileOpen && counts.unread + counts.groups > 0 && (
               <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-accent-600 ring-2 ring-white dark:bg-accent-400 dark:ring-ink-900" />
             )}
           </button>

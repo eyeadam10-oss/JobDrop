@@ -18,6 +18,7 @@
 --   008_marketplace.sql    Marketplace: buying and selling work items
 --   009_shop.sql           JobDrop Shop: products, basket orders, Shop orders
 --   010_notifications.sql  email notifications (chat, applications, reminders)
+--   011_group_chats.sql    Community group chats (needs 004 first)
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003, run

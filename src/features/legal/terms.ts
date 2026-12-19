@@ -4,7 +4,7 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.5';
+export const TERMS_VERSION = '1.6';
 export const TERMS_LAST_UPDATED = '19 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -217,6 +217,9 @@ export const TERMS_SECTIONS: TermsSection[] = [
         'Copying or collecting other users’ information, including CVs, for use outside JobDrop.',
       ),
       p('JobDrop may remove content, restrict accounts or report suspected illegal activity to the relevant authorities.'),
+      p(
+        'Community posts and group chats can be read by any logged-in member, so keep them friendly and about work. Members can start up to 3 group chats. The person who starts a group can remove messages and people from it; the JobDrop team can do so in any group.',
+      ),
     ],
   },
   {

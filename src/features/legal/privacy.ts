@@ -47,7 +47,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
             'Job adverts: your business name, the role, pay, hours and location.',
             'Marketplace items: the description, price, area and photos, and your phone number if you tick "Show my phone number".',
             'The days you are available, if you are a worker.',
-            'Community posts, pictures, comments and likes.',
+            'Community posts, group chat messages, pictures, comments and likes.',
             'Reviews of JobDrop, and reports or complaints you send us.',
           ),
         ],
@@ -132,7 +132,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
     blocks: [
       list(
         { label: 'Everyone visiting JobDrop', text: 'quick jobs, job adverts and Marketplace items, and the details shown on them, such as the area and a business name.' },
-        { label: 'Logged-in members', text: 'Community posts, workers\' availability, and your phone number on a Marketplace item if you chose to show it.' },
+        { label: 'Logged-in members', text: 'Community posts and group chats, workers\' availability, and your phone number on a Marketplace item if you chose to show it.' },
         { label: 'The other person in a chat', text: 'your messages and offers. Only the two people in a chat can read it; JobDrop staff cannot.' },
         { label: 'Employers you apply to', text: 'your application, CV and cover letter.' },
         {
@@ -176,7 +176,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       table(
         ['Information', 'How long we keep it'],
         ['Your account', 'Until you delete your account'],
-        ['Posts, applications, chats, Community posts, reviews and reports', 'Until you remove them or delete your account. Deleting your account removes them straight away'],
+        ['Posts, applications, chats, Community posts, group chat messages, reviews and reports', 'Until you remove them or delete your account. Deleting your account removes them straight away'],
         ['CV and cover letter files', 'Until you delete your account. Once an advert or application is removed, the employer can no longer open them'],
         ['Payment records for posting fees', '6 years, for tax and accounting, even if you delete your account'],
         ['JobDrop Shop orders', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],

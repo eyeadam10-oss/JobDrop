@@ -96,7 +96,7 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
         <div className="rounded-xl bg-ink-50 p-4 text-sm leading-relaxed text-ink-600 dark:bg-ink-800 dark:text-ink-300">
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
           on public posts or in Chat, unless you tick &quot;Show my phone number&quot; on a Marketplace item: then logged-in members can see it on that item
-          while it is for sale. Chats can only be read by the two people in them. Pictures you post in the Community can be seen by logged-in members, and
+          while it is for sale. Chats can only be read by the two people in them. Community posts, group chat messages and their pictures can be seen by logged-in members, and
           Marketplace photos by anyone viewing the item. Appearance and posting defaults stay on this device; your email choices are saved with your account. Notification emails are sent through our email provider and never include what people wrote. CV and cover letter files are stored privately: only you, the employer you applied to and
           the JobDrop team can open them. Posting fees and JobDrop Shop orders are paid on Stripe's secure page; JobDrop never sees your card details. The
           JobDrop team uses your name, delivery address and phone number only to send or hand over your Shop order.
@@ -229,7 +229,7 @@ const DELETED_ITEMS = [
   'Quick jobs, job adverts and Marketplace items you posted, with their photos',
   'Your job applications',
   'Your chats, which also disappear for the other person',
-  'Your Community posts, pictures, comments and likes',
+  'Your Community posts, group chat messages, pictures, comments and likes',
   'Your review of JobDrop and any reports you sent',
 ];
 
@@ -281,7 +281,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
           ))}
         </ul>
         <p className="mt-3 text-sm text-red-900/80 dark:text-red-200/80">
-          Quick jobs you were chosen for go back to New, so the customer can find someone else. Records of things you bought in the JobDrop Shop are kept,
+          Quick jobs you were chosen for go back to New, so the customer can find someone else. Group chats you started stay open for their members. Records of things you bought in the JobDrop Shop are kept,
           without your account, because the law requires sales records. Deleted accounts can't be brought back.
         </p>
       </div>
