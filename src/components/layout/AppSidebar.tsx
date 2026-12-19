@@ -10,6 +10,7 @@ import {
   MessagesSquare,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Store,
   UserPlus,
   X,
@@ -23,7 +24,7 @@ import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
 import type { Page, Profile } from '@/types';
 
-type CountKey = 'requests' | 'adverts' | 'listings' | 'unread';
+type CountKey = 'requests' | 'adverts' | 'listings' | 'products' | 'basket' | 'unread';
 
 interface NavItem {
   page: Page;
@@ -39,6 +40,8 @@ interface SubItem {
   count?: CountKey;
   /** Show the count only when there is something new, as an alert. */
   alertOnly?: boolean;
+  /** What the alert count means, for screen readers: "unread" unless given. */
+  alertLabel?: string;
 }
 
 interface NavGroup {
@@ -77,6 +80,16 @@ const MAIN_GROUPS: NavGroup[] = [
       { page: 'market', label: 'Market', hint: 'Browse items for sale', count: 'listings' },
       { page: 'market-sell', label: 'Sell an item', hint: '£1 per listing' },
       { page: 'my-listings', label: 'My Listings', hint: 'Drafts, edits and sold' },
+    ],
+  },
+  {
+    id: 'shop',
+    title: 'JobDrop Shop',
+    icon: ShoppingBag,
+    items: [
+      { page: 'shop', label: 'Shop', hint: 'New and used work gear', count: 'products' },
+      { page: 'shop-basket', label: 'Basket', hint: 'Pay securely by card', count: 'basket', alertOnly: true, alertLabel: 'in your basket' },
+      { page: 'my-orders', label: 'My Orders', hint: 'Track what you bought' },
     ],
   },
   {
@@ -325,6 +338,7 @@ function NavGroupSection({ group, page, counts, open, onToggle, onSelect }: Grou
   const listId = `sidebar-group-${group.id}`;
   // While closed, still show alerts (such as unread messages) on the header so nothing is missed.
   const hiddenAlerts = open ? 0 : group.items.reduce((sum, item) => sum + (item.alertOnly && item.count ? counts[item.count] : 0), 0);
+  const alertLabel = group.items.find((item) => item.alertOnly)?.alertLabel ?? 'unread';
 
   return (
     <div>
@@ -337,7 +351,7 @@ function NavGroupSection({ group, page, counts, open, onToggle, onSelect }: Grou
       >
         <group.icon className={cx('h-4 w-4 shrink-0', holdsPage ? 'text-accent-700 dark:text-accent-400' : 'text-ink-400 dark:text-ink-500')} />
         <span className={cx('flex-1 truncate', holdsPage && 'font-semibold')}>{group.title}</span>
-        {hiddenAlerts > 0 && <CountBadge count={hiddenAlerts} label={`${hiddenAlerts} unread`} />}
+        {hiddenAlerts > 0 && <CountBadge count={hiddenAlerts} label={`${hiddenAlerts} ${alertLabel}`} />}
         <ChevronRight
           aria-hidden="true"
           className={cx('h-4 w-4 shrink-0 text-ink-400 transition-transform duration-200 motion-reduce:transition-none dark:text-ink-500', open && 'rotate-90')}
@@ -383,7 +397,7 @@ function SubLink({ item, active, counts, onSelect }: { item: SubItem; active: bo
           {item.hint}
         </span>
       </span>
-      {showCount && <CountBadge count={count} label={item.alertOnly ? `${count} unread` : undefined} />}
+      {showCount && <CountBadge count={count} label={item.alertOnly ? `${count} ${item.alertLabel ?? 'unread'}` : undefined} />}
     </button>
   );
 }

@@ -2,8 +2,8 @@
 // When the wording changes, update TERMS_VERSION and TERMS_LAST_UPDATED: every new account
 // records the version it accepted (see SignUpInput.termsVersion).
 
-export const TERMS_VERSION = '1.2';
-export const TERMS_LAST_UPDATED = '18 December 2026';
+export const TERMS_VERSION = '1.3';
+export const TERMS_LAST_UPDATED = '19 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
 /** A list item: plain text, or a bold label followed by its text (with an optional link). */
@@ -38,7 +38,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         title: 'About JobDrop',
         blocks: [
           p('JobDrop is an online marketplace that connects people and businesses who need work done with people looking for work.'),
-          p('JobDrop has three services:'),
+          p('JobDrop has four services:'),
           list(
             {
               label: 'Quick Jobs',
@@ -51,6 +51,10 @@ export const TERMS_SECTIONS: TermsSection[] = [
             {
               label: 'Marketplace',
               text: 'a place where users buy and sell work vehicles, tools, workwear, equipment and other things used for work (see section 7).',
+            },
+            {
+              label: 'JobDrop Shop',
+              text: 'new and used work items sold by JobDrop itself (see section 8).',
             },
           ),
           p(
@@ -100,7 +104,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
             'Unless a separate written agreement says otherwise, JobDrop is not the employer, employment agency, recruitment agency, contractor or customer for any job arranged through the platform. For Job Adverts, the business that posts the advert is the employer.',
           ),
           p('The person posting a job and the person taking it are responsible for agreeing the details of the work.'),
-          p('JobDrop is not the buyer or seller of anything listed on the Marketplace.'),
+          p('JobDrop is not the buyer or seller of anything listed on the Marketplace. In the JobDrop Shop, JobDrop itself is the seller (see section 8).'),
           p('JobDrop never charges jobseekers or workers a fee to apply for a job, be considered for a job or be hired.'),
           p('JobDrop does not guarantee that:'),
           list(
@@ -132,7 +136,8 @@ export const TERMS_SECTIONS: TermsSection[] = [
           ),
           p('Your advert goes live once payment is confirmed. You can edit a live advert for free, but a new job needs a new advert.'),
           p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
-          p('Refunds of posting fees are covered in section 8.4.'),
+          p('Refunds of posting fees are covered in section 9.4.'),
+          p('Things you buy in the JobDrop Shop are paid for by card when you order. Section 8 covers delivery, collection, cancelling and returns.'),
         ],
       },
       {
@@ -450,11 +455,103 @@ export const TERMS_SECTIONS: TermsSection[] = [
   },
   {
     number: '8',
-    title: 'Payments and Refunds',
+    title: 'JobDrop Shop',
     blocks: [],
     parts: [
       {
         number: '8.1',
+        title: 'About the Shop',
+        blocks: [
+          p(
+            'In the JobDrop Shop, JobDrop itself sells new and used work items, such as tools, workwear, equipment and work vehicles. Only JobDrop can list products in the Shop.',
+          ),
+          p(
+            'We describe every product honestly, with photos of the actual item or, for new items, of the product. Used items may show signs of wear; we describe any marks, faults or wear we know about.',
+          ),
+          p('Prices are in pounds sterling and include VAT where it applies.'),
+        ],
+      },
+      {
+        number: '8.2',
+        title: 'Ordering and Payment',
+        blocks: [
+          p('You need a JobDrop account to buy from the Shop. You pay by card through our payment provider, Stripe, when you place your order. JobDrop never sees or stores your full card details.'),
+          p('Your order is accepted once your payment is confirmed, and you can see it in My Orders.'),
+          p(
+            'If we cannot supply something you ordered (for example because of a stock error or an obvious pricing mistake), we will tell you and refund you in full for that item.',
+          ),
+        ],
+      },
+      {
+        number: '8.3',
+        title: 'Delivery and Collection',
+        blocks: [
+          p('We deliver to addresses in the United Kingdom only. The delivery price is shown on each product and in your basket before you pay.'),
+          p('You pay one delivery charge per order: the highest delivery price of the items in your basket.'),
+          p(
+            'Unless we agree otherwise, we will deliver your order without undue delay and within 30 days of accepting it. If we cannot, we will tell you, and you can cancel for a full refund.',
+          ),
+          p(
+            'Some products can be collected for free instead. If you choose collection, we will contact you to arrange a time and place. Some large items, such as vehicles and machinery, may be available for collection only.',
+          ),
+          p('The goods are your responsibility once they are delivered to you, or once you collect them.'),
+        ],
+      },
+      {
+        number: '8.4',
+        title: 'Your Right to Cancel',
+        blocks: [
+          p(
+            'If you buy as a consumer (for personal use, not for a business), you can cancel your order for any reason within 14 days of the day you receive it. This is your right under the Consumer Contracts Regulations 2013.',
+          ),
+          p('To cancel:'),
+          list(
+            'Email jobdrop.work@gmail.com with your order number, saying that you want to cancel.',
+            'Send or bring the items back within 14 days of telling us. Unless the item is faulty or not as described, you pay the cost of returning it.',
+            'Return the items in the condition you received them. You may handle an item as you would in a shop, but we may reduce your refund if it has been used more than that.',
+          ),
+          p(
+            'We will refund the price you paid, including the standard delivery charge, within 14 days of receiving the items back or of receiving proof that you have sent them, whichever is sooner. Refunds go back to the card you paid with.',
+          ),
+          p(
+            'You cannot cancel for items made or changed to your own specification, or for sealed items that are not suitable for return for health or hygiene reasons once you have unsealed them.',
+          ),
+        ],
+      },
+      {
+        number: '8.5',
+        title: 'Faulty or Wrong Items',
+        blocks: [
+          p(
+            'Under the Consumer Rights Act 2015, goods must be as described, fit for purpose and of satisfactory quality, taking into account whether they are new or used.',
+          ),
+          list(
+            'If an item is faulty, damaged or not as described, tell us within 30 days of receiving it for a full refund.',
+            'After 30 days, and within 6 months, we will repair or replace it, or refund you if a repair or replacement is not possible.',
+            'We pay the cost of returning faulty or wrong items.',
+          ),
+          p('Normal wear on a used item that we showed or described before you bought it is not a fault.'),
+          p('This does not affect your statutory rights.'),
+        ],
+      },
+      {
+        number: '8.6',
+        title: 'Business Buyers',
+        blocks: [
+          p(
+            'If you buy for a business, the right to cancel in section 8.4 does not apply. We will still put right any item that is faulty or not as described.',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    number: '9',
+    title: 'Payments and Refunds',
+    blocks: [],
+    parts: [
+      {
+        number: '9.1',
         title: 'Direct Payments',
         blocks: [
           p(
@@ -463,7 +560,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '8.2',
+        number: '9.2',
         title: 'Unpaid Work',
         blocks: [
           p('If a customer does not pay for completed work, the worker should first contact the customer to sort it out. The worker can also report it to JobDrop.'),
@@ -471,7 +568,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '8.3',
+        number: '9.3',
         title: 'Refunds',
         blocks: [
           p(
@@ -481,7 +578,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '8.4',
+        number: '9.4',
         title: 'Posting Fees and Refunds',
         blocks: [
           p('We will refund a posting fee in full if:'),
@@ -502,12 +599,12 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '9',
+    number: '10',
     title: 'Cancellations',
     blocks: [],
     parts: [
       {
-        number: '9.1',
+        number: '10.1',
         title: 'Customer Cancellations',
         blocks: [
           p(
@@ -516,7 +613,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '9.2',
+        number: '10.2',
         title: 'Worker Cancellations',
         blocks: [
           p(
@@ -525,7 +622,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '9.3',
+        number: '10.3',
         title: 'Changes to Jobs',
         blocks: [
           p(
@@ -536,7 +633,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '10',
+    number: '11',
     title: 'Reviews and Ratings',
     blocks: [
       p('Reviews must:'),
@@ -553,12 +650,12 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '11',
+    number: '12',
     title: 'Safety',
     blocks: [],
     parts: [
       {
-        number: '11.1',
+        number: '12.1',
         title: 'Before Accepting a Job',
         blocks: [
           p('Workers should:'),
@@ -573,7 +670,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '11.2',
+        number: '12.2',
         title: 'During Work',
         blocks: [
           p(
@@ -582,7 +679,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '11.3',
+        number: '12.3',
         title: 'Reporting Safety Concerns',
         blocks: [
           p('Report serious safety concerns to JobDrop. If anyone is in immediate danger, call 999 first.'),
@@ -592,7 +689,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '12',
+    number: '13',
     title: 'Fraud Prevention',
     blocks: [
       p('JobDrop does not allow fraud, including:'),
@@ -611,7 +708,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '13',
+    number: '14',
     title: 'Reporting Content',
     blocks: [
       p(
@@ -628,12 +725,12 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '14',
+    number: '15',
     title: 'Complaints and Disputes',
     blocks: [],
     parts: [
       {
-        number: '14.1',
+        number: '15.1',
         title: 'Reporting a Problem',
         blocks: [
           p('You can contact JobDrop about:'),
@@ -650,7 +747,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '14.2',
+        number: '15.2',
         title: 'How Complaints Are Handled',
         blocks: [
           p('We will review complaints based on the information available. We may:'),
@@ -665,7 +762,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '14.3',
+        number: '15.3',
         title: 'Disputes Between Users',
         blocks: [
           p(
@@ -677,7 +774,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '15',
+    number: '16',
     title: 'Account Suspension and Closure',
     blocks: [
       p('JobDrop may suspend or close accounts where users:'),
@@ -698,7 +795,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '16',
+    number: '17',
     title: 'Changes to These Terms',
     blocks: [
       p('JobDrop may update these terms to reflect changes to the platform, its services or the law.'),
@@ -708,7 +805,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '17',
+    number: '18',
     title: 'Contact Us',
     blocks: [
       list(

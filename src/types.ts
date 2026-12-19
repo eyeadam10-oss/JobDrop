@@ -24,6 +24,9 @@ export type Page =
   | 'market'
   | 'market-sell'
   | 'my-listings'
+  | 'shop'
+  | 'shop-basket'
+  | 'my-orders'
   | 'chat'
   | 'community'
   | 'settings'
@@ -129,6 +132,82 @@ export interface MarketListing extends Listing {
   status: ItemStatus;
   soldAt: string | null;
   createdAt: string;
+}
+
+/** Something JobDrop itself sells in the JobDrop Shop (see supabase/009_shop.sql). */
+export interface ShopProduct {
+  id: string;
+  title: string;
+  description: string;
+  category: MarketCategory;
+  condition: ItemCondition;
+  /** Price in pounds. */
+  price: number;
+  /** Delivery price in pounds; 0 is free delivery, null means collection only. */
+  deliveryPrice: number | null;
+  collectionAvailable: boolean;
+  /** e.g. "Collect from Bristol, BS7"; empty when not given. */
+  collectionNote: string;
+  /** How many JobDrop has. */
+  stock: number;
+  /** How many can be bought right now: the stock, minus items held for people paying. */
+  available: number;
+  /** Paths in the public "shop" storage bucket; the first is the cover photo. */
+  photos: string[];
+  /** Hidden products are only seen by staff. */
+  published: boolean;
+  createdAt: string;
+}
+
+export type Fulfilment = 'delivery' | 'collection';
+export type ShopOrderStatus = 'pending' | 'paid' | 'dispatched' | 'ready' | 'completed' | 'cancelled' | 'refunded';
+
+export interface ShopOrderItem {
+  id: string;
+  productId: string | null;
+  title: string;
+  photo: string | null;
+  unitPence: number;
+  quantity: number;
+}
+
+export interface ShippingAddress {
+  name: string;
+  line1: string;
+  line2: string;
+  city: string;
+  postcode: string;
+  country: string;
+}
+
+/** An order from the JobDrop Shop. Amounts are in pence, as Stripe charged them. */
+export interface ShopOrder {
+  id: string;
+  orderNumber: number;
+  userId: string | null;
+  buyerName: string;
+  buyerEmail: string;
+  status: ShopOrderStatus;
+  fulfilment: Fulfilment;
+  itemsPence: number;
+  deliveryPence: number;
+  totalPence: number;
+  /** For deliveries, once paid. */
+  shipping: ShippingAddress | null;
+  phone: string;
+  /** Seen only by staff. */
+  staffNote: string;
+  createdAt: string;
+  paidAt: string | null;
+  dispatchedAt: string | null;
+  completedAt: string | null;
+  items: ShopOrderItem[];
+}
+
+/** One product in the basket, kept on this device until the order is paid. */
+export interface BasketLine {
+  productId: string;
+  quantity: number;
 }
 
 export interface JobApplication {
@@ -303,6 +382,8 @@ export type NewWorker = Omit<Worker, 'id' | 'userId'>;
 export type NewJobAdvert = Omit<JobAdvert, 'id' | 'posterId' | 'applicationCount' | 'createdAt' | keyof Listing>;
 /** A Marketplace item as the Sell form gives it; photos are uploaded separately (see ListingPhotos). */
 export type NewMarketListing = Omit<MarketListing, 'id' | 'sellerId' | 'sellerName' | 'photos' | 'status' | 'soldAt' | 'createdAt' | keyof Listing>;
+/** A Shop product as staff fill it in; photos are uploaded separately. */
+export type NewShopProduct = Omit<ShopProduct, 'id' | 'available' | 'photos' | 'createdAt'>;
 export type NewJobApplication = Omit<JobApplication, 'id' | 'applicantId' | 'createdAt'>;
 export type NewComplaintReport = Omit<ComplaintReport, 'id' | 'status' | 'createdAt'>;
 
@@ -312,5 +393,5 @@ export interface ApplicationFiles {
   cover?: File;
 }
 
-/** A listing's photos in the Sell form, in order: ones already uploaded (by path) and new ones to upload. */
+/** Photos in the Sell form (or a Shop product form), in order: ones already uploaded (by path) and new ones to upload. */
 export type ListingPhoto = { kind: 'saved'; path: string } | { kind: 'new'; file: File; previewUrl: string };

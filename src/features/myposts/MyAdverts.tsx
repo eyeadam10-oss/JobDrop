@@ -115,9 +115,9 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                         what="job advert"
                         note={
                           applicants.length > 0
-                            ? `Its ${plural(applicants.length, 'application')} will be removed too. Paid fees are not refunded automatically (see section 8.4 of the Terms).`
+                            ? `Its ${plural(applicants.length, 'application')} will be removed too. Paid fees are not refunded automatically (see section 9.4 of the Terms).`
                             : state === 'live'
-                              ? 'Paid fees are not refunded automatically (see section 8.4 of the Terms).'
+                              ? 'Paid fees are not refunded automatically (see section 9.4 of the Terms).'
                               : undefined
                         }
                         onRemove={() => onRemove(advert.id)}

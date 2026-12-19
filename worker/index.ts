@@ -6,7 +6,10 @@
  *
  *   POST /api/checkout        start paying for a draft post (quick job, job advert or Marketplace listing): returns a Stripe Checkout address
  *   POST /api/confirm         after Stripe sends the payer back: publish the post if it is paid
- *   POST /api/stripe-webhook  Stripe's own notice of a payment (publishes it even if the payer never comes back)
+ *   POST /api/shop-checkout   start paying for a JobDrop Shop basket: holds the items and returns a Stripe Checkout address
+ *   POST /api/shop-confirm    after Stripe sends the buyer back: mark the order as paid
+ *   POST /api/shop-cancel     the buyer came back without paying: free the items they were holding
+ *   POST /api/stripe-webhook  Stripe's own notice of a payment (records it even if the payer never comes back)
  *   GET  /api/health          which settings are in place (yes/no only, never the values)
  *
  * Secrets, set in Cloudflare (Workers → jobdrop → Settings → Variables and Secrets),
@@ -81,6 +84,9 @@ export default {
       if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
       if (pathname === '/api/checkout') return await checkout(request, env);
       if (pathname === '/api/confirm') return await confirm(request, env);
+      if (pathname === '/api/shop-checkout') return await shopCheckout(request, env);
+      if (pathname === '/api/shop-confirm') return await shopConfirm(request, env);
+      if (pathname === '/api/shop-cancel') return await shopCancel(request, env);
       if (pathname === '/api/stripe-webhook') return await webhook(request, env);
       throw new HttpError(404, 'Not found.');
     } catch (error) {
@@ -170,15 +176,33 @@ async function findPost(kind: PostKind, id: string, supabaseKey: string, env: En
 // Stripe
 // ---------------------------------------------------------------------
 
+interface StripeAddress {
+  line1?: string | null;
+  line2?: string | null;
+  city?: string | null;
+  postal_code?: string | null;
+  country?: string | null;
+}
+
+interface ShippingDetails {
+  name?: string | null;
+  address?: StripeAddress | null;
+}
+
 interface CheckoutSession {
   id: string;
   url: string | null;
   mode: string;
+  status?: string | null;
   payment_status: string;
   amount_total: number | null;
   currency: string | null;
   payment_intent: string | null;
   metadata: Record<string, string> | null;
+  customer_details?: { email?: string | null; name?: string | null; phone?: string | null } | null;
+  // Newer Stripe accounts put the delivery address here; older ones use shipping_details.
+  collected_information?: { shipping_details?: ShippingDetails | null } | null;
+  shipping_details?: ShippingDetails | null;
 }
 
 async function stripe<T>(stripeKey: string, path: string, form?: Record<string, string>): Promise<T> {
@@ -331,13 +355,212 @@ async function webhook(request: Request, env: Env): Promise<Response> {
   const event = JSON.parse(payload) as { type: string; data: { object: CheckoutSession } };
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const sent = event.data.object;
-    // Checkout sessions from anything other than a JobDrop post are none of our business.
+    // Checkout sessions from anything other than a JobDrop post or Shop order are none of our business.
     if (sent.metadata?.kind && SESSION_ID.test(sent.id)) {
       // Never trust the message alone: ask Stripe for the session itself, so even a leaked
-      // webhook secret can't be used to publish a post that wasn't paid for.
+      // webhook secret can't be used to record a payment that wasn't made.
       const session = await stripe<CheckoutSession>(env.STRIPE_SECRET_KEY, `checkout/sessions/${sent.id}`);
-      await publish(session, env, env.SUPABASE_SECRET_KEY);
+      if (session.metadata?.kind === 'shop') await recordShopPayment(session, env, env.SUPABASE_SECRET_KEY);
+      else await publish(session, env, env.SUPABASE_SECRET_KEY);
     }
   }
   return json({ received: true });
+}
+
+// ---------------------------------------------------------------------
+// JobDrop Shop
+// ---------------------------------------------------------------------
+
+/** Calls a database function as the server. Errors the database raises on purpose (e.g. "only 2 left") are passed on to the buyer. */
+async function callRpc<T>(env: Env, supabaseKey: string, name: string, args: Record<string, unknown>): Promise<T> {
+  const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: serviceHeaders(supabaseKey),
+    body: JSON.stringify(args),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
+    if (body?.code === 'P0001' && body.message) throw new HttpError(409, body.message);
+    console.error(`Supabase ${name} failed`, response.status, body?.message);
+    throw new HttpError(502, 'The JobDrop Shop is not answering right now. Please try again in a minute.');
+  }
+  return (await response.json()) as T;
+}
+
+/** A Stripe call that may be refused without that being an error for the buyer (e.g. expiring a session that was just paid). */
+async function stripeTry<T>(stripeKey: string, path: string, form: Record<string, string>): Promise<T | null> {
+  const response = await fetch(`https://api.stripe.com/v1/${path}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${stripeKey}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(form).toString(),
+  });
+  return response.ok ? ((await response.json()) as T) : null;
+}
+
+interface ReservedOrder {
+  order_id: string;
+  order_number: number;
+  items: { product_id: string; title: string; photo: string | null; unit_pence: number; quantity: number }[];
+  delivery_pence: number;
+  total_pence: number;
+}
+
+/** Buyers have half an hour on Stripe's page; the items are held a little longer (see supabase/009_shop.sql). */
+const SHOP_CHECKOUT_MINUTES = 31;
+
+async function shopCheckout(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const fulfilment = body.fulfilment === 'delivery' || body.fulfilment === 'collection' ? body.fulfilment : null;
+  const rawItems = Array.isArray(body.items) ? body.items : [];
+  const items = rawItems
+    .map((item: unknown) => {
+      const line = (item ?? {}) as Record<string, unknown>;
+      return { product_id: line.productId, quantity: line.quantity };
+    })
+    .filter(
+      (line): line is { product_id: string; quantity: number } =>
+        typeof line.product_id === 'string' && UUID.test(line.product_id) && Number.isInteger(line.quantity) && (line.quantity as number) >= 1 && (line.quantity as number) <= 100,
+    );
+  if (!fulfilment) throw new HttpError(400, 'Choose delivery or collection.');
+  if (items.length === 0 || items.length !== rawItems.length) throw new HttpError(400, 'Your basket could not be read. Please check it and try again.');
+
+  const { stripeKey, supabaseKey } = requireSetup(env);
+  const token = /^Bearer\s+(.+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1];
+  if (!token) throw new HttpError(401, 'Please log in to buy from the JobDrop Shop.');
+  const user = await currentUser(request, env);
+
+  const order = await callRpc<ReservedOrder>(env, supabaseKey, 'shop_reserve_order', {
+    p_user: user.id,
+    p_email: user.email,
+    p_items: items,
+    p_fulfilment: fulfilment,
+  });
+
+  const base = returnBase(request, env);
+  const metadata = { kind: 'shop', order_id: order.order_id, user_id: user.id, order_number: String(order.order_number) };
+  const photoUrl = (path: string) => `${env.SUPABASE_URL}/storage/v1/object/public/shop/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+  const form: Record<string, string> = {
+    mode: 'payment',
+    client_reference_id: order.order_id,
+    success_url: `${base}/?shop=success&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${base}/?shop=cancelled&order=${order.order_id}`,
+    expires_at: String(Math.floor(Date.now() / 1000) + SHOP_CHECKOUT_MINUTES * 60),
+    'phone_number_collection[enabled]': 'true',
+  };
+  order.items.forEach((item, index) => {
+    form[`line_items[${index}][quantity]`] = String(item.quantity);
+    form[`line_items[${index}][price_data][currency]`] = 'gbp';
+    form[`line_items[${index}][price_data][unit_amount]`] = String(item.unit_pence);
+    form[`line_items[${index}][price_data][product_data][name]`] = item.title.slice(0, 250);
+    if (item.photo) form[`line_items[${index}][price_data][product_data][images][0]`] = photoUrl(item.photo);
+  });
+  if (fulfilment === 'delivery') {
+    form['shipping_address_collection[allowed_countries][0]'] = 'GB';
+    if (order.delivery_pence > 0) {
+      const index = order.items.length;
+      form[`line_items[${index}][quantity]`] = '1';
+      form[`line_items[${index}][price_data][currency]`] = 'gbp';
+      form[`line_items[${index}][price_data][unit_amount]`] = String(order.delivery_pence);
+      form[`line_items[${index}][price_data][product_data][name]`] = 'Delivery';
+    }
+  }
+  for (const [key, value] of Object.entries(metadata)) {
+    form[`metadata[${key}]`] = value;
+    form[`payment_intent_data[metadata][${key}]`] = value;
+  }
+  form['payment_intent_data[description]'] = `JobDrop Shop order ${order.order_number}`;
+  if (user.email) form.customer_email = user.email;
+
+  let session: CheckoutSession;
+  try {
+    session = await stripe<CheckoutSession>(stripeKey, 'checkout/sessions', form);
+    if (!session.url) throw new HttpError(502, 'The payment page could not be opened. Please try again.');
+  } catch (error) {
+    // Nothing was paid: let go of the items straight away.
+    await callRpc(env, supabaseKey, 'shop_cancel_order', { p_order: order.order_id, p_user: user.id }).catch(() => undefined);
+    throw error;
+  }
+
+  const saved = await fetch(`${env.SUPABASE_URL}/rest/v1/shop_orders?id=eq.${order.order_id}`, {
+    method: 'PATCH',
+    headers: serviceHeaders(supabaseKey),
+    body: JSON.stringify({ stripe_session_id: session.id }),
+  });
+  if (!saved.ok) {
+    console.error('Saving the Stripe session failed', saved.status, await saved.text());
+    await stripeTry(stripeKey, `checkout/sessions/${session.id}/expire`, {});
+    await callRpc(env, supabaseKey, 'shop_cancel_order', { p_order: order.order_id, p_user: user.id }).catch(() => undefined);
+    throw new HttpError(502, 'The payment page could not be opened. Please try again.');
+  }
+  return json({ url: session.url });
+}
+
+/** Marks the order a Checkout session paid for as paid. Safe to call more than once for the same session. */
+async function recordShopPayment(session: CheckoutSession, env: Env, supabaseKey: string): Promise<{ status: string; orderId: string; orderNumber: number | null }> {
+  const orderId = session.metadata?.order_id;
+  if (session.metadata?.kind !== 'shop' || !orderId || !UUID.test(orderId)) throw new HttpError(400, 'This payment is not for a JobDrop Shop order.');
+  const orderNumber = Number(session.metadata.order_number) || null;
+  if (session.mode !== 'payment' || session.payment_status !== 'paid') return { status: 'unpaid', orderId, orderNumber };
+  if (session.currency !== 'gbp') throw new HttpError(400, 'This payment was not in pounds. Please contact JobDrop.');
+
+  const shipping = session.collected_information?.shipping_details ?? session.shipping_details ?? null;
+  const address = shipping?.address;
+  const status = await callRpc<string>(env, supabaseKey, 'shop_record_payment', {
+    p_order: orderId,
+    p_session: session.id,
+    p_amount: session.amount_total,
+    p_payment_intent: session.payment_intent,
+    p_ship: address
+      ? {
+          name: shipping?.name ?? session.customer_details?.name ?? '',
+          line1: address.line1 ?? '',
+          line2: address.line2 ?? '',
+          city: address.city ?? '',
+          postcode: address.postal_code ?? '',
+          country: address.country ?? '',
+        }
+      : null,
+    p_email: session.customer_details?.email ?? null,
+    p_phone: session.customer_details?.phone ?? null,
+  });
+  return { status, orderId, orderNumber };
+}
+
+async function shopConfirm(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const sessionId = typeof body.sessionId === 'string' && SESSION_ID.test(body.sessionId) ? body.sessionId : null;
+  if (!sessionId) throw new HttpError(400, 'That payment could not be found.');
+
+  const { stripeKey, supabaseKey } = requireSetup(env);
+  const session = await stripe<CheckoutSession>(stripeKey, `checkout/sessions/${sessionId}`);
+  return json(await recordShopPayment(session, env, supabaseKey));
+}
+
+async function shopCancel(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const orderId = typeof body.orderId === 'string' && UUID.test(body.orderId) ? body.orderId : null;
+  if (!orderId) throw new HttpError(400, 'That order could not be found.');
+
+  const { stripeKey, supabaseKey } = requireSetup(env);
+  const user = await currentUser(request, env);
+  const response = await fetch(`${env.SUPABASE_URL}/rest/v1/shop_orders?id=eq.${orderId}&select=user_id,status,stripe_session_id`, {
+    headers: serviceHeaders(supabaseKey),
+  });
+  const rows = response.ok ? ((await response.json()) as { user_id: string | null; status: string; stripe_session_id: string | null }[]) : [];
+  const order = rows[0];
+  if (!order || order.user_id !== user.id) return json({ status: 'order_missing' });
+  if (order.status !== 'pending') return json({ status: order.status });
+
+  // Close Stripe's page first, so it can't be paid after the items are let go.
+  if (order.stripe_session_id && SESSION_ID.test(order.stripe_session_id)) {
+    const expired = await stripeTry<CheckoutSession>(stripeKey, `checkout/sessions/${order.stripe_session_id}/expire`, {});
+    if (!expired) {
+      // It could not be closed, most likely because it has just been paid.
+      const session = await stripe<CheckoutSession>(stripeKey, `checkout/sessions/${order.stripe_session_id}`);
+      if (session.payment_status === 'paid') return json(await recordShopPayment(session, env, supabaseKey));
+      if (session.status === 'open') return json({ status: 'pending' });
+    }
+  }
+  return json({ status: await callRpc<string>(env, supabaseKey, 'shop_cancel_order', { p_order: orderId, p_user: user.id }) });
 }

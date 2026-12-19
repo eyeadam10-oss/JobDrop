@@ -109,7 +109,7 @@ export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, on
                       )}
                       <RemovePostButton
                         what="quick job"
-                        note={state === 'live' ? 'Workers chatting with you about it will be told it was removed. Paid fees are not refunded automatically (see section 8.4 of the Terms).' : undefined}
+                        note={state === 'live' ? 'Workers chatting with you about it will be told it was removed. Paid fees are not refunded automatically (see section 9.4 of the Terms).' : undefined}
                         onRemove={() => onRemove(job.id)}
                       />
                     </div>

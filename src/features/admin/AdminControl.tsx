@@ -1,16 +1,34 @@
 import { useState, type ReactNode } from 'react';
-import { AlertTriangle, BriefcaseBusiness, CheckCircle2, ClipboardList, Flag, MessageSquare, ShieldCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
+import {
+  AlertTriangle,
+  BriefcaseBusiness,
+  CheckCircle2,
+  ClipboardList,
+  Flag,
+  MessageSquare,
+  PackageSearch,
+  ReceiptText,
+  ShieldCheck,
+  Users,
+  UsersRound,
+  type LucideIcon,
+} from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import { ShopOrdersHub, ShopProductsHub } from '@/features/shop/ShopAdmin';
+import { orderNeedsAction } from '@/features/shop/shopOptions';
+import type { ShopApi } from '@/hooks/useShop';
 import { cx } from '@/lib/utils';
 import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
 import { TeamHub } from './TeamHub';
 
-type AdminTab = 'customers' | 'workers' | 'complaints' | 'reviews' | 'team';
+type AdminTab = 'customers' | 'workers' | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
 
 const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: 'customers', label: 'Customer Hub', icon: Users },
   { id: 'workers', label: 'Employee / Worker Hub', icon: BriefcaseBusiness },
+  { id: 'shop-orders', label: 'Shop orders', icon: ReceiptText },
+  { id: 'shop-products', label: 'Shop products', icon: PackageSearch },
   { id: 'complaints', label: 'Complaints Hub', icon: Flag },
   { id: 'reviews', label: 'Reviews Hub', icon: MessageSquare },
   { id: 'team', label: 'Team', icon: UsersRound },
@@ -24,6 +42,7 @@ interface Props {
   applications: JobApplication[];
   reports: ComplaintReport[];
   reviews: SiteReview[];
+  shop: ShopApi;
   onUpdateReport: (id: string, status: ReportStatus) => void;
   onSetReviewApproved: (id: string, approved: boolean) => void;
   onRemoveReview: (id: string) => void;
@@ -37,6 +56,7 @@ export default function AdminControl({
   applications,
   reports,
   reviews,
+  shop,
   onUpdateReport,
   onSetReviewApproved,
   onRemoveReview,
@@ -47,6 +67,7 @@ export default function AdminControl({
   const completedJobs = requests.filter((request) => request.status === 'matched').length;
   const openReports = reports.filter((report) => report.status !== 'Resolved').length;
   const waitingReviews = reviews.filter((review) => !review.approved).length;
+  const ordersToSend = shop.orders.filter(orderNeedsAction).length;
 
   return (
     <div className="space-y-8">
@@ -69,6 +90,11 @@ export default function AdminControl({
           {TABS.map((tab) => (
             <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} icon={<tab.icon className="h-4 w-4" />}>
               {tab.label}
+              {tab.id === 'shop-orders' && ordersToSend > 0 && (
+                <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-ink-950" aria-label={`${ordersToSend} to do`}>
+                  {ordersToSend}
+                </span>
+              )}
               {tab.id === 'reviews' && waitingReviews > 0 && (
                 <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-ink-950" aria-label={`${waitingReviews} waiting`}>
                   {waitingReviews}
@@ -80,6 +106,8 @@ export default function AdminControl({
         <div className="p-5 sm:p-7" role="tabpanel">
           {activeTab === 'customers' && <CustomerHub requests={requests} adverts={adverts} onReport={onReport} />}
           {activeTab === 'workers' && <WorkerHub workers={workers} applications={applications} />}
+          {activeTab === 'shop-orders' && <ShopOrdersHub shop={shop} />}
+          {activeTab === 'shop-products' && <ShopProductsHub shop={shop} />}
           {activeTab === 'complaints' && <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} onReport={() => onReport('')} />}
           {activeTab === 'reviews' && <ReviewsHub reviews={reviews} onSetApproved={onSetReviewApproved} onRemoveReview={onRemoveReview} />}
           {activeTab === 'team' && <TeamHub />}

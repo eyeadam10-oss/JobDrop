@@ -24,13 +24,25 @@ import { POSTING_DESCRIPTION, POSTING_RULES, POSTING_RULES_TITLE } from '@/featu
 import RequestsBoard from '@/features/local/RequestsBoard';
 import ReportModal from '@/features/report/ReportModal';
 import SettingsPage from '@/features/settings/SettingsPage';
+import BasketPage from '@/features/shop/BasketPage';
+import MyOrders from '@/features/shop/MyOrders';
+import ShopPage from '@/features/shop/ShopPage';
 import TermsPage from '@/features/legal/TermsPage';
 import { STAFF_PATH, TERMS_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
 import { useMarketplace } from '@/hooks/useMarketplace';
+import { useShop } from '@/hooks/useShop';
 import { isLive, isPaid } from '@/lib/listing';
-import { clearPaymentReturn, confirmPayment, readPaymentReturn, startCheckout } from '@/lib/payments';
+import {
+  cancelShopCheckout,
+  clearPaymentReturn,
+  confirmPayment,
+  confirmShopPayment,
+  readPaymentReturn,
+  readShopReturn,
+  startCheckout,
+} from '@/lib/payments';
 import { cx, errorMessage } from '@/lib/utils';
 import type { ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
 
@@ -64,13 +76,18 @@ export default function App() {
   const data = useAppData(auth.profile, auth.ready);
   const chats = useChats(auth.profile);
   const market = useMarketplace(auth.profile, auth.ready);
+  const shop = useShop(auth.profile, auth.ready);
   /** Chat to open when going to the Chat page, e.g. after picking up a job. */
   const [chatTarget, setChatTarget] = useState<string | null>(null);
 
   /** Set when Stripe has just sent the poster back here, after paying or cancelling. */
   const [paymentReturn] = useState(readPaymentReturn);
+  /** Set when Stripe has just sent a Shop buyer back here. */
+  const [shopReturn] = useState(readShopReturn);
   /** The page asked for, or null to pick automatically (see landingPage). */
-  const [requestedPage, setRequestedPage] = useState<Page | null>(() => (paymentReturn ? MY_POSTS[paymentReturn.kind].page : pageFromAddress()));
+  const [requestedPage, setRequestedPage] = useState<Page | null>(() =>
+    paymentReturn ? MY_POSTS[paymentReturn.kind].page : shopReturn ? (shopReturn.outcome === 'success' ? 'my-orders' : 'shop-basket') : pageFromAddress(),
+  );
   /** Filters handed to a board when it is opened from the front page. */
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
   const [jobSearch, setJobSearch] = useState('');
@@ -217,6 +234,48 @@ export default function App() {
       .catch((error: unknown) => setInfo({ tone: 'red', message: errorMessage(error) }));
   }, [paymentReturn, reload, reloadMarket]);
 
+  // Back from Stripe after paying for (or leaving) a Shop basket. Handled once.
+  const { reload: reloadShop, clearBasket } = shop;
+  const shopHandled = useRef(false);
+  useEffect(() => {
+    if (!shopReturn || shopHandled.current) return;
+    shopHandled.current = true;
+    clearPaymentReturn();
+
+    const paid = (orderId: string, orderNumber: number | null) => {
+      setMyPostHighlight(orderId);
+      clearBasket();
+      reloadShop();
+      setRequestedPage('my-orders');
+      setInfo({ tone: 'green', message: `Payment received, thank you! Your order${orderNumber ? ` ${orderNumber}` : ''} is confirmed.` });
+    };
+
+    if (shopReturn.outcome === 'cancelled') {
+      setInfo({ tone: 'amber', message: 'Payment cancelled. Nothing was taken, and your basket is just as you left it.' });
+      // Let go of the items held while paying, so others can buy them (or record it, if it was paid after all).
+      cancelShopCheckout(shopReturn.orderId)
+        .then((status) => {
+          if (status === 'paid' || status === 'already_recorded') paid(shopReturn.orderId, null);
+          else reloadShop();
+        })
+        .catch(() => reloadShop());
+      return;
+    }
+
+    setInfo({ tone: 'amber', message: 'Checking your payment…' });
+    confirmShopPayment(shopReturn.sessionId)
+      .then((result) => {
+        if (result.status === 'paid' || result.status === 'already_recorded') {
+          paid(result.orderId, result.orderNumber);
+        } else if (result.status === 'unpaid') {
+          setInfo({ tone: 'amber', message: "Stripe hasn't confirmed your payment yet. Your order will appear here as soon as it does, usually within a few minutes." });
+        } else {
+          setInfo({ tone: 'red', message: "Your payment went through, but we couldn't find your order. Email jobdrop.work@gmail.com and we'll sort it out." });
+        }
+      })
+      .catch((error: unknown) => setInfo({ tone: 'red', message: errorMessage(error) }));
+  }, [shopReturn, reloadShop, clearBasket]);
+
   /** Opens Stripe's payment page for a draft. If it can't, the draft is shown on its My… page with the reason. */
   const payForNewPost = async (kind: PostKind, id: string) => {
     try {
@@ -264,6 +323,8 @@ export default function App() {
   const myAdverts = data.adverts.filter((advert) => advert.posterId === myId);
   const marketListings = market.listings.filter(isOnMarket);
   const myListings = market.listings.filter((listing) => listing.sellerId === myId);
+  const shopProducts = shop.products.filter((product) => product.published);
+  const basketCount = shop.basket.reduce((sum, line) => sum + line.quantity, 0);
 
   const renderPage = () => {
     if (!auth.ready || data.loading) {
@@ -406,6 +467,43 @@ export default function App() {
           />
         );
 
+      case 'shop':
+        return (
+          <ShopPage
+            products={shopProducts}
+            basket={shop.basket}
+            loaded={shop.loaded}
+            notSetUp={shop.notSetUp}
+            loadError={shop.loadError}
+            onAdd={shop.addToBasket}
+            onOpenBasket={() => navigateFromMenu('shop-basket')}
+          />
+        );
+
+      case 'shop-basket':
+        return (
+          <BasketPage
+            products={shop.products}
+            basket={shop.basket}
+            loaded={shop.loaded}
+            onSetQuantity={shop.setBasketQuantity}
+            onRemove={shop.removeFromBasket}
+            onCheckout={shop.checkout}
+            onReload={shop.reload}
+            onBrowse={() => navigateFromMenu('shop')}
+          />
+        );
+
+      case 'my-orders':
+        return (
+          <MyOrders
+            orders={shop.orders.filter((order) => order.userId === myId)}
+            loaded={shop.loaded}
+            highlightId={myPostHighlight}
+            onBrowse={() => navigateFromMenu('shop')}
+          />
+        );
+
       case 'chat':
         return (
           <ChatPage
@@ -435,6 +533,7 @@ export default function App() {
             applications={data.applications}
             reports={data.reports}
             reviews={data.reviews}
+            shop={shop}
             onUpdateReport={(id, status) => runAction(data.updateReportStatus(id, status))}
             onSetReviewApproved={(id, approved) => runAction(data.setReviewApproved(id, approved))}
             onRemoveReview={(id) => runAction(data.removeReview(id))}
@@ -501,7 +600,14 @@ export default function App() {
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
       <AppSidebar
         page={page}
-        counts={{ requests: liveRequests.length, adverts: liveAdverts.length, listings: marketListings.length, unread: chats.unreadCount }}
+        counts={{
+          requests: liveRequests.length,
+          adverts: liveAdverts.length,
+          listings: marketListings.length,
+          products: shopProducts.length,
+          basket: basketCount,
+          unread: chats.unreadCount,
+        }}
         mobileOpen={mobileMenuOpen}
         onNavigate={navigateFromMenu}
         onMobileToggle={() => setMobileMenuOpen((open) => !open)}
@@ -520,7 +626,7 @@ export default function App() {
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
-          · Quick Jobs around the home, Job Adverts from local employers and a Marketplace for work gear ·{' '}
+          · Quick Jobs, Job Adverts, a Marketplace for work gear and the JobDrop Shop ·{' '}
           <button type="button" onClick={() => navigateFromMenu('terms')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Terms and Conditions
           </button>

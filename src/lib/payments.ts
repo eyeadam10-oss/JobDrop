@@ -1,6 +1,6 @@
 // Paying posting fees through JobDrop's server code (worker/index.ts), which talks to Stripe.
 import { supabase } from './supabase';
-import type { PostKind } from '@/types';
+import type { BasketLine, Fulfilment, PostKind } from '@/types';
 
 async function callApi<T>(path: string, body: unknown, token?: string): Promise<T> {
   let response: Response;
@@ -48,6 +48,51 @@ export function readPaymentReturn(): PaymentReturn | null {
   if (kind !== 'quick' && kind !== 'advert' && kind !== 'listing') return null;
   if (payment === 'success' && sessionId) return { outcome: 'success', kind, sessionId };
   if (payment === 'cancelled') return { outcome: 'cancelled', kind };
+  return null;
+}
+
+// ---------------------------------------------------------------------
+// JobDrop Shop
+// ---------------------------------------------------------------------
+
+/** Holds the basket's items and sends the buyer to Stripe's secure payment page. Stripe sends them back to /?shop=… afterwards. */
+export async function startShopCheckout(items: BasketLine[], fulfilment: Fulfilment): Promise<void> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('Please log in again to pay for your order.');
+  const { url } = await callApi<{ url: string }>('/api/shop-checkout', { items, fulfilment }, token);
+  window.location.assign(url);
+}
+
+export interface ShopPaymentResult {
+  /** paid / already_recorded: the order is paid. unpaid: Stripe has not taken the money (yet). order_missing: the order was not found. */
+  status: 'paid' | 'already_recorded' | 'unpaid' | 'order_missing';
+  orderId: string;
+  orderNumber: number | null;
+}
+
+/** After Stripe sends the buyer back: makes sure the order is marked as paid. */
+export const confirmShopPayment = (sessionId: string) => callApi<ShopPaymentResult>('/api/shop-confirm', { sessionId });
+
+/** The buyer came back without paying: lets go of the items held for them, so others can buy them. Returns the order's status. */
+export async function cancelShopCheckout(orderId: string): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return 'pending';
+  const { status } = await callApi<{ status: string }>('/api/shop-cancel', { orderId }, token);
+  return status;
+}
+
+export type ShopReturn = { outcome: 'success'; sessionId: string } | { outcome: 'cancelled'; orderId: string };
+
+/** What Stripe sent the buyer back with: ?shop=success&session_id=… or ?shop=cancelled&order=…. */
+export function readShopReturn(): ShopReturn | null {
+  const params = new URLSearchParams(window.location.search);
+  const shop = params.get('shop');
+  const sessionId = params.get('session_id');
+  const orderId = params.get('order');
+  if (shop === 'success' && sessionId) return { outcome: 'success', sessionId };
+  if (shop === 'cancelled' && orderId) return { outcome: 'cancelled', orderId };
   return null;
 }
 

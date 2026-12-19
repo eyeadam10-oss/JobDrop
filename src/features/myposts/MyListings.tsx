@@ -111,7 +111,7 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                         what="item"
                         note={
                           state === 'live' && !sold
-                            ? 'Buyers chatting with you about it will be told it was removed. Paid fees are not refunded automatically (see section 8.4 of the Terms).'
+                            ? 'Buyers chatting with you about it will be told it was removed. Paid fees are not refunded automatically (see section 9.4 of the Terms).'
                             : undefined
                         }
                         onRemove={() => onRemove(listing.id)}

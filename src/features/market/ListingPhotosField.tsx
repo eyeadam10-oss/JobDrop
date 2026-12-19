@@ -9,12 +9,13 @@ interface Props {
   photos: ListingPhoto[];
   onChange: (photos: ListingPhoto[]) => void;
   error?: string;
+  /** Where saved photos are shown from: the Marketplace's photos unless given (the Shop has its own). */
+  photoUrl?: (path: string) => string;
 }
 
-const photoSrc = (photo: ListingPhoto) => (photo.kind === 'saved' ? listingPhotoUrl(photo.path) : photo.previewUrl);
-
 /** Up to six photos: add, remove, and move one forward. The first is the cover photo shown on the Market. */
-export default function ListingPhotosField({ photos, onChange, error }: Props) {
+export default function ListingPhotosField({ photos, onChange, error, photoUrl = listingPhotoUrl }: Props) {
+  const photoSrc = (photo: ListingPhoto) => (photo.kind === 'saved' ? photoUrl(photo.path) : photo.previewUrl);
   const [pickError, setPickError] = useState('');
   const room = MAX_PHOTOS - photos.length;
 

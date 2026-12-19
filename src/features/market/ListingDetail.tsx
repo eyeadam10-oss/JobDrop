@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, LogIn, MapPin, MessageCircle, Phone, ShieldAlert, Trash2, X } from 'lucide-react';
+import { Loader2, LogIn, MapPin, MessageCircle, Phone, ShieldAlert, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { canManage, canReport } from '@/auth/permissions';
 import { FormError } from '@/components/ui/Field';
 import { ReportButton } from '@/components/ui/Moderation';
-import { Photo } from '@/components/ui/Photo';
+import { PhotoGallery } from '@/components/ui/PhotoGallery';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { cx, errorMessage, formatPrice, timeAgo } from '@/lib/utils';
 import type { MarketListing } from '@/types';
@@ -27,22 +27,16 @@ interface Props {
 /** An item's photos and details, with ways to contact the seller. */
 export default function ListingDetail({ listing, onClose, onContact, getPhone, onRemove, onReport, onManage }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
-  const [photoIndex, setPhotoIndex] = useState(0);
   const own = profile?.id === listing.sellerId;
-  const photoCount = listing.photos.length;
 
-  const showPhoto = (step: number) => setPhotoIndex((index) => (index + step + photoCount) % photoCount);
-
-  // Escape closes; the arrow keys move between photos.
+  // Escape closes (the gallery handles the arrow keys).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
-      if (photoCount > 1 && event.key === 'ArrowRight') setPhotoIndex((index) => (index + 1) % photoCount);
-      if (photoCount > 1 && event.key === 'ArrowLeft') setPhotoIndex((index) => (index - 1 + photoCount) % photoCount);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, photoCount]);
+  }, [onClose]);
 
   const details: [string, string][] = [
     ['Section', CATEGORY_LABELS[listing.category]],
@@ -67,47 +61,7 @@ export default function ListingDetail({ listing, onClose, onContact, getPhone, o
 
         <div className="grid md:grid-cols-[1.25fr_1fr]">
           {/* Photos */}
-          <div className="bg-ink-950">
-            <div className="relative aspect-[4/3]">
-              <Photo
-                key={listing.photos[photoIndex]}
-                photo={{ src: listingPhotoUrl(listing.photos[photoIndex] ?? ''), alt: `${listing.title}, photo ${photoIndex + 1} of ${photoCount}` }}
-                fallbackIcon={categoryIcon(listing)}
-                eager
-                className="h-full w-full !object-contain"
-              />
-              {photoCount > 1 && (
-                <>
-                  <button type="button" onClick={() => showPhoto(-1)} aria-label="Previous photo" className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-ink-950/60 p-2 text-white hover:bg-ink-950">
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                  <button type="button" onClick={() => showPhoto(1)} aria-label="Next photo" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-ink-950/60 p-2 text-white hover:bg-ink-950">
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                  <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-md bg-ink-950/70 px-2 py-0.5 text-xs font-semibold text-white">
-                    {photoIndex + 1} / {photoCount}
-                  </span>
-                </>
-              )}
-            </div>
-            {photoCount > 1 && (
-              <ul className="flex gap-1.5 overflow-x-auto p-2" aria-label="All photos">
-                {listing.photos.map((path, index) => (
-                  <li key={path} className="shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setPhotoIndex(index)}
-                      aria-label={`Show photo ${index + 1}`}
-                      aria-current={index === photoIndex ? 'true' : undefined}
-                      className={cx('block h-14 w-14 overflow-hidden rounded-lg ring-2 transition', index === photoIndex ? 'ring-accent-400' : 'ring-transparent opacity-70 hover:opacity-100')}
-                    >
-                      <img src={listingPhotoUrl(path)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          <PhotoGallery urls={listing.photos.map(listingPhotoUrl)} alt={listing.title} fallbackIcon={categoryIcon(listing)} />
 
           {/* Details and actions */}
           <div className="flex flex-col gap-4 p-5 sm:p-6">

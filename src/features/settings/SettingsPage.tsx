@@ -81,7 +81,8 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
           on public posts or in Chat, unless you tick &quot;Show my phone number&quot; on a Marketplace item: then logged-in members can see it on that item
           while it is for sale. Chats can only be read by the two people in them. Pictures you post in the Community can be seen by logged-in members, and
           Marketplace photos by anyone viewing the item. Preferences on this page stay on this device. CV and cover letter files are stored privately: only you, the employer you applied to and
-          the JobDrop team can open them. Posting fees are paid on Stripe's secure page; JobDrop never sees your card details.
+          the JobDrop team can open them. Posting fees and JobDrop Shop orders are paid on Stripe's secure page; JobDrop never sees your card details. The
+          JobDrop team uses your name, delivery address and phone number only to send or hand over your Shop order.
         </div>
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           {confirmReset ? (
@@ -189,7 +190,8 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
           ))}
         </ul>
         <p className="mt-3 text-sm text-red-900/80 dark:text-red-200/80">
-          Quick jobs you were chosen for go back to New, so the customer can find someone else. Deleted accounts can't be brought back.
+          Quick jobs you were chosen for go back to New, so the customer can find someone else. Records of things you bought in the JobDrop Shop are kept,
+          without your account, because the law requires sales records. Deleted accounts can't be brought back.
         </p>
       </div>
 

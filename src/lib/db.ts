@@ -9,6 +9,7 @@ import type {
   ComplaintReport,
   Conversation,
   DailyActivity,
+  Fulfilment,
   ItemCondition,
   ItemStatus,
   JobAdvert,
@@ -21,6 +22,7 @@ import type {
   NewJobApplication,
   NewMarketListing,
   NewServiceRequest,
+  NewShopProduct,
   NewWorker,
   OfferState,
   PaymentStatus,
@@ -30,6 +32,9 @@ import type {
   RequestStatus,
   Role,
   ServiceRequest,
+  ShopOrder,
+  ShopOrderStatus,
+  ShopProduct,
   SiteReview,
   SiteStats,
   Timing,
@@ -380,6 +385,133 @@ export const marketListingWrite = (input: NewMarketListing, photos: string[]) =>
     show_phone: input.showPhone,
   };
 };
+
+export interface ShopProductRow {
+  id: string;
+  title: string;
+  description: string;
+  category: MarketCategory;
+  condition: ItemCondition;
+  price: number | string;
+  delivery_price: number | string | null;
+  collection_available: boolean;
+  collection_note: string | null;
+  stock: number;
+  /** Worked out by the database: see available_stock in supabase/009_shop.sql. */
+  available_stock?: number | null;
+  photos: string[] | null;
+  published: boolean;
+  created_at: string;
+}
+
+/** Products with how many can be bought right now. */
+export const SHOP_PRODUCT_COLUMNS = '*,available_stock';
+
+export const toShopProduct = (row: ShopProductRow): ShopProduct => ({
+  id: row.id,
+  title: row.title,
+  description: row.description,
+  category: row.category,
+  condition: row.condition,
+  price: Number(row.price),
+  deliveryPrice: row.delivery_price === null ? null : Number(row.delivery_price),
+  collectionAvailable: row.collection_available,
+  collectionNote: row.collection_note ?? '',
+  stock: row.stock,
+  available: row.available_stock ?? row.stock,
+  photos: row.photos ?? [],
+  published: row.published,
+  createdAt: row.created_at,
+});
+
+export const shopProductWrite = (input: NewShopProduct, photos: string[]) => ({
+  title: input.title,
+  description: input.description,
+  category: input.category,
+  condition: input.condition,
+  price: input.price,
+  delivery_price: input.deliveryPrice,
+  collection_available: input.collectionAvailable,
+  collection_note: input.collectionAvailable ? input.collectionNote : '',
+  stock: input.stock,
+  photos,
+  published: input.published,
+});
+
+export interface ShopOrderItemRow {
+  id: string;
+  product_id: string | null;
+  title: string;
+  photo: string | null;
+  unit_pence: number;
+  quantity: number;
+}
+
+export interface ShopOrderRow {
+  id: string;
+  order_number: number;
+  user_id: string | null;
+  buyer_name: string;
+  buyer_email: string;
+  status: ShopOrderStatus;
+  fulfilment: Fulfilment;
+  items_pence: number;
+  delivery_pence: number;
+  total_pence: number;
+  ship_name: string | null;
+  ship_line1: string | null;
+  ship_line2: string | null;
+  ship_city: string | null;
+  ship_postcode: string | null;
+  ship_country: string | null;
+  phone: string | null;
+  staff_note: string | null;
+  created_at: string;
+  paid_at: string | null;
+  dispatched_at: string | null;
+  completed_at: string | null;
+  shop_order_items: ShopOrderItemRow[] | null;
+}
+
+/** Orders with their items, newest first. */
+export const SHOP_ORDER_COLUMNS = '*,shop_order_items(*)';
+
+export const toShopOrder = (row: ShopOrderRow): ShopOrder => ({
+  id: row.id,
+  orderNumber: row.order_number,
+  userId: row.user_id,
+  buyerName: row.buyer_name,
+  buyerEmail: row.buyer_email,
+  status: row.status,
+  fulfilment: row.fulfilment,
+  itemsPence: row.items_pence,
+  deliveryPence: row.delivery_pence,
+  totalPence: row.total_pence,
+  shipping: row.ship_line1
+    ? {
+        name: row.ship_name ?? '',
+        line1: row.ship_line1,
+        line2: row.ship_line2 ?? '',
+        city: row.ship_city ?? '',
+        postcode: row.ship_postcode ?? '',
+        country: row.ship_country ?? '',
+      }
+    : null,
+  phone: row.phone ?? '',
+  staffNote: row.staff_note ?? '',
+  createdAt: row.created_at,
+  paidAt: row.paid_at,
+  dispatchedAt: row.dispatched_at,
+  completedAt: row.completed_at,
+  items: (row.shop_order_items ?? []).map((item) => ({
+    id: item.id,
+    productId: item.product_id,
+    title: item.title,
+    photo: item.photo,
+    unitPence: item.unit_pence,
+    quantity: item.quantity,
+  })),
+});
 
 export interface JobApplicationRow {
   id: string;
