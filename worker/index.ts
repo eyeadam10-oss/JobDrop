@@ -632,6 +632,8 @@ async function sendNotificationEmails(env: Env): Promise<void> {
       headers: {
         Authorization: `Bearer ${env.RESEND_API_KEY}`,
         'Content-Type': 'application/json',
+        // Resend turns away requests without one (403).
+        'User-Agent': 'jobdrop-notifications/1.0',
         // If this email was sent but not recorded, a second try sends nothing twice.
         'Idempotency-Key': `jobdrop-${item.id}`,
       },
