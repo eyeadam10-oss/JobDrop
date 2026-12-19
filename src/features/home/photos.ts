@@ -1,5 +1,5 @@
 import type { PhotoInfo } from '@/components/ui/Photo';
-import type { Trade } from '@/types';
+import type { HomeTrade } from '@/constants';
 
 // Front-page photos, served from public/images. To use your own, replace a file and keep its name.
 // A missing file shows a coloured panel instead, so the page never breaks.
@@ -21,7 +21,7 @@ export const PHOTOS = {
   },
 } satisfies Record<string, PhotoInfo>;
 
-export const TRADE_PHOTOS: Record<Trade, PhotoInfo> = {
+export const TRADE_PHOTOS: Record<HomeTrade, PhotoInfo> = {
   Cleaner: { src: '/images/cleaning.jpg', alt: 'A cleaner mopping a tiled kitchen floor', position: 'center 70%' },
   'Car Detailer': { src: '/images/car-detailing.jpg', alt: 'A car bonnet being polished by hand with a cloth' },
   Landscaper: { src: '/images/landscaping.jpg', alt: 'A lawn being mowed in a front garden', position: 'center 55%' },

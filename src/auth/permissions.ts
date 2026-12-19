@@ -2,7 +2,7 @@
 // these only decide which pages and buttons to show.
 import type { Page, Profile } from '@/types';
 
-/** Visitors who are not logged in see only the front page, the two dashboards, the Market, the Shop (and their basket), the Terms and Conditions and the Privacy Policy. */
+/** Visitors who are not logged in see only the front page, the two dashboards, Find a worker and worker profiles, the Market, the Shop (and their basket), the Terms and Conditions and the Privacy Policy. */
 export function canViewPage(page: Page, profile: Profile | null): boolean {
   switch (page) {
     case 'home':
@@ -13,7 +13,12 @@ export function canViewPage(page: Page, profile: Profile | null): boolean {
     case 'market':
     case 'shop':
     case 'shop-basket':
+    case 'workers':
+    case 'worker-profile':
       return true;
+    // Only Workers have a profile to fill in.
+    case 'my-worker-profile':
+      return canTakeWork(profile);
     case 'jobs-advertise':
     case 'local-post':
     case 'my-quick-jobs':
@@ -35,7 +40,7 @@ export function canViewPage(page: Page, profile: Profile | null): boolean {
 /** Customers / employers post quick jobs and job adverts. */
 export const canPost = (profile: Profile | null) => profile?.role === 'customer';
 
-/** Workers / job seekers pick up quick jobs, apply for jobs and list their availability. */
+/** Workers / job seekers pick up quick jobs, apply for jobs, list their availability and have a worker profile. */
 export const canTakeWork = (profile: Profile | null) => profile?.role === 'worker';
 
 /** The poster of a post, or an admin, can remove it or change its status. */

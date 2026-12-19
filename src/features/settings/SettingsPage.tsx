@@ -97,7 +97,8 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
           on public posts or in Chat, unless you tick &quot;Show my phone number&quot; on a Marketplace item: then logged-in members can see it on that item
           while it is for sale. Chats can only be read by the two people in them. Community posts, group chat messages and their pictures can be seen by logged-in members, and
-          Marketplace photos by anyone viewing the item. Appearance and posting defaults stay on this device; your email choices are saved with your account. Notification emails are sent through our email provider and never include what people wrote. CV and cover letter files are stored privately: only you, the employer you applied to and
+          Marketplace photos by anyone viewing the item. If you are a worker and tick &quot;Show my profile&quot;, anyone can see your worker profile and its
+          photos; your phone number and email are never on it. Appearance and posting defaults stay on this device; your email choices are saved with your account. Notification emails are sent through our email provider and never include what people wrote. CV and cover letter files are stored privately: only you, the employer you applied to and
           the JobDrop team can open them. Posting fees and JobDrop Shop orders are paid on Stripe's secure page; JobDrop never sees your card details. The
           JobDrop team uses your name, delivery address and phone number only to send or hand over your Shop order.
           {' '}
@@ -227,6 +228,7 @@ function EmailNotifications({ profile }: { profile: Profile }) {
 const DELETED_ITEMS = [
   'Your account, name and phone number',
   'Quick jobs, job adverts and Marketplace items you posted, with their photos',
+  'Your worker profile and its photos',
   'Your job applications',
   'Your chats, which also disappear for the other person',
   'Your Community posts, group chat messages, pictures, comments and likes',

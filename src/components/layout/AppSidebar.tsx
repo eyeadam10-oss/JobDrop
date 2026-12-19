@@ -60,6 +60,8 @@ const MAIN_GROUPS: NavGroup[] = [
       { page: 'local-board', label: 'Dashboard', hint: 'Find jobs to pick up', count: 'requests' },
       { page: 'local-post', label: 'Post a Quick Job', hint: 'Get help from local pros' },
       { page: 'my-quick-jobs', label: 'My Quick Jobs', hint: 'Drafts, payments and edits' },
+      { page: 'workers', label: 'Find a worker', hint: 'Local pros and their work' },
+      { page: 'my-worker-profile', label: 'My worker profile', hint: 'Show customers your work' },
     ],
   },
   {
@@ -117,6 +119,7 @@ const PAGE_LABELS = new Map<Page, string>([
   ...SYSTEM_ITEMS.map((item): [Page, string] => [item.page, item.label]),
   ['terms', 'Terms and Conditions'],
   ['privacy', 'Privacy Policy'],
+  ['worker-profile', 'Quick Jobs · Worker profile'],
 ]);
 
 interface Props {

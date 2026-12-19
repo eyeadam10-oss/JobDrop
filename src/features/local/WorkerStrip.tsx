@@ -9,10 +9,12 @@ interface Props {
   /** Only workers can list their availability. */
   canAdd: boolean;
   onAddWorker: (worker: NewWorker) => Promise<void>;
+  /** Opens a worker's profile, if they have one the visitor can see. */
+  profileOpener: (userId: string) => (() => void) | null;
 }
 
 /** "Available Local Pros Today": the list of workers, plus a form for workers to add themselves. */
-export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
+export default function WorkerStrip({ workers, canAdd, onAddWorker, profileOpener }: Props) {
   const [showForm, setShowForm] = useState(false);
 
   return (
@@ -56,27 +58,37 @@ export default function WorkerStrip({ workers, canAdd, onAddWorker }: Props) {
 
       {workers.length > 0 && (
         <ul className="mt-4 flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
-          {workers.map((worker) => (
-            <li key={worker.id} className="min-w-[240px] snap-start rounded-xl bg-ink-800 p-4 ring-1 ring-ink-700 sm:min-w-0">
-              <p className="text-sm font-semibold text-white">{worker.name}</p>
-              <p className="mt-0.5 text-xs text-ink-400">
-                {TRADE_STYLES[worker.trade].icon} {worker.trade} · {worker.area}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1">
-                {DAYS.map((day) => (
-                  <span
-                    key={day}
-                    className={cx(
-                      'rounded px-1.5 py-0.5 text-[10px] font-bold',
-                      worker.days.includes(day) ? 'bg-amber-500 text-ink-900' : 'bg-ink-700 text-ink-500',
-                    )}
-                  >
-                    {day}
-                  </span>
-                ))}
-              </div>
-            </li>
-          ))}
+          {workers.map((worker) => {
+            const openProfile = profileOpener(worker.userId);
+            return (
+              <li key={worker.id} className="min-w-[240px] snap-start rounded-xl bg-ink-800 p-4 ring-1 ring-ink-700 sm:min-w-0">
+                <p className="flex items-center justify-between gap-2 text-sm font-semibold text-white">
+                  {worker.name}
+                  {openProfile && (
+                    <button type="button" onClick={openProfile} className="shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-amber-400 transition hover:bg-ink-700 hover:text-amber-300">
+                      View profile
+                    </button>
+                  )}
+                </p>
+                <p className="mt-0.5 text-xs text-ink-400">
+                  {TRADE_STYLES[worker.trade].icon} {worker.trade} · {worker.area}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-1">
+                  {DAYS.map((day) => (
+                    <span
+                      key={day}
+                      className={cx(
+                        'rounded px-1.5 py-0.5 text-[10px] font-bold',
+                        worker.days.includes(day) ? 'bg-amber-500 text-ink-900' : 'bg-ink-700 text-ink-500',
+                      )}
+                    >
+                      {day}
+                    </span>
+                  ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

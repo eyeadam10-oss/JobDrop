@@ -1,9 +1,14 @@
 import { formatPrice } from '@/lib/utils';
 import type { ChatMessage, ChatStatus, Conversation } from '@/types';
 
-/** The two sides of a chat: the customer and Worker of a quick job, or the seller and buyer of a Marketplace item. */
+/**
+ * The two sides of a chat: the customer and Worker of a quick job, the seller and buyer of a Marketplace item,
+ * or, for a message sent from a worker's profile, the member who wrote and the Worker.
+ */
 export function chatRoles(conversation: Conversation) {
-  return conversation.topic === 'item' ? { poster: 'Seller', responder: 'Buyer' } : { poster: 'Customer', responder: 'Worker' };
+  if (conversation.topic === 'item') return { poster: 'Seller', responder: 'Buyer' };
+  if (conversation.topic === 'direct') return { poster: 'Member', responder: 'Worker' };
+  return { poster: 'Customer', responder: 'Worker' };
 }
 
 /** The other person in a chat, from the logged-in person's side. */
@@ -74,6 +79,7 @@ export const CHAT_STATUS_META: Record<ChatStatus, { label: string; classes: stri
 /** Why a chat can no longer be used, from the logged-in person's side. */
 export function closedText(conversation: Conversation, userId: string): string {
   const iAmResponder = conversation.workerId === userId;
+  if (conversation.topic === 'direct') return 'This chat is closed. Message the worker from their profile to start it again.';
   if (conversation.topic === 'item') {
     switch (conversation.status) {
       case 'declined':

@@ -72,6 +72,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
       else openAuth('signup', 'Create a free account to join the JobDrop Community.');
     },
     openTrade: onOpenTrade,
+    findWorker: () => onNavigate('workers'),
     searchJobs: onSearchJobs,
     leaveReview: () => {
       if (signedIn) setReviewOpen(true);

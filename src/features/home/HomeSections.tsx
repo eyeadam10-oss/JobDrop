@@ -22,6 +22,7 @@ import {
   Trees,
   Truck,
   UserRound,
+  UserSearch,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -29,7 +30,7 @@ import { useAuth } from '@/auth/authContext';
 import { Photo, type PhotoInfo } from '@/components/ui/Photo';
 import { Reveal } from '@/components/ui/Reveal';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
-import { TRADES } from '@/constants';
+import { HOME_TRADES, TRADE_STYLES, TRADES, type HomeTrade } from '@/constants';
 import { cx } from '@/lib/utils';
 import type { JobAdvert, ServiceRequest, Trade } from '@/types';
 import { SectionHeading, sectionClass, type HomeActions } from './homeUi';
@@ -516,7 +517,7 @@ function CommunityPreview() {
 
 // Trades gallery
 
-const TRADE_INFO: Record<Trade, { blurb: string; icon: LucideIcon }> = {
+const TRADE_INFO: Record<HomeTrade, { blurb: string; icon: LucideIcon }> = {
   Cleaner: { blurb: 'Homes, offices and end-of-tenancy cleans', icon: Sparkles },
   'Car Detailer': { blurb: 'Washes, valets and full details', icon: Car },
   Landscaper: { blurb: 'Patios, lawns and garden makeovers', icon: Trees },
@@ -530,14 +531,19 @@ export function TradesGallery({ actions }: { actions: HomeActions }) {
       <Reveal>
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <SectionHeading eyebrow="Browse by trade" title="Whatever the job, there is a local pro." />
-          <button type="button" onClick={actions.openBoard} className={cx(secondaryButtonClass, 'shrink-0 rounded-xl px-4 py-2.5 text-sm')}>
-            <Search className="h-4 w-4" /> See all quick jobs
-          </button>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <button type="button" onClick={actions.findWorker} className={cx(secondaryButtonClass, 'rounded-xl px-4 py-2.5 text-sm')}>
+              <UserSearch className="h-4 w-4" /> Find a worker
+            </button>
+            <button type="button" onClick={actions.openBoard} className={cx(secondaryButtonClass, 'rounded-xl px-4 py-2.5 text-sm')}>
+              <Search className="h-4 w-4" /> See all quick jobs
+            </button>
+          </div>
         </div>
       </Reveal>
 
       <div className="mt-10 grid auto-rows-[13rem] grid-cols-2 gap-4 md:grid-cols-4">
-        {TRADES.map((trade, index) => {
+        {HOME_TRADES.map((trade, index) => {
           const info = TRADE_INFO[trade];
           return (
             <Reveal key={trade} delay={index * 80} className={cx(index === 0 && 'col-span-2 row-span-2')}>
@@ -563,6 +569,23 @@ export function TradesGallery({ actions }: { actions: HomeActions }) {
           );
         })}
       </div>
+
+      <Reveal>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-sm font-semibold text-ink-600 dark:text-ink-300">More trades:</span>
+          {TRADES.filter((trade) => !(HOME_TRADES as readonly Trade[]).includes(trade)).map((trade) => (
+            <button
+              key={trade}
+              type="button"
+              onClick={() => actions.openTrade(trade)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-ink-200 bg-white px-3 py-1.5 text-sm font-medium text-ink-700 transition hover:border-accent-500 hover:text-accent-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 dark:border-ink-700 dark:bg-ink-900 dark:text-ink-200 dark:hover:border-accent-400 dark:hover:text-accent-300"
+            >
+              <span aria-hidden="true">{TRADE_STYLES[trade].icon}</span>
+              {trade}
+            </button>
+          ))}
+        </div>
+      </Reveal>
     </section>
   );
 }

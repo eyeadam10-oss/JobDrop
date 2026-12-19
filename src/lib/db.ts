@@ -43,6 +43,7 @@ import type {
   Trade,
   VehicleType,
   Worker,
+  WorkerProfile,
 } from '@/types';
 
 interface QueryResult {
@@ -243,6 +244,42 @@ export const toCommunityPost = (row: CommunityPostRow, likedByMe: boolean): Comm
   likeCount: row.community_likes?.[0]?.count ?? 0,
   commentCount: row.community_comments?.[0]?.count ?? 0,
   likedByMe,
+});
+
+export interface WorkerProfileRow {
+  user_id: string;
+  name: string;
+  headline: string;
+  about: string;
+  trades: string[] | null;
+  area: string;
+  travel_miles: number | null;
+  days: string[] | null;
+  photo_path: string | null;
+  work_photos: string[] | null;
+  visible: boolean;
+  hidden_by_admin: boolean;
+  member_since: string;
+  updated_at: string;
+}
+
+/** jobsAgreed comes from worker_jobs_agreed(), not from the row. */
+export const toWorkerProfile = (row: WorkerProfileRow, jobsAgreed = 0): WorkerProfile => ({
+  userId: row.user_id,
+  name: row.name,
+  headline: row.headline,
+  about: row.about,
+  trades: row.trades ?? [],
+  area: row.area,
+  travelMiles: row.travel_miles,
+  days: row.days ?? [],
+  photoPath: row.photo_path,
+  workPhotos: row.work_photos ?? [],
+  visible: row.visible,
+  hiddenByAdmin: row.hidden_by_admin,
+  memberSince: row.member_since,
+  updatedAt: row.updated_at,
+  jobsAgreed,
 });
 
 export interface ChatGroupRow {

@@ -1,4 +1,19 @@
-export type Trade = 'Cleaner' | 'Car Detailer' | 'Landscaper' | 'Builder' | 'Gardener';
+export type Trade =
+  | 'Cleaner'
+  | 'Car Detailer'
+  | 'Landscaper'
+  | 'Builder'
+  | 'Gardener'
+  | 'Plumber'
+  | 'Electrician'
+  | 'Painter & Decorator'
+  | 'Carpenter'
+  | 'Roofer'
+  | 'Plasterer'
+  | 'Tiler'
+  | 'Handyman'
+  | 'Removals'
+  | 'Window Cleaner';
 export type Timing = 'This Week' | 'Weekends' | 'Flexible' | 'Specific Date';
 export type ContactChannel = 'Website/App message' | 'Email' | 'Phone/SMS' | 'WhatsApp';
 export type RequestStatus = 'new' | 'contacting' | 'matched';
@@ -29,6 +44,9 @@ export type Page =
   | 'my-orders'
   | 'chat'
   | 'community'
+  | 'workers'
+  | 'worker-profile'
+  | 'my-worker-profile'
   | 'settings'
   | 'admin'
   | 'terms'
@@ -308,12 +326,13 @@ export interface StaffInvite {
 /**
  * A private chat between two members (see supabase/004_communication.sql and 008_marketplace.sql).
  * job: a customer and one Worker about one quick job. item: a seller and one buyer about one Marketplace item.
+ * direct: a member who wrote to a Worker from their profile (customer = the member, worker = the Worker).
  * open: being discussed · accepted: price agreed (for a job, this Worker got it) · declined: the poster said no ·
  * withdrawn: the Worker or buyer pulled out · closed: the job or item went to someone else, was sold or was removed.
  */
 export type ChatStatus = 'open' | 'accepted' | 'declined' | 'withdrawn' | 'closed';
 export type OfferState = 'pending' | 'accepted' | 'declined';
-export type ChatTopic = 'job' | 'item';
+export type ChatTopic = 'job' | 'item' | 'direct';
 
 export interface Conversation {
   id: string;
@@ -404,6 +423,45 @@ export interface ChatGroupMessage {
   /** Path of the photo in the "community" storage bucket. */
   imagePath: string | null;
   createdAt: string;
+}
+
+/**
+ * A Worker's public profile (supabase/012_worker_profiles.sql). Anyone can see it once the
+ * Worker ticks "Show my profile", unless the JobDrop team has hidden it. Never holds a phone
+ * number or email address.
+ */
+export interface WorkerProfile {
+  userId: string;
+  name: string;
+  headline: string;
+  about: string;
+  /** Up to 5, in the order the Worker chose. Usually from TRADES. */
+  trades: string[];
+  area: string;
+  /** How far they travel for work, in miles; null if they didn't say. */
+  travelMiles: number | null;
+  /** Days they usually work: Mon … Sun. */
+  days: string[];
+  /** Paths in the "worker-photos" storage bucket. */
+  photoPath: string | null;
+  workPhotos: string[];
+  visible: boolean;
+  hiddenByAdmin: boolean;
+  memberSince: string;
+  updatedAt: string;
+  /** Quick jobs agreed on JobDrop (an offer accepted in Chat). */
+  jobsAgreed: number;
+}
+
+/** What the Worker fills in on My worker profile. */
+export interface WorkerProfileInput {
+  headline: string;
+  about: string;
+  trades: string[];
+  area: string;
+  travelMiles: number | null;
+  days: string[];
+  visible: boolean;
 }
 
 /** Preferences kept in this browser only. */

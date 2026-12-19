@@ -127,17 +127,21 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Pro
                 <BarList
                   title="Quick jobs posted, by trade"
                   play={chartsInView}
-                  items={TRADES.map((trade) => {
-                    const value = stats.byTrade[trade] ?? 0;
-                    return {
-                      key: trade,
-                      label: trade,
-                      value,
-                      icon: <span aria-hidden="true">{TRADE_STYLES[trade].icon}</span>,
-                      onClick: () => actions.openTrade(trade),
-                      actionLabel: `${trade}: ${value} quick jobs. Show these jobs.`,
-                    };
-                  })}
+                  // The busiest trades first; with 15 trades, only the top 8 that have had a job.
+                  items={TRADES.map((trade) => ({ trade, value: stats.byTrade[trade] ?? 0 }))
+                    .filter(({ value }) => value > 0)
+                    .sort((a, b) => b.value - a.value)
+                    .slice(0, 8)
+                    .map(({ trade, value }) => {
+                      return {
+                        key: trade,
+                        label: trade,
+                        value,
+                        icon: <span aria-hidden="true">{TRADE_STYLES[trade].icon}</span>,
+                        onClick: () => actions.openTrade(trade),
+                        actionLabel: `${trade}: ${value} quick jobs. Show these jobs.`,
+                      };
+                    })}
                 />
               ) : (
                 <ChartLocked icon={BarChart3} loading={loading} text={`Trade totals appear once ${SHOW_STATS_FROM.quickJobs} quick jobs have been posted.`} />

@@ -45,7 +45,33 @@ export const TERMS_PATH = '/terms';
 /** The address of the Privacy Policy page: jobdrop.work/privacy. */
 export const PRIVACY_PATH = '/privacy';
 
-export const TRADES: Trade[] = ['Cleaner', 'Car Detailer', 'Landscaper', 'Builder', 'Gardener'];
+export const TRADES: Trade[] = [
+  'Cleaner',
+  'Car Detailer',
+  'Landscaper',
+  'Builder',
+  'Gardener',
+  'Plumber',
+  'Electrician',
+  'Painter & Decorator',
+  'Carpenter',
+  'Roofer',
+  'Plasterer',
+  'Tiler',
+  'Handyman',
+  'Removals',
+  'Window Cleaner',
+];
+
+/** The trades with their own photo on the front page. The others are listed underneath them. */
+export const HOME_TRADES = ['Cleaner', 'Car Detailer', 'Landscaper', 'Builder', 'Gardener'] as const satisfies readonly Trade[];
+export type HomeTrade = (typeof HOME_TRADES)[number];
+
+/** A Worker can list up to this many trades on their profile (the database checks the same). */
+export const MAX_PROFILE_TRADES = 5;
+
+/** The address of the Find a worker page; a profile is at /workers/<account id>. */
+export const WORKERS_PATH = '/workers';
 export const TIMINGS: Timing[] = ['This Week', 'Weekends', 'Flexible', 'Specific Date'];
 export const CHANNELS: ContactChannel[] = ['Website/App message', 'Email', 'Phone/SMS', 'WhatsApp'];
 export const JOB_TYPES: JobType[] = ['Full-time', 'Part-time', 'Temporary', 'Apprenticeship'];
@@ -89,4 +115,14 @@ export const TRADE_STYLES: Record<Trade, { icon: string; badge: string }> = {
   Landscaper: { icon: '🌿', badge: 'bg-green-50 text-green-700 ring-green-200 dark:bg-green-500/15 dark:text-green-300 dark:ring-green-500/30' },
   Builder: { icon: '🏗️', badge: 'bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-500/15 dark:text-orange-300 dark:ring-orange-500/30' },
   Gardener: { icon: '🌱', badge: 'bg-lime-50 text-lime-700 ring-lime-200 dark:bg-lime-500/15 dark:text-lime-300 dark:ring-lime-500/30' },
+  Plumber: { icon: '🔧', badge: 'bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/30' },
+  Electrician: { icon: '⚡', badge: 'bg-yellow-50 text-yellow-700 ring-yellow-200 dark:bg-yellow-500/15 dark:text-yellow-300 dark:ring-yellow-500/30' },
+  'Painter & Decorator': { icon: '🎨', badge: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200 dark:bg-fuchsia-500/15 dark:text-fuchsia-300 dark:ring-fuchsia-500/30' },
+  Carpenter: { icon: '🪚', badge: 'bg-amber-50 text-amber-700 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30' },
+  Roofer: { icon: '🏠', badge: 'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/30' },
+  Plasterer: { icon: '🪣', badge: 'bg-stone-50 text-stone-700 ring-stone-200 dark:bg-stone-500/15 dark:text-stone-300 dark:ring-stone-500/30' },
+  Tiler: { icon: '🔲', badge: 'bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-500/15 dark:text-teal-300 dark:ring-teal-500/30' },
+  Handyman: { icon: '🛠️', badge: 'bg-slate-50 text-slate-700 ring-slate-200 dark:bg-slate-500/15 dark:text-slate-300 dark:ring-slate-500/30' },
+  Removals: { icon: '📦', badge: 'bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-500/15 dark:text-violet-300 dark:ring-violet-500/30' },
+  'Window Cleaner': { icon: '🪟', badge: 'bg-cyan-50 text-cyan-700 ring-cyan-200 dark:bg-cyan-500/15 dark:text-cyan-300 dark:ring-cyan-500/30' },
 };

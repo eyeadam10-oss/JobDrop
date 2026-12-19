@@ -26,6 +26,8 @@ export interface HomeActions {
   /** Open the Community, or sign up first. */
   openCommunity: () => void;
   openTrade: (trade: Trade) => void;
+  /** Open Find a worker. */
+  findWorker: () => void;
   searchJobs: (query: string) => void;
   leaveReview: () => void;
 }

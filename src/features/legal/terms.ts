@@ -4,7 +4,7 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.6';
+export const TERMS_VERSION = '1.7';
 export const TERMS_LAST_UPDATED = '19 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -219,6 +219,9 @@ export const TERMS_SECTIONS: TermsSection[] = [
       p('JobDrop may remove content, restrict accounts or report suspected illegal activity to the relevant authorities.'),
       p(
         'Community posts and group chats can be read by any logged-in member, so keep them friendly and about work. Members can start up to 3 group chats. The person who starts a group can remove messages and people from it; the JobDrop team can do so in any group.',
+      ),
+      p(
+        'Workers can show a profile with their trades, area and photos of their work. Once a worker chooses to show it, anyone can see it, even without an account, so only include information and photos you are happy to make public and have the right to share. JobDrop does not check workers\' identity, qualifications or insurance: customers should ask about them before work starts. The JobDrop team can hide profiles that break these Terms.',
       ),
     ],
   },

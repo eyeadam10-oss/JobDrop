@@ -11,13 +11,27 @@ interface Props {
   error?: string;
   /** Where saved photos are shown from: the Marketplace's photos unless given (the Shop has its own). */
   photoUrl?: (path: string) => string;
+  /** The most photos allowed (Marketplace: 6). */
+  max?: number;
+  /** The note under the photos. */
+  hint?: string;
+  /** Label the first photo as the cover photo. */
+  showCover?: boolean;
 }
 
-/** Up to six photos: add, remove, and move one forward. The first is the cover photo shown on the Market. */
-export default function ListingPhotosField({ photos, onChange, error, photoUrl = listingPhotoUrl }: Props) {
+/** Up to six photos (or `max`): add, remove, and move one forward. The first is the cover photo shown on the Market. */
+export default function ListingPhotosField({
+  photos,
+  onChange,
+  error,
+  photoUrl = listingPhotoUrl,
+  max = MAX_PHOTOS,
+  hint = 'Use clear photos of the actual item. The first one is the cover; use the arrow to move a photo forward.',
+  showCover = true,
+}: Props) {
   const photoSrc = (photo: ListingPhoto) => (photo.kind === 'saved' ? photoUrl(photo.path) : photo.previewUrl);
   const [pickError, setPickError] = useState('');
-  const room = MAX_PHOTOS - photos.length;
+  const room = max - photos.length;
 
   // Free the previews of photos chosen on this device when the form closes.
   const current = useRef(photos);
@@ -40,7 +54,7 @@ export default function ListingPhotosField({ photos, onChange, error, photoUrl =
       usable.length < files.length
         ? 'Only JPG, PNG or WebP photos can be added.'
         : usable.length > room
-          ? `You can add up to ${MAX_PHOTOS} photos.`
+          ? `You can add up to ${max} photos.`
           : '',
     );
     if (added.length > 0) onChange([...photos, ...added]);
@@ -65,7 +79,7 @@ export default function ListingPhotosField({ photos, onChange, error, photoUrl =
         {photos.map((photo, index) => (
           <li key={photo.kind === 'saved' ? photo.path : photo.previewUrl} className="relative aspect-square overflow-hidden rounded-xl bg-ink-100 ring-1 ring-ink-200 dark:bg-ink-800 dark:ring-ink-700">
             <img src={photoSrc(photo)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
-            {index === 0 && (
+            {showCover && index === 0 && (
               <span className="absolute bottom-1 left-1 rounded-md bg-ink-950/75 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">Cover</span>
             )}
             <div className="absolute right-1 top-1 flex gap-1">
@@ -105,16 +119,14 @@ export default function ListingPhotosField({ photos, onChange, error, photoUrl =
               <ImagePlus className="h-5 w-5" />
               {photos.length === 0 ? 'Add photos' : 'Add more'}
               <span className="font-normal text-ink-400 dark:text-ink-500">
-                {photos.length} of {MAX_PHOTOS}
+                {photos.length} of {max}
               </span>
               <input type="file" accept={LISTING_PHOTO_ACCEPT} multiple onChange={add} className="sr-only" />
             </label>
           </li>
         )}
       </ul>
-      <p className="mt-2 text-xs text-ink-500 dark:text-ink-400">
-        Use clear photos of the actual item. The first one is the cover; use the arrow to move a photo forward.
-      </p>
+      <p className="mt-2 text-xs text-ink-500 dark:text-ink-400">{hint}</p>
       {(pickError || error) && <p className="mt-1.5 text-xs font-medium text-red-600 dark:text-red-400">{pickError || error}</p>}
     </div>
   );

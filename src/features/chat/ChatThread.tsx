@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowLeft, CheckCircle2, Flag, HandCoins, Loader2, LogOut, Send, Tag, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Flag, HandCoins, Loader2, LogOut, Send, Tag, UserRound, X } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { MAX_PRICE } from '@/constants';
@@ -21,6 +21,8 @@ interface Props {
   onBack: () => void;
   onReport: (targetName: string) => void;
   onJobChanged: (requestId: string) => void;
+  /** Given when the other person has a worker profile the logged-in person can open. */
+  onViewProfile?: (userId: string) => void;
 }
 
 /** What the leave button says and asks, for each side of each kind of chat. */
@@ -36,7 +38,7 @@ function leaveTexts(item: boolean, iAmResponder: boolean, otherName: string) {
 }
 
 /** One chat: the messages, the current offer and the message box. */
-export default function ChatThread({ conversation, userId, request, listing, chats, onBack, onReport, onJobChanged }: Props) {
+export default function ChatThread({ conversation, userId, request, listing, chats, onBack, onReport, onJobChanged, onViewProfile }: Props) {
   const { messages, loading, error: loadError, refresh } = useChatMessages(conversation.id);
   const [actionError, setActionError] = useState('');
   const [confirmLeave, setConfirmLeave] = useState(false);
@@ -44,6 +46,8 @@ export default function ChatThread({ conversation, userId, request, listing, cha
   const other = otherPerson(conversation, userId);
   const iAmWorker = conversation.workerId === userId;
   const item = conversation.topic === 'item';
+  /** A message sent from a worker's profile: just talking, with no job or item to agree a price for. */
+  const direct = conversation.topic === 'direct';
   const leaveText = leaveTexts(item, iAmWorker, other.name);
   const summary = item ? listing?.description : request?.details;
   const status = CHAT_STATUS_META[conversation.status];
@@ -90,6 +94,15 @@ export default function ChatThread({ conversation, userId, request, listing, cha
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-ink-900 dark:text-white">
             {other.name} <span className="font-medium text-ink-500 dark:text-ink-400">· {other.role}</span>
+            {onViewProfile && (
+              <button
+                type="button"
+                onClick={() => onViewProfile(other.id)}
+                className="ml-2 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold text-accent-700 transition hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-500/10"
+              >
+                <UserRound className="h-3.5 w-3.5" /> View profile
+              </button>
+            )}
           </p>
           <p className="truncate text-xs text-ink-500 dark:text-ink-400">
             {conversation.jobTitle}
@@ -99,7 +112,7 @@ export default function ChatThread({ conversation, userId, request, listing, cha
         </div>
         <span className={cx('hidden shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 sm:inline-flex', status.classes)}>{status.label}</span>
         <div className="flex shrink-0 items-center gap-1">
-          {conversation.status === 'open' && (
+          {conversation.status === 'open' && !direct && (
             <button
               type="button"
               onClick={() => setConfirmLeave(!confirmLeave)}
@@ -162,7 +175,7 @@ export default function ChatThread({ conversation, userId, request, listing, cha
         </p>
       )}
 
-      {conversation.status === 'open' && <OfferPanel conversation={conversation} userId={userId} otherName={other.name} run={run} chats={chats} />}
+      {conversation.status === 'open' && !direct && <OfferPanel conversation={conversation} userId={userId} otherName={other.name} run={run} chats={chats} />}
 
       {conversation.status === 'accepted' && (
         <p className="flex items-start gap-2 border-t border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300">

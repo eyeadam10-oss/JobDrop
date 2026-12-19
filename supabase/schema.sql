@@ -19,6 +19,7 @@
 --   009_shop.sql           JobDrop Shop: products, basket orders, Shop orders
 --   010_notifications.sql  email notifications (chat, applications, reminders)
 --   011_group_chats.sql    Community group chats (needs 004 first)
+--   012_worker_profiles.sql Worker profiles, Find a worker and direct messages (needs 004 and 008 first)
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003, run
@@ -26,6 +27,8 @@
 -- 008_marketplace.sql again after re-running 004 or 007. 009_shop.sql
 -- needs 008 to have been run first. Run 010_notifications.sql again after
 -- re-running this file (it resets who may change which profile details).
+-- Run 012_worker_profiles.sql again after re-running 004 or 008 (they reset
+-- the chat topics and price offers that 012 changes).
 -- =====================================================================
 
 

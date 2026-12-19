@@ -23,10 +23,13 @@ interface Props {
   onReport: (targetName: string) => void;
   /** A quick job's status may have changed (offer accepted, Worker withdrew…). */
   onJobChanged: (requestId: string) => void;
+  /** True if this person has a profile the logged-in person can open. */
+  hasProfile: (userId: string) => boolean;
+  onViewProfile: (userId: string) => void;
 }
 
-/** Communication → Chat: every conversation about quick jobs and Marketplace items, with offers. */
-export default function ChatPage({ chats, requests, listings, initialConversationId, onOpenBoard, onReport, onJobChanged }: Props) {
+/** Communication → Chat: every conversation about quick jobs and Marketplace items (with offers), and messages sent from worker profiles. */
+export default function ChatPage({ chats, requests, listings, initialConversationId, onOpenBoard, onReport, onJobChanged, hasProfile, onViewProfile }: Props) {
   const { profile } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId);
   const userId = profile?.id ?? '';
@@ -114,6 +117,7 @@ export default function ChatPage({ chats, requests, listings, initialConversatio
             onBack={() => setSelectedId(null)}
             onReport={onReport}
             onJobChanged={onJobChanged}
+            onViewProfile={hasProfile(otherPerson(selected, userId).id) ? onViewProfile : undefined}
           />
         ) : (
           <div className="hidden flex-col items-center justify-center gap-2 p-8 text-center lg:flex">

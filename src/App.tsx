@@ -30,11 +30,15 @@ import MyOrders from '@/features/shop/MyOrders';
 import ShopPage from '@/features/shop/ShopPage';
 import PrivacyPage from '@/features/legal/PrivacyPage';
 import TermsPage from '@/features/legal/TermsPage';
-import { PRIVACY_PATH, STAFF_PATH, TERMS_PATH } from '@/constants';
+import FindWorkers from '@/features/workers/FindWorkers';
+import MyWorkerProfile from '@/features/workers/MyWorkerProfile';
+import WorkerProfilePage from '@/features/workers/WorkerProfilePage';
+import { PRIVACY_PATH, STAFF_PATH, TERMS_PATH, WORKERS_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { useShop } from '@/hooks/useShop';
+import { useWorkerProfiles } from '@/hooks/useWorkerProfiles';
 import { isLive, isPaid } from '@/lib/listing';
 import {
   cancelShopCheckout,
@@ -51,11 +55,19 @@ import type { ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, P
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
 const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').toLowerCase() === path;
 
+/** The worker whose profile the site was opened at (jobdrop.work/workers/<account id>), or null. */
+function workerFromAddress(): string | null {
+  const match = /^\/workers\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(window.location.pathname);
+  return match ? match[1].toLowerCase() : null;
+}
+
 /** The page asked for by the address the site was opened at, or null for the plain site address. */
 function pageFromAddress(): Page | null {
   if (openedAt(STAFF_PATH)) return 'admin';
   if (openedAt(TERMS_PATH)) return 'terms';
   if (openedAt(PRIVACY_PATH)) return 'privacy';
+  if (openedAt(WORKERS_PATH)) return 'workers';
+  if (workerFromAddress()) return 'worker-profile';
   return null;
 }
 
@@ -101,6 +113,9 @@ export default function App() {
   const groups = useGroupChats(auth.profile);
   const market = useMarketplace(auth.profile, auth.ready);
   const shop = useShop(auth.profile, auth.ready);
+  const workers = useWorkerProfiles(auth.profile, auth.ready);
+  /** The worker profile to show on the worker-profile page. */
+  const [workerTarget, setWorkerTarget] = useState<string | null>(workerFromAddress);
   /** Set when the site was opened from a link in a notification email. */
   const [emailLink] = useState(readEmailLink);
   /** Chat to open when going to the Chat page, e.g. after picking up a job. */
@@ -149,8 +164,19 @@ export default function App() {
   const page = canViewPage(wanted, auth.profile) ? wanted : automaticPage;
   const atStaffAddress = staffGate || page === 'admin';
 
-  // Keep the address bar in step: /admin for the staff pages, /terms and /privacy for the legal pages, the plain site address otherwise.
-  const address = atStaffAddress ? STAFF_PATH : page === 'terms' ? TERMS_PATH : page === 'privacy' ? PRIVACY_PATH : '/';
+  // Keep the address bar in step: /admin for the staff pages, /terms and /privacy for the legal pages,
+  // /workers and /workers/<id> for Find a worker and a profile (so they can be shared), the plain site address otherwise.
+  const address = atStaffAddress
+    ? STAFF_PATH
+    : page === 'terms'
+      ? TERMS_PATH
+      : page === 'privacy'
+        ? PRIVACY_PATH
+        : page === 'workers'
+          ? WORKERS_PATH
+          : page === 'worker-profile' && workerTarget
+            ? `${WORKERS_PATH}/${workerTarget}`
+            : '/';
   useEffect(() => {
     if (window.location.pathname !== address) window.history.replaceState(null, '', address + window.location.search);
   }, [address]);
@@ -192,6 +218,15 @@ export default function App() {
 
   const contactSeller = async (listingId: string, note: string) => {
     openChat(await chats.contactSeller(listingId, note));
+  };
+
+  const openWorkerProfile = (workerId: string) => {
+    setWorkerTarget(workerId);
+    navigate('worker-profile');
+  };
+
+  const messageWorker = async (workerId: string, note: string) => {
+    openChat(await chats.contactWorker(workerId, note));
   };
 
   // When one of my chats changes status (picked up, agreed, withdrawn…), its quick job's status
@@ -444,6 +479,7 @@ export default function App() {
             onRemoveRequest={(id) => runAction(removeRequest(id))}
             onReport={openReport}
             onAddWorker={data.addWorker}
+            profileOpener={(userId) => (workers.profileToOpen(userId) ? () => openWorkerProfile(userId) : null)}
           />
         );
 
@@ -558,6 +594,46 @@ export default function App() {
             onOpenBoard={() => navigateFromMenu('local-board')}
             onReport={openReport}
             onJobChanged={(requestId) => void data.refreshRequest(requestId)}
+            hasProfile={(userId) => workers.profileToOpen(userId) !== null}
+            onViewProfile={openWorkerProfile}
+          />
+        );
+
+      case 'workers':
+        return (
+          <FindWorkers
+            profiles={workers.profiles}
+            loaded={workers.loaded}
+            notSetUp={workers.notSetUp}
+            loadError={workers.loadError}
+            onOpen={openWorkerProfile}
+            onEditMine={() => navigateFromMenu('my-worker-profile')}
+          />
+        );
+
+      case 'worker-profile':
+        return (
+          <WorkerProfilePage
+            key={workerTarget ?? 'none'}
+            profile={workerTarget ? (workers.profiles.find((item) => item.userId === workerTarget) ?? null) : null}
+            loaded={workers.loaded}
+            onBack={() => navigateFromMenu('workers')}
+            onMessage={messageWorker}
+            onEdit={() => navigateFromMenu('my-worker-profile')}
+            onPostJob={() => navigateFromMenu('local-post')}
+            onReport={openReport}
+            onSetHidden={workers.setHidden}
+          />
+        );
+
+      case 'my-worker-profile':
+        return (
+          <MyWorkerProfile
+            profile={workers.myProfile}
+            loaded={workers.loaded}
+            notSetUp={workers.notSetUp}
+            onSave={workers.saveMyProfile}
+            onView={() => auth.profile && openWorkerProfile(auth.profile.id)}
           />
         );
 
