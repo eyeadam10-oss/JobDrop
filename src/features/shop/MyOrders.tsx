@@ -6,6 +6,7 @@ import { MyPostCard } from '@/features/myposts/MyPostParts';
 import { cx } from '@/lib/utils';
 import type { ShopOrder } from '@/types';
 import { OrderDestination, OrderHeading, OrderItems } from './OrderParts';
+import { ShopWorkInProgressNotice } from './ShopNotice';
 import { orderStatusHelp } from './shopOptions';
 
 interface Props {
@@ -20,12 +21,15 @@ interface Props {
 /** JobDrop Shop → My Orders: what the member bought and where each order is up to. */
 export default function MyOrders({ orders, loaded, highlightId, onBrowse }: Props) {
   const header = (
-    <PageHeader
-      eyebrow="JobDrop Shop"
-      eyebrowIcon={<ShoppingBag />}
-      title="My Orders"
-      description="Everything you've bought from the JobDrop Shop, and where each order is up to."
-    />
+    <>
+      <PageHeader
+        eyebrow="JobDrop Shop"
+        eyebrowIcon={<ShoppingBag />}
+        title="My Orders"
+        description="Everything you've bought from the JobDrop Shop, and where each order is up to."
+      />
+      <ShopWorkInProgressNotice />
+    </>
   );
 
   if (!loaded) {

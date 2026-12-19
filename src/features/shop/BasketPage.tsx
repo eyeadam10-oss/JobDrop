@@ -11,6 +11,7 @@ import { categoryIcon } from '@/features/market/marketOptions';
 import { cx, errorMessage, formatPrice } from '@/lib/utils';
 import type { BasketLine, Fulfilment, ShopProduct } from '@/types';
 import { QuantityStepper } from './QuantityStepper';
+import { ShopWorkInProgressNotice } from './ShopNotice';
 import { formatPence, penceOf, SHOP_RULES, SHOP_RULES_TITLE, summariseBasket, type BasketRow } from './shopOptions';
 import { shopPhotoUrl } from './shopPhotos';
 
@@ -43,7 +44,12 @@ export default function BasketPage({ products, basket, loaded, onSetQuantity, on
   const totalPence = summary.itemsPence + deliveryPence;
   const collectionNotes = [...new Set(summary.rows.map((row) => row.product.collectionNote.trim()).filter(Boolean))];
 
-  const header = <PageHeader eyebrow="JobDrop Shop" eyebrowIcon={<ShoppingBag />} title="Basket" description="Check your items, choose delivery or collection, then pay securely by card." />;
+  const header = (
+    <>
+      <PageHeader eyebrow="JobDrop Shop" eyebrowIcon={<ShoppingBag />} title="Basket" description="Check your items, choose delivery or collection, then pay securely by card." />
+      <ShopWorkInProgressNotice />
+    </>
+  );
 
   if (!loaded) {
     return (

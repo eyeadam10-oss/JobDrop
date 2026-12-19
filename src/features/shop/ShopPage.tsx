@@ -10,6 +10,7 @@ import { cx, plural } from '@/lib/utils';
 import type { BasketLine, MarketCategory, ShopProduct } from '@/types';
 import ProductCard from './ProductCard';
 import ProductDetail from './ProductDetail';
+import { ShopWorkInProgressNotice } from './ShopNotice';
 import { formatPence, SHOP_DESCRIPTION, SHOP_RULES, SHOP_RULES_TITLE, summariseBasket } from './shopOptions';
 
 type Sort = 'newest' | 'price-low' | 'price-high';
@@ -56,7 +57,12 @@ export default function ShopPage({ products, basket, loaded, notSetUp, loadError
     });
   }, [products, category, search, sort]);
 
-  const header = <PageHeader eyebrow="JobDrop Shop" eyebrowIcon={<ShoppingBag />} title="Shop" description={SHOP_DESCRIPTION} />;
+  const header = (
+    <>
+      <PageHeader eyebrow="JobDrop Shop" eyebrowIcon={<ShoppingBag />} title="Shop" description={SHOP_DESCRIPTION} />
+      <ShopWorkInProgressNotice />
+    </>
+  );
 
   if (notSetUp) {
     return (
