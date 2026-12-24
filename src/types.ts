@@ -42,6 +42,8 @@ export type Page =
   | 'shop'
   | 'shop-basket'
   | 'my-orders'
+  | 'build'
+  | 'build-contact'
   | 'chat'
   | 'community'
   | 'workers'
@@ -502,3 +504,37 @@ export interface ApplicationFiles {
 
 /** Photos in the Sell form (or a Shop product form), in order: ones already uploaded (by path) and new ones to upload. */
 export type ListingPhoto = { kind: 'saved'; path: string } | { kind: 'new'; file: File; previewUrl: string };
+
+/** What someone would like JobDrop Build to make for their business (supabase/016_jobdrop_build.sql). */
+export type BuildNeed = 'website' | 'hr' | 'rota' | 'inventory' | 'booking' | 'shop' | 'other';
+/** Where a JobDrop Build request is up to: new → contacted → quoted → in_progress → done, or declined. */
+export type BuildStatus = 'new' | 'contacted' | 'quoted' | 'in_progress' | 'done' | 'declined';
+
+/** A message sent from the JobDrop Build page. Only the JobDrop team can see these. */
+export interface BuildRequest {
+  id: string;
+  /** The sender's JobDrop account, if they were logged in. */
+  userId: string | null;
+  name: string;
+  business: string;
+  email: string;
+  phone: string;
+  website: string;
+  needs: BuildNeed[];
+  message: string;
+  status: BuildStatus;
+  staffNote: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** What the JobDrop Build form sends to the server (worker/index.ts, POST /api/build-request). */
+export interface BuildRequestForm {
+  name: string;
+  business: string;
+  email: string;
+  phone: string;
+  website: string;
+  needs: BuildNeed[];
+  message: string;
+}

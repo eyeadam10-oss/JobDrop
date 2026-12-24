@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
   BriefcaseBusiness,
   ChevronRight,
+  Hammer,
   House,
   LogIn,
   LogOut,
@@ -91,6 +92,15 @@ const MAIN_GROUPS: NavGroup[] = [
       { page: 'shop', label: 'Shop', hint: 'New and used work gear', count: 'products' },
       { page: 'shop-basket', label: 'Basket', hint: 'Pay securely by card', count: 'basket', alertOnly: true, alertLabel: 'in your basket' },
       { page: 'my-orders', label: 'My Orders', hint: 'Track what you bought' },
+    ],
+  },
+  {
+    id: 'build',
+    title: 'JobDrop Build',
+    icon: Hammer,
+    items: [
+      { page: 'build', label: 'What we build', hint: 'Websites and business tools' },
+      { page: 'build-contact', label: 'Message the team', hint: 'Tell us what you need' },
     ],
   },
   {

@@ -79,6 +79,18 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       },
       {
         number: '2.7',
+        title: 'JobDrop Build Requests',
+        blocks: [
+          p(
+            'If you send a message from the JobDrop Build page: your name, business name, email address, phone number, current website, what you would like built and your message. If you are logged in when you send it, we also note your JobDrop account.',
+          ),
+          p(
+            'To stop spam, we also keep a scrambled code made from your IP address, so we can limit how many messages come from one internet connection. The code cannot be turned back into your IP address, and we delete it after 30 days.',
+          ),
+        ],
+      },
+      {
+        number: '2.8',
         title: 'Technical Information',
         blocks: [
           p(
@@ -121,6 +133,11 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
           'Legitimate interests: letting you know when something on JobDrop needs you. You can switch each kind off in Settings → Email notifications',
         ],
         ['Keep payment and order records', 'Legal obligation: tax and accounting law'],
+        [
+          'Reply to a JobDrop Build request, ask you about what you need and send you a quote',
+          'Steps you asked us to take before a contract and, if you go ahead, the contract itself. If you write for a business: legitimate interests, answering an enquiry',
+        ],
+        ['Limit how many JobDrop Build messages come from one internet connection', 'Legitimate interests: preventing spam and misuse'],
         ['Check reports, remove posts that break our rules, and prevent fraud and misuse', 'Legitimate interests: keeping JobDrop safe and working'],
         ['Show your phone number on a Marketplace item', 'Consent: only if you tick the box, and you can untick it at any time'],
         ['Show your profile to logged-in members', 'Legitimate interests: letting the people you deal with on JobDrop see who you are'],
@@ -146,7 +163,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         { label: 'Employers you apply to', text: 'your application, CV and cover letter.' },
         {
           label: 'JobDrop staff',
-          text: 'accounts, posts, applications, reports, payments and Shop orders, when needed to run and moderate the site.',
+          text: 'accounts, posts, applications, reports, payments, Shop orders and JobDrop Build requests, when needed to run and moderate the site and to answer requests.',
         },
         { label: 'The police, HMRC or a court', text: 'only when the law requires us to share information.' },
       ),
@@ -162,8 +179,11 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
             ['Supabase', 'Stores our database, files (photos, CVs) and logins'],
             ['Cloudflare', 'Hosts the website and protects it from attacks'],
             ['Stripe', 'Takes card payments. Stripe also uses some payment data for its own fraud prevention and legal duties'],
-            ['Resend', 'Sends our emails: account emails, such as verification codes and password resets, and the notification emails you can switch off in Settings'],
-            ['Google (Gmail)', 'Our support inbox, when you email us'],
+            [
+              'Resend',
+              'Sends our emails: account emails, such as verification codes and password resets, the notification emails you can switch off in Settings, and JobDrop Build requests to our team',
+            ],
+            ['Google (Gmail)', 'Our support inbox, when you email us, and where JobDrop Build requests are sent'],
           ),
         ],
       },
@@ -191,6 +211,11 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         ['Payment records for posting fees', '6 years, for tax and accounting, even if you delete your account'],
         ['JobDrop Shop orders', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],
         ['Emails you send us', 'Up to 2 years after we have dealt with them'],
+        [
+          'JobDrop Build requests',
+          'Up to 2 years after we last deal with the request. If it becomes a project, its records are kept for 6 years, for tax and accounting',
+        ],
+        ['The scrambled connection code on a JobDrop Build request', '30 days'],
         ['Records of which notification emails we sent you', '90 days'],
         ['Technical logs kept by our providers', 'For short periods, as set by each provider'],
       ),

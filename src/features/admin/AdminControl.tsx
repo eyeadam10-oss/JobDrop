@@ -6,6 +6,7 @@ import {
   ClipboardList,
   FileText,
   Flag,
+  Hammer,
   LayoutDashboard,
   MessageSquare,
   MessagesSquare,
@@ -30,6 +31,8 @@ import type { ShopApi } from '@/hooks/useShop';
 import { cx, plural } from '@/lib/utils';
 import type { ComplaintReport, JobAdvert, JobApplication, MarketListing, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
+import { BuildRequestsHub } from './BuildAdmin';
+import { useBuildRequests } from './useBuildRequests';
 import { CommunityHub } from './CommunityAdmin';
 import { MarketHub } from './MarketAdmin';
 import { ProfilesHub } from './ProfilesAdmin';
@@ -42,7 +45,12 @@ export type AdminTab =
   | 'workers'
   | 'community-posts'
   | 'market-items'
-  | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
+  | 'shop-orders'
+  | 'shop-products'
+  | 'build-requests'
+  | 'complaints'
+  | 'reviews'
+  | 'team';
 
 interface Section {
   id: AdminTab;
@@ -108,6 +116,17 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
     sections: [
       { id: 'shop-orders', label: 'Orders', icon: ReceiptText, description: 'Paid Shop orders: send or hand them over, then mark them as sent.' },
       { id: 'shop-products', label: 'Products', icon: PackageSearch, description: 'Add and edit the products in the JobDrop Shop, and choose which ones are shown.' },
+    ],
+  },
+  {
+    label: 'JobDrop Build',
+    sections: [
+      {
+        id: 'build-requests',
+        label: 'Requests',
+        icon: Hammer,
+        description: 'Messages from businesses who would like a website or tool built. Get in touch, send a quote, and mark where each one is up to.',
+      },
     ],
   },
   {
@@ -185,10 +204,12 @@ export default function AdminControl({
 }: Props) {
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const active = SECTIONS.find((section) => section.id === activeTab) ?? SECTIONS[0];
+  const build = useBuildRequests();
 
   /** Things waiting for the team, shown as counts next to their sections. */
   const waiting: Partial<Record<AdminTab, number>> = {
     'shop-orders': shop.orders.filter(orderNeedsAction).length,
+    'build-requests': build.requests.filter((request) => request.status === 'new').length,
     complaints: reports.filter((report) => report.status !== 'Resolved').length,
     reviews: reviews.filter((review) => !review.approved).length,
   };
@@ -228,6 +249,8 @@ export default function AdminControl({
         return <ShopOrdersHub shop={shop} />;
       case 'shop-products':
         return <ShopProductsHub shop={shop} />;
+      case 'build-requests':
+        return <BuildRequestsHub api={build} />;
       case 'complaints':
         return <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} />;
       case 'reviews':
@@ -326,6 +349,13 @@ function Overview({
 }) {
   const todo: { tab: AdminTab; icon: LucideIcon; count: number; text: (count: number) => string; done: string }[] = [
     { tab: 'shop-orders', icon: ReceiptText, count: waiting['shop-orders'] ?? 0, text: (count) => `${plural(count, 'Shop order')} to send`, done: 'No Shop orders to send' },
+    {
+      tab: 'build-requests',
+      icon: Hammer,
+      count: waiting['build-requests'] ?? 0,
+      text: (count) => `${plural(count, 'new JobDrop Build request')} to answer`,
+      done: 'No new JobDrop Build requests',
+    },
     { tab: 'complaints', icon: Flag, count: waiting.complaints ?? 0, text: (count) => `${plural(count, 'report')} not resolved yet`, done: 'No open reports' },
     { tab: 'reviews', icon: MessageSquare, count: waiting.reviews ?? 0, text: (count) => `${plural(count, 'review')} waiting for approval`, done: 'No reviews waiting' },
   ];

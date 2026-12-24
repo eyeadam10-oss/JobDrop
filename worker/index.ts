@@ -10,10 +10,12 @@
  *   POST /api/shop-confirm    after Stripe sends the buyer back: mark the order as paid
  *   POST /api/shop-cancel     the buyer came back without paying: free the items they were holding
  *   POST /api/stripe-webhook  Stripe's own notice of a payment (records it even if the payer never comes back)
+ *   POST /api/build-request   a message from the JobDrop Build page (anyone, no account needed): saves it and emails the team
  *   GET  /api/health          which settings are in place (yes/no only, never the values)
  *
  * Every 5 minutes (the cron in wrangler.jsonc) it also sends the notification emails
- * that are due: see sendNotificationEmails below and worker/emails.ts.
+ * that are due (see sendNotificationEmails below and worker/emails.ts), and any
+ * JobDrop Build request the team has not been emailed about yet.
  *
  * Secrets, set in Cloudflare (Workers → jobdrop → Settings → Variables and Secrets),
  * or for local testing in a .dev.vars file that is never committed:
@@ -25,6 +27,7 @@
 
 import { seoResponse } from './seo';
 import { buildEmail, type QueuedEmail } from './emails';
+import { buildRequestEmail, NEED_LABELS, type BuildRequestRow } from './buildEmail';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -115,6 +118,7 @@ export default {
       if (pathname === '/api/shop-confirm') return await shopConfirm(request, env);
       if (pathname === '/api/shop-cancel') return await shopCancel(request, env);
       if (pathname === '/api/stripe-webhook') return await webhook(request, env);
+      if (pathname === '/api/build-request') return await buildRequest(request, env);
       throw new HttpError(404, 'Not found.');
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status);
@@ -129,6 +133,11 @@ export default {
       await sendNotificationEmails(env);
     } catch (error) {
       console.error('Sending notification emails failed', error);
+    }
+    try {
+      await sendBuildRequestEmails(env);
+    } catch (error) {
+      console.error('Emailing JobDrop Build requests failed', error);
     }
   },
 };
@@ -424,7 +433,7 @@ async function callRpc<T>(env: Env, supabaseKey: string, name: string, args: Rec
     const body = (await response.json().catch(() => null)) as { code?: string; message?: string } | null;
     if (body?.code === 'P0001' && body.message) throw new HttpError(409, body.message);
     console.error(`Supabase ${name} failed`, response.status, body?.message);
-    throw new HttpError(502, 'The JobDrop Shop is not answering right now. Please try again in a minute.');
+    throw new HttpError(502, 'JobDrop is not answering right now. Please try again in a minute.');
   }
   // Functions that return nothing (e.g. email_mark_sent) send back an empty reply.
   const text = await response.text();
@@ -684,4 +693,133 @@ async function sendNotificationEmails(env: Env): Promise<void> {
     await callRpc(env, supabaseKey, 'email_mark_failed', { p_ids: failed, p_note: problem });
   }
   console.log(`Notification emails: ${sent.length} sent, ${failed.length} to try again.`);
+}
+
+// ---------------------------------------------------------------------
+// JobDrop Build: messages from businesses about websites and tools
+// ---------------------------------------------------------------------
+
+/** Where JobDrop Build requests are emailed. */
+const BUILD_TEAM_EMAIL = 'jobdrop.work@gmail.com';
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Text from the form, trimmed; a 400 with a clear message if it is missing or too long. */
+function formText(body: Record<string, unknown>, field: string, label: string, max: number, min = 0): string {
+  const value = typeof body[field] === 'string' ? (body[field] as string).trim() : '';
+  if (value.length < min) {
+    throw new HttpError(400, min <= 1 ? `Please fill in ${label}.` : `Please write at least ${min} characters in ${label}.`);
+  }
+  if (value.length > max) throw new HttpError(400, `${label.charAt(0).toUpperCase()}${label.slice(1)} is too long: ${max} characters at most.`);
+  return value;
+}
+
+/**
+ * A scrambled code for the sender's internet connection, so the database can
+ * limit how many messages come from one place without keeping the address itself.
+ */
+async function connectionCode(request: Request, secret: string): Promise<string | null> {
+  const address = request.headers.get('CF-Connecting-IP');
+  if (!address) return null;
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(`jobdrop-build:${address}`)));
+}
+
+/** POST /api/build-request: anyone can send one; a logged-in member's account is noted with it. */
+async function buildRequest(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+
+  // A box people never see: only robots fill it in. They are told it worked, and nothing is saved.
+  if (typeof body.company_fax === 'string' && body.company_fax.trim() !== '') return json({ status: 'sent' });
+
+  const name = formText(body, 'name', 'your name', 80, 1);
+  const business = formText(body, 'business', 'the business name', 120);
+  const email = formText(body, 'email', 'your email address', 254, 1).toLowerCase();
+  if (!EMAIL_PATTERN.test(email)) throw new HttpError(400, 'Please check your email address: it should look like name@example.com.');
+  const phone = formText(body, 'phone', 'the phone number', 40);
+  const website = formText(body, 'website', 'your website', 200);
+  const message = formText(body, 'message', 'your message', 4000, 10);
+  const needs = Array.isArray(body.needs)
+    ? [...new Set(body.needs.filter((need): need is string => typeof need === 'string' && Object.prototype.hasOwnProperty.call(NEED_LABELS, need)))]
+    : [];
+
+  if (!env.SUPABASE_SECRET_KEY) {
+    throw new HttpError(503, `Messages can't be sent from here right now. Please email ${BUILD_TEAM_EMAIL} instead.`);
+  }
+  const supabaseKey = env.SUPABASE_SECRET_KEY;
+
+  // Logged in? Then the team can see it came from a JobDrop account. Not logged in is fine too.
+  let userId: string | null = null;
+  if (request.headers.get('Authorization')) {
+    try {
+      userId = (await currentUser(request, env)).id;
+    } catch {
+      userId = null;
+    }
+  }
+
+  const row = await callRpc<BuildRequestRow>(env, supabaseKey, 'build_request_submit', {
+    p_name: name,
+    p_business: business,
+    p_email: email,
+    p_phone: phone,
+    p_website: website,
+    p_needs: needs,
+    p_message: message,
+    p_user: userId,
+    p_ip_hash: await connectionCode(request, supabaseKey),
+  });
+
+  // Saved: the message is safe even if this email fails, because the 5-minute run tries again.
+  if (row?.id && (await emailBuildRequest(env, row))) {
+    await callRpc(env, supabaseKey, 'build_request_emailed', { p_request: row.id }).catch((error: unknown) => {
+      console.error('Recording a JobDrop Build email failed', error);
+    });
+  }
+  return json({ status: 'sent' });
+}
+
+/** Emails one request to the team, with replies going straight to the sender. True if Resend took it. */
+async function emailBuildRequest(env: Env, row: BuildRequestRow): Promise<boolean> {
+  if (!env.RESEND_API_KEY) return false;
+  const email = buildRequestEmail(row, env.SITE_URL);
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.RESEND_API_KEY}`,
+      'Content-Type': 'application/json',
+      'User-Agent': 'jobdrop-notifications/1.0',
+      // The send now and the 5-minute run can never email the same request twice.
+      'Idempotency-Key': `jobdrop-build-${row.id}`,
+    },
+    body: JSON.stringify({
+      from: EMAIL_FROM,
+      to: [BUILD_TEAM_EMAIL],
+      reply_to: row.email,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+    }),
+  }).catch((error: unknown) => {
+    console.error('Resend could not be reached for a JobDrop Build request', error);
+    return null;
+  });
+  if (response && !response.ok) {
+    console.error('Resend refused a JobDrop Build email', response.status, (await response.text().catch(() => '')).slice(0, 200));
+  }
+  return Boolean(response?.ok);
+}
+
+/** Every 5 minutes: emails any request from the last day that the team has not had yet. */
+async function sendBuildRequestEmails(env: Env): Promise<void> {
+  if (!env.RESEND_API_KEY || !env.SUPABASE_SECRET_KEY) return;
+  const supabaseKey = env.SUPABASE_SECRET_KEY;
+  const due = await callRpc<BuildRequestRow[]>(env, supabaseKey, 'build_requests_to_email', {});
+  if (!Array.isArray(due) || due.length === 0) return;
+  let sent = 0;
+  for (const row of due) {
+    if (!(await emailBuildRequest(env, row))) break;
+    await callRpc(env, supabaseKey, 'build_request_emailed', { p_request: row.id });
+    sent += 1;
+  }
+  console.log(`JobDrop Build emails: ${sent} sent, ${due.length - sent} to try again.`);
 }

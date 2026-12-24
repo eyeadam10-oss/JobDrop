@@ -9,6 +9,8 @@ import { RulesCard } from '@/components/ui/Rules';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
 import AdminControl, { type AdminTab } from '@/features/admin/AdminControl';
 import StaffLogin from '@/features/admin/StaffLogin';
+import BuildContactPage from '@/features/build/BuildContactPage';
+import BuildPage from '@/features/build/BuildPage';
 import ChatPage from '@/features/chat/ChatPage';
 import CommunityPage from '@/features/community/CommunityPage';
 import { useGroupChats } from '@/features/community/groups/useGroupChats';
@@ -35,7 +37,19 @@ import MyProfile from '@/features/profiles/MyProfile';
 import { ProfileLinksContext } from '@/features/profiles/profileContext';
 import ProfilePage from '@/features/profiles/ProfilePage';
 import FindWorkers from '@/features/workers/FindWorkers';
-import { JOBS_PATH, MARKET_PATH, PRIVACY_PATH, PROFILE_PATH, QUICK_JOBS_PATH, SHOP_PATH, STAFF_PATH, TERMS_PATH, WORKERS_PATH } from '@/constants';
+import {
+  BUILD_CONTACT_PATH,
+  BUILD_PATH,
+  JOBS_PATH,
+  MARKET_PATH,
+  PRIVACY_PATH,
+  PROFILE_PATH,
+  QUICK_JOBS_PATH,
+  SHOP_PATH,
+  STAFF_PATH,
+  TERMS_PATH,
+  WORKERS_PATH,
+} from '@/constants';
 import { displayName } from '@/features/profiles/profileText';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
@@ -73,6 +87,8 @@ const PAGE_PATHS: Partial<Record<Page, string>> = {
   'local-board': QUICK_JOBS_PATH,
   market: MARKET_PATH,
   shop: SHOP_PATH,
+  build: BUILD_PATH,
+  'build-contact': BUILD_CONTACT_PATH,
   workers: WORKERS_PATH,
   terms: TERMS_PATH,
   privacy: PRIVACY_PATH,
@@ -96,6 +112,8 @@ const PAGE_TITLES: Record<Page, string> = {
   shop: 'JobDrop Shop',
   'shop-basket': 'Basket',
   'my-orders': 'My Orders',
+  build: 'JobDrop Build',
+  'build-contact': 'Message the JobDrop Build team',
   chat: 'Chat',
   community: 'Community',
   settings: 'Settings',
@@ -242,7 +260,7 @@ export default function App() {
 
   // Keep the address bar in step, so pages can be shared and found on Google: /admin for the staff pages,
   // /profile/<id>, /jobs/<id> and /market/<id> for one profile, advert or item, PAGE_PATHS for the main pages
-  // (/jobs, /quick-jobs, /market, /shop, /workers, /terms, /privacy), the plain site address otherwise.
+  // (/jobs, /quick-jobs, /market, /shop, /build, /workers, /terms, /privacy), the plain site address otherwise.
   const address = atStaffAddress
     ? STAFF_PATH
     : page === 'profile' && profileTarget
@@ -726,6 +744,12 @@ export default function App() {
           />
         );
 
+      case 'build':
+        return <BuildPage onContact={() => navigateFromMenu('build-contact')} onNavigate={navigateFromMenu} />;
+
+      case 'build-contact':
+        return <BuildContactPage onBack={() => navigateFromMenu('build')} onOpenPrivacy={() => navigateFromMenu('privacy')} />;
+
       case 'chat':
         return (
           <ChatPage
@@ -917,7 +941,7 @@ export default function App() {
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
-          · Quick Jobs, Job Adverts, a Marketplace for work gear and the JobDrop Shop ·{' '}
+          · Quick Jobs, Job Adverts, a Marketplace for work gear, the JobDrop Shop and JobDrop Build ·{' '}
           <button type="button" onClick={() => navigateFromMenu('terms')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Terms and Conditions
           </button>

@@ -58,7 +58,19 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
     title: 'JobDrop Shop: new and used work gear | JobDrop',
     description: 'New and used tools, workwear and equipment sold by JobDrop at fixed prices. Pay securely by card, then choose delivery or collection.',
   },
-  '/terms': { title: 'Terms and Conditions | JobDrop', description: 'The rules for using JobDrop: Quick Jobs, Job Adverts, the Marketplace and the JobDrop Shop.' },
+  '/build': {
+    title: 'JobDrop Build: websites and business tools made for you | JobDrop',
+    description:
+      'JobDrop builds websites and tools for UK businesses: HR, rota management, stock and inventory, bookings and online shops. Tell us what you need for a free quote, with training and free support included.',
+  },
+  '/build/contact': {
+    title: 'Message the JobDrop Build team | JobDrop',
+    description: 'Tell the JobDrop Build team about your business and the website or tool you need. We will get in touch with questions, then send you a free quote.',
+  },
+  '/terms': {
+    title: 'Terms and Conditions | JobDrop',
+    description: 'The rules for using JobDrop: Quick Jobs, Job Adverts, the Marketplace, the JobDrop Shop and JobDrop Build.',
+  },
   '/privacy': { title: 'Privacy Policy | JobDrop', description: 'What information JobDrop keeps, why, for how long, and your rights under UK GDPR.' },
 };
 

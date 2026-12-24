@@ -17,6 +17,8 @@
       "/market",
       "/market/*",
       "/shop",
+      "/build",
+      "/build/*",
       "/workers",
       "/profile/*",
       "/terms",

@@ -4,7 +4,7 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.8';
+export const TERMS_VERSION = '1.9';
 export const TERMS_LAST_UPDATED = '24 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -40,7 +40,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         title: 'About JobDrop',
         blocks: [
           p('JobDrop is an online marketplace that connects people and businesses who need work done with people looking for work.'),
-          p('JobDrop has four services:'),
+          p('JobDrop has five services:'),
           list(
             {
               label: 'Quick Jobs',
@@ -57,6 +57,10 @@ export const TERMS_SECTIONS: TermsSection[] = [
             {
               label: 'JobDrop Shop',
               text: 'new and used work items sold by JobDrop itself (see section 8).',
+            },
+            {
+              label: 'JobDrop Build',
+              text: 'websites and business tools that JobDrop designs and builds for businesses on request, such as HR, rota, stock and booking systems (see section 17).',
             },
           ),
           p(
@@ -811,6 +815,76 @@ export const TERMS_SECTIONS: TermsSection[] = [
   },
   {
     number: '17',
+    title: 'JobDrop Build',
+    blocks: [],
+    parts: [
+      {
+        number: '17.1',
+        title: 'What JobDrop Build Is',
+        blocks: [
+          p(
+            'JobDrop Build is a service in which JobDrop designs and builds websites and software tools for businesses and individuals, such as HR tools, rota management, stock and inventory management, booking systems and online shops.',
+          ),
+          p(
+            'Anyone can send the JobDrop team a message from the JobDrop Build page, with or without a JobDrop account. Sending a message is free and does not commit you or JobDrop to anything.',
+          ),
+        ],
+      },
+      {
+        number: '17.2',
+        title: 'Quotes',
+        blocks: [
+          list(
+            'After you send a message, the JobDrop team may contact you by email or phone to ask for more details about what you need.',
+            'If we can take on the project, we will send you a written quote. It says what we will build, the price and how to pay, the expected timescale, the training included and how long free support lasts.',
+            'Quotes are free. A quote is valid for the time it states, or for 30 days if it does not state one.',
+            'JobDrop may decline any request, and does not have to give a reason.',
+          ),
+        ],
+      },
+      {
+        number: '17.3',
+        title: 'The Agreement for Each Project',
+        blocks: [
+          p(
+            'Work starts only after you accept the quote in writing; a reply by email is enough. The accepted quote, together with any written agreement we send with it, is the contract for that project. Where it says something different from these terms, the quote or agreement applies to that project.',
+          ),
+          p('Payments for JobDrop Build projects are made as the quote says. They are separate from the posting fees and Shop payments on the JobDrop website.'),
+        ],
+      },
+      {
+        number: '17.4',
+        title: 'Training and Free Support',
+        blocks: [
+          list(
+            'Each project includes training for you and your staff on how to use what we build, as set out in the quote.',
+            'After it goes live, each project includes a period of free support of at least 12 months, and longer for bigger projects, as the quote says. During this period you can contact us about any fault in what we built, and we will look at it and fix it at no extra cost.',
+            'New features and changes you ask for after the work is agreed are not part of free support. We will quote for them separately.',
+          ),
+        ],
+      },
+      {
+        number: '17.5',
+        title: 'Maintenance Plans',
+        blocks: [
+          p(
+            'When the free support period ends, you can choose a maintenance plan: a subscription in which we keep looking after what we built, fix faults and keep it up to date. A maintenance plan is optional. Its price, what it covers and how to cancel it are agreed with you in writing before it starts.',
+          ),
+        ],
+      },
+      {
+        number: '17.6',
+        title: 'If You Are a Consumer',
+        blocks: [
+          p(
+            'If you ask us to build something for your own use rather than for a business, you have legal rights as a consumer, and nothing in these terms takes them away. This includes the right to cancel within 14 days of accepting a quote. If you ask us to start work during those 14 days and then cancel, you may have to pay for the work done up to then.',
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    number: '18',
     title: 'Changes to These Terms',
     blocks: [
       p('JobDrop may update these terms to reflect changes to the platform, its services or the law.'),
@@ -820,7 +894,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
     ],
   },
   {
-    number: '18',
+    number: '19',
     title: 'Contact Us',
     blocks: [
       list(

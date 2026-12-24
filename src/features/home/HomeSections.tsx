@@ -219,6 +219,25 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
           </Reveal>
         ))}
       </div>
+
+      <Reveal>
+        <div className="mt-6 flex flex-col gap-5 rounded-3xl bg-ink-900 p-6 text-white shadow-sm dark:bg-ink-900 dark:ring-1 dark:ring-ink-800 sm:flex-row sm:items-center sm:p-8">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-500 text-ink-950">
+            <Hammer className="h-5 w-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow text-accent-400">JobDrop Build · For businesses</p>
+            <h3 className="mt-1 font-display text-2xl font-semibold">Need a website or a tool for your business?</h3>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-300">
+              We built JobDrop, and we can build for you too: websites, HR tools, rotas, stock management, bookings and online shops. Tell us what you
+              need for a free quote, with training and free support included.
+            </p>
+          </div>
+          <button type="button" onClick={actions.openBuild} className={cx(secondaryButtonClass, 'group/button shrink-0 rounded-xl px-4 py-2.5 text-sm')}>
+            See what we build <ArrowRight className="h-4 w-4 transition group-hover/button:translate-x-0.5" />
+          </button>
+        </div>
+      </Reveal>
     </section>
   );
 }

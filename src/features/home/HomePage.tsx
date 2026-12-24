@@ -63,6 +63,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
       else openAuth('signup', 'Create a free account to sell work gear on the Marketplace. Any account can buy and sell.');
     },
     openShop: () => onNavigate('shop'),
+    openBuild: () => onNavigate('build'),
     openChat: () => {
       if (signedIn) onNavigate('chat');
       else openAuth('login', 'Log in or create a free account to chat with customers, workers and sellers.');
@@ -211,8 +212,8 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
             <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">
-            Quick Jobs for help around the home, Job Adverts for jobs with local employers, a Marketplace for buying and selling work gear, and the
-            JobDrop Shop. Chat and the Community keep everyone in touch.
+            Quick Jobs for help around the home, Job Adverts for jobs with local employers, a Marketplace for buying and selling work gear, the
+            JobDrop Shop, and JobDrop Build for business websites and tools. Chat and the Community keep everyone in touch.
           </p>
         </div>
         <div>
@@ -236,6 +237,11 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
             <li>
               <button type="button" onClick={actions.openShop} className={linkClass}>
                 JobDrop Shop
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={actions.openBuild} className={linkClass}>
+                JobDrop Build
               </button>
             </li>
             <li>

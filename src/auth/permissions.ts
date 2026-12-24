@@ -13,6 +13,8 @@ export function canViewPage(page: Page, profile: Profile | null): boolean {
     case 'market':
     case 'shop':
     case 'shop-basket':
+    case 'build':
+    case 'build-contact':
     case 'workers':
     case 'profile':
       return true;
