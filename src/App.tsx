@@ -163,10 +163,10 @@ const MY_POSTS: Record<PostKind, { page: Page; name: string; liveOn: string }> =
 
 type InfoMessage = { tone: 'green' | 'amber' | 'red'; message: string };
 
-/** Where someone lands when they have not picked a page: staff in Admin Control, members on Job Adverts. */
-function landingPage(signedIn: boolean, profile: Profile | null): Page {
-  if (profile?.isAdmin) return 'admin';
-  return signedIn ? 'jobs-dashboard' : 'home';
+/** Where someone lands when they have not picked a page: staff in Admin Control, everyone else
+ *  (logged in or not, e.g. arriving from Google) on the front page. */
+function landingPage(profile: Profile | null): Page {
+  return profile?.isAdmin ? 'admin' : 'home';
 }
 
 export default function App() {
@@ -221,13 +221,13 @@ export default function App() {
   /** Error from a button action (remove, change status…), shown above the page. */
   const [notice, setNotice] = useState('');
 
-  const automaticPage = landingPage(auth.signedIn, auth.profile);
+  const automaticPage = landingPage(auth.profile);
 
   // Decide the first page once the saved login has been checked, then keep it, so logging in
   // from the front page (e.g. to leave a review) does not jump somewhere else.
   useEffect(() => {
-    if (auth.ready && requestedPage === null) setRequestedPage(landingPage(auth.signedIn, auth.profile));
-  }, [auth.ready, auth.signedIn, auth.profile, requestedPage]);
+    if (auth.ready && requestedPage === null) setRequestedPage(landingPage(auth.profile));
+  }, [auth.ready, auth.profile, requestedPage]);
 
   const wanted = requestedPage ?? automaticPage;
   /** Admin Control was asked for by someone without staff access: show the staff login instead. */
