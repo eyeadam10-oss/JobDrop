@@ -12,6 +12,7 @@ import {
   ReceiptText,
   ShieldCheck,
   ShoppingBag,
+  Store,
   Users,
   UsersRound,
   type LucideIcon,
@@ -19,15 +20,17 @@ import {
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, inputClass, secondaryButtonClass } from '@/components/ui/styles';
 import { STAFF_PATH } from '@/constants';
+import { isOnMarket } from '@/features/market/marketOptions';
 import { ShopOrdersHub, ShopProductsHub } from '@/features/shop/ShopAdmin';
 import { orderNeedsAction } from '@/features/shop/shopOptions';
 import type { ShopApi } from '@/hooks/useShop';
 import { cx, plural } from '@/lib/utils';
-import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
+import type { ComplaintReport, JobAdvert, JobApplication, MarketListing, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
+import { MarketHub } from './MarketAdmin';
 import { TeamHub } from './TeamHub';
 
-export type AdminTab = 'overview' | 'customers' | 'workers' | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
+export type AdminTab = 'overview' | 'customers' | 'workers' | 'market-items' | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
 
 interface Section {
   id: AdminTab;
@@ -46,8 +49,29 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
   {
     label: 'People',
     sections: [
-      { id: 'customers', label: 'Customers and posters', icon: Users, description: 'People and businesses who have posted quick jobs or job adverts.' },
-      { id: 'workers', label: 'Workers and applicants', icon: BriefcaseBusiness, description: 'Local pros, and people who have applied to job adverts.' },
+      {
+        id: 'customers',
+        label: 'Customers and posters',
+        icon: Users,
+        description: 'Everyone who has posted a quick job or a job advert. Open someone to see their posts and remove any that break the rules.',
+      },
+      {
+        id: 'workers',
+        label: 'Workers and applicants',
+        icon: BriefcaseBusiness,
+        description: 'The list of available local pros, and who has applied to which job advert.',
+      },
+    ],
+  },
+  {
+    label: 'Marketplace',
+    sections: [
+      {
+        id: 'market-items',
+        label: 'Items',
+        icon: Store,
+        description: "Every item listed on the Marketplace: for sale now, sold, ended or not paid for yet. Remove any that break the rules.",
+      },
     ],
   },
   {
@@ -88,9 +112,17 @@ interface Props {
   reports: ComplaintReport[];
   reviews: SiteReview[];
   shop: ShopApi;
+  /** Every Marketplace item, whatever its state (admins can see them all). */
+  marketListings: MarketListing[];
+  marketLoaded: boolean;
+  marketNotSetUp: boolean;
   onUpdateReport: (id: string, status: ReportStatus) => void;
   onSetReviewApproved: (id: string, approved: boolean) => void;
   onRemoveReview: (id: string) => void;
+  onRemoveRequest: (id: string) => void;
+  onRemoveAdvert: (id: string) => void;
+  onRemoveWorker: (id: string) => void;
+  onRemoveListing: (id: string) => void;
   onReport: (targetName: string) => void;
   /** The section to open on; Overview unless given. */
   initialTab?: AdminTab;
@@ -104,9 +136,16 @@ export default function AdminControl({
   reports,
   reviews,
   shop,
+  marketListings,
+  marketLoaded,
+  marketNotSetUp,
   onUpdateReport,
   onSetReviewApproved,
   onRemoveReview,
+  onRemoveRequest,
+  onRemoveAdvert,
+  onRemoveWorker,
+  onRemoveListing,
   onReport,
   initialTab = 'overview',
 }: Props) {
@@ -128,17 +167,30 @@ export default function AdminControl({
   const content = () => {
     switch (active.id) {
       case 'overview':
-        return <Overview requests={requests} adverts={adverts} applications={applications} shop={shop} waiting={waiting} onOpen={open} />;
+        return (
+          <Overview
+            requests={requests}
+            adverts={adverts}
+            applications={applications}
+            itemsOnMarket={marketListings.filter(isOnMarket).length}
+            itemsSold={marketListings.filter((listing) => listing.status === 'sold').length}
+            shop={shop}
+            waiting={waiting}
+            onOpen={open}
+          />
+        );
       case 'customers':
-        return <CustomerHub requests={requests} adverts={adverts} onReport={onReport} />;
+        return <CustomerHub requests={requests} adverts={adverts} onReport={onReport} onRemoveRequest={onRemoveRequest} onRemoveAdvert={onRemoveAdvert} />;
       case 'workers':
-        return <WorkerHub workers={workers} applications={applications} />;
+        return <WorkerHub workers={workers} applications={applications} onRemoveWorker={onRemoveWorker} />;
+      case 'market-items':
+        return <MarketHub listings={marketListings} loaded={marketLoaded} notSetUp={marketNotSetUp} onRemove={onRemoveListing} />;
       case 'shop-orders':
         return <ShopOrdersHub shop={shop} />;
       case 'shop-products':
         return <ShopProductsHub shop={shop} />;
       case 'complaints':
-        return <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} onReport={() => onReport('')} />;
+        return <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} />;
       case 'reviews':
         return <ReviewsHub reviews={reviews} onSetApproved={onSetReviewApproved} onRemoveReview={onRemoveReview} />;
       case 'team':
@@ -218,6 +270,8 @@ function Overview({
   requests,
   adverts,
   applications,
+  itemsOnMarket,
+  itemsSold,
   shop,
   waiting,
   onOpen,
@@ -225,6 +279,8 @@ function Overview({
   requests: ServiceRequest[];
   adverts: JobAdvert[];
   applications: JobApplication[];
+  itemsOnMarket: number;
+  itemsSold: number;
   shop: ShopApi;
   waiting: Partial<Record<AdminTab, number>>;
   onOpen: (tab: AdminTab) => void;
@@ -248,11 +304,13 @@ function Overview({
 
       <div>
         <h3 className="mb-3 text-sm font-bold text-ink-900 dark:text-white">JobDrop at a glance</h3>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard label="Job adverts posted" value={adverts.length} icon={BriefcaseBusiness} />
           <StatCard label="Job applications" value={applications.length} icon={FileText} />
           <StatCard label="Quick jobs posted" value={requests.length} icon={ClipboardList} />
           <StatCard label="Quick jobs matched" value={requests.filter((request) => request.status === 'matched').length} icon={CheckCircle2} />
+          <StatCard label="Items on the Market now" value={itemsOnMarket} icon={Store} />
+          <StatCard label="Items sold on the Market" value={itemsSold} icon={CheckCircle2} />
           <StatCard label="Shop orders" value={shop.orders.length} icon={ReceiptText} />
           <StatCard label="Products shown in the Shop" value={shop.products.filter((product) => product.published).length} icon={ShoppingBag} />
         </div>

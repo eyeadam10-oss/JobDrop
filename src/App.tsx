@@ -794,9 +794,16 @@ export default function App() {
             reports={data.reports}
             reviews={data.reviews}
             shop={shop}
+            marketListings={market.listings}
+            marketLoaded={market.loaded}
+            marketNotSetUp={market.notSetUp}
             onUpdateReport={(id, status) => runAction(data.updateReportStatus(id, status))}
             onSetReviewApproved={(id, approved) => runAction(data.setReviewApproved(id, approved))}
             onRemoveReview={(id) => runAction(data.removeReview(id))}
+            onRemoveRequest={(id) => runAction(data.removeRequest(id))}
+            onRemoveAdvert={(id) => runAction(data.removeAdvert(id))}
+            onRemoveWorker={(id) => runAction(data.removeWorker(id))}
+            onRemoveListing={(id) => runAction(market.removeListing(id))}
             onReport={openReport}
           />
         );

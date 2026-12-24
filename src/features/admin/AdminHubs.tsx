@@ -1,56 +1,146 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { BriefcaseBusiness, Check, Eye, EyeOff, Flag, MessageSquare, Trash2, Users, type LucideIcon } from 'lucide-react';
+import { BriefcaseBusiness, Check, Eye, EyeOff, FileText, Flag, MessageSquare, Search, Trash2, Users, type LucideIcon } from 'lucide-react';
+import { RemoveConfirmPanel, RemoveToggleButton } from '@/components/ui/Moderation';
 import { Pill } from '@/components/ui/Pill';
-import { compactSelectClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
-import { REPORT_TARGET_LABELS, ROLE_LABELS } from '@/constants';
-import { cx, plural } from '@/lib/utils';
+import { compactSelectClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
+import { REPORT_TARGET_LABELS, ROLE_LABELS, STATUS_META } from '@/constants';
+import { useProfileLinks } from '@/features/profiles/profileContext';
+import { ProfileName } from '@/features/profiles/ProfileName';
+import { formatLongDate, listingState, type ListingState } from '@/lib/listing';
+import { cx, formatPrice, plural } from '@/lib/utils';
 import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, ReportTarget, ServiceRequest, SiteReview, Worker } from '@/types';
 
 const REPORT_STATUSES: ReportStatus[] = ['Open', 'Investigating', 'Resolved'];
-const WORKER_STATUSES = ['Available', 'Review', 'Inactive'];
-const APPLICANT_STATUSES = ['New', 'Review', 'Contacted', 'Closed'];
 
-// Customers
+// Customers and posters
 
-export function CustomerHub({ requests, adverts, onReport }: { requests: ServiceRequest[]; adverts: JobAdvert[]; onReport: (name: string) => void }) {
-  const customers = useMemo(() => {
-    const byName = new Map<string, { name: string; quickJobs: number; adverts: number }>();
-    const entry = (name: string) => byName.get(name) ?? { name, quickJobs: 0, adverts: 0 };
+interface Poster {
+  id: string;
+  /** The name on their posts, for when their profile can't be looked up. */
+  name: string;
+  requests: ServiceRequest[];
+  adverts: JobAdvert[];
+  /** When they last posted. */
+  latest: string;
+}
+
+export function CustomerHub({
+  requests,
+  adverts,
+  onReport,
+  onRemoveRequest,
+  onRemoveAdvert,
+}: {
+  requests: ServiceRequest[];
+  adverts: JobAdvert[];
+  onReport: (name: string) => void;
+  onRemoveRequest: (id: string) => void;
+  onRemoveAdvert: (id: string) => void;
+}) {
+  const { profileOf } = useProfileLinks();
+  const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  // One row per account (not per name), newest poster first.
+  const posters = useMemo(() => {
+    const byAccount = new Map<string, Poster>();
+    const entry = (id: string, name: string) => {
+      const current = byAccount.get(id) ?? { id, name, requests: [], adverts: [], latest: '' };
+      byAccount.set(id, current);
+      return current;
+    };
     requests.forEach((request) => {
-      const current = entry(request.name);
-      byName.set(request.name, { ...current, quickJobs: current.quickJobs + 1 });
+      const poster = entry(request.posterId, request.name);
+      poster.requests.push(request);
+      if (request.createdAt > poster.latest) poster.latest = request.createdAt;
     });
     adverts.forEach((advert) => {
-      const current = entry(advert.employer);
-      byName.set(advert.employer, { ...current, adverts: current.adverts + 1 });
+      const poster = entry(advert.posterId, advert.employer);
+      poster.adverts.push(advert);
+      if (advert.createdAt > poster.latest) poster.latest = advert.createdAt;
     });
-    return [...byName.values()];
+    return [...byAccount.values()].sort((a, b) => b.latest.localeCompare(a.latest));
   }, [requests, adverts]);
 
+  const nameOf = (poster: Poster) => profileOf(poster.id)?.name || poster.name;
+  const query = search.trim().toLowerCase();
+  const shown = query ? posters.filter((poster) => nameOf(poster).toLowerCase().includes(query)) : posters;
+
+  if (posters.length === 0) return <EmptyHub icon={Users} text="No customers or posters yet." />;
+
   return (
-    <div>
-      {customers.length === 0 ? (
-        <EmptyHub icon={Users} text="No customers or posters yet." />
+    <div className="space-y-4">
+      <SearchBox value={search} onChange={setSearch} placeholder="Search by name" />
+      {shown.length === 0 ? (
+        <EmptyHub icon={Users} text="Nobody matches that name." />
       ) : (
-        <div className="space-y-3">
-          {customers.map((customer) => (
-            <HubRow key={customer.name} title={customer.name} subtitle={`${plural(customer.quickJobs, 'quick job')} · ${plural(customer.adverts, 'advert')}`}>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => onReport(customer.name)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 dark:border-red-500/30 dark:text-red-400"
-                >
-                  <Flag className="h-3.5 w-3.5" /> Flag account
-                </button>
-                {/* Placeholder: no per-customer post view exists yet. */}
-                <button type="button" className="inline-flex items-center gap-1.5 rounded-lg bg-ink-100 px-3 py-1.5 text-xs font-semibold text-ink-700 dark:bg-ink-800 dark:text-ink-300">
-                  <Eye className="h-3.5 w-3.5" /> View posts
-                </button>
-              </div>
-            </HubRow>
-          ))}
-        </div>
+        <ul className="space-y-3">
+          {shown.map((poster) => {
+            const name = nameOf(poster);
+            const open = openId === poster.id;
+            return (
+              <li key={poster.id} className="rounded-xl border border-ink-200 dark:border-ink-700">
+                <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-bold text-ink-900 dark:text-white">
+                      <ProfileName userId={poster.id}>{name}</ProfileName>
+                    </p>
+                    <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                      {plural(poster.requests.length, 'quick job')} · {plural(poster.adverts.length, 'job advert')} · last posted {formatLongDate(poster.latest)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onReport(name)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-700 dark:border-red-500/30 dark:text-red-400"
+                    >
+                      <Flag className="h-3.5 w-3.5" /> Flag account
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOpenId(open ? null : poster.id)}
+                      aria-expanded={open}
+                      className={cx(secondaryButtonClass, 'px-3 py-1.5 text-xs')}
+                    >
+                      {open ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                      {open ? 'Hide posts' : 'View posts'}
+                    </button>
+                  </div>
+                </div>
+
+                {open && (
+                  <ul className="space-y-2 border-t border-ink-200 p-3 dark:border-ink-700 sm:p-4">
+                    {poster.adverts.map((advert) => (
+                      <RemovableRow
+                        key={advert.id}
+                        kind="Job advert"
+                        badge={<StateBadge state={listingState(advert)} />}
+                        title={advert.title}
+                        details={`${advert.employer} · ${advert.location} · ${plural(advert.applicationCount, 'application')} · posted ${formatLongDate(advert.createdAt)}`}
+                        removeLabel={`Remove the job advert ${advert.title}`}
+                        removeQuestion={`Remove the job advert "${advert.title}"?`}
+                        onRemove={() => onRemoveAdvert(advert.id)}
+                      />
+                    ))}
+                    {poster.requests.map((request) => (
+                      <RemovableRow
+                        key={request.id}
+                        kind="Quick job"
+                        badge={<StateBadge state={listingState(request)} />}
+                        title={`${request.trade} in ${request.location}`}
+                        details={`${STATUS_META[request.status].label} · ${request.price === null ? 'Open to offers' : formatPrice(request.price)} · posted ${formatLongDate(request.createdAt)}`}
+                        removeLabel={`Remove the quick job for a ${request.trade} in ${request.location}`}
+                        removeQuestion={`Remove this quick job for a ${request.trade} in ${request.location}?`}
+                        onRemove={() => onRemoveRequest(request.id)}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </div>
   );
@@ -58,79 +148,83 @@ export function CustomerHub({ requests, adverts, onReport }: { requests: Service
 
 // Workers and applicants
 
-export function WorkerHub({ workers, applications }: { workers: Worker[]; applications: JobApplication[] }) {
-  // Review statuses are kept only while this tab is open; they are not saved.
-  const [statuses, setStatuses] = useState<Record<string, string>>({});
-  const setStatus = (id: string, status: string) => setStatuses((current) => ({ ...current, [id]: status }));
+export function WorkerHub({ workers, applications, onRemoveWorker }: { workers: Worker[]; applications: JobApplication[]; onRemoveWorker: (id: string) => void }) {
+  const newestApplications = [...applications].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
-    <div>
-      <div className="space-y-5">
-        <div>
-          <h3 className="mb-3 text-sm font-bold text-ink-900 dark:text-white">Available Local Pros</h3>
-          {workers.length === 0 ? (
-            <EmptyHub icon={BriefcaseBusiness} text="No workers listed yet." />
-          ) : (
-            <div className="space-y-2">
-              {workers.map((worker) => (
-                <HubRow key={worker.id} title={worker.name} subtitle={`${worker.trade} · ${worker.area} · Available ${worker.days.join(', ')}`}>
-                  <StatusSelect label={`Status for ${worker.name}`} value={statuses[worker.id] ?? WORKER_STATUSES[0]} options={WORKER_STATUSES} onChange={(value) => setStatus(worker.id, value)} />
-                </HubRow>
-              ))}
-            </div>
-          )}
-        </div>
-        <div>
-          <h3 className="mb-3 text-sm font-bold text-ink-900 dark:text-white">Job Applicants</h3>
-          {applications.length === 0 ? (
-            <EmptyHub icon={Users} text="No job applications yet." />
-          ) : (
-            <div className="space-y-2">
-              {applications.map((application) => (
-                <HubRow key={application.id} title={application.applicantName} subtitle={`Applicant for ${application.advertTitle} · ${application.contact}`}>
-                  <StatusSelect
-                    label={`Status for ${application.applicantName}`}
-                    value={statuses[application.id] ?? APPLICANT_STATUSES[0]}
-                    options={APPLICANT_STATUSES}
-                    onChange={(value) => setStatus(application.id, value)}
-                  />
-                </HubRow>
-              ))}
-            </div>
-          )}
-        </div>
+    <div className="space-y-8">
+      <div>
+        <h3 className="text-sm font-bold text-ink-900 dark:text-white">Available local pros</h3>
+        <p className="mb-3 mt-1 text-xs text-ink-500 dark:text-ink-400">Workers who added themselves to the list of local pros on Quick Jobs. Remove anyone who shouldn't be there.</p>
+        {workers.length === 0 ? (
+          <EmptyHub icon={BriefcaseBusiness} text="No workers listed yet." />
+        ) : (
+          <ul className="space-y-2">
+            {workers.map((worker) => (
+              <RemovableRow
+                key={worker.id}
+                title={<ProfileName userId={worker.userId}>{worker.name}</ProfileName>}
+                details={`${worker.trade} · ${worker.area}${worker.days.length > 0 ? ` · available ${worker.days.join(', ')}` : ''}`}
+                removeLabel={`Remove ${worker.name} from the list of local pros`}
+                removeQuestion={`Remove ${worker.name} from the list of local pros? Their account and profile stay.`}
+                onRemove={() => onRemoveWorker(worker.id)}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
+
+      <div>
+        <h3 className="text-sm font-bold text-ink-900 dark:text-white">Job applications</h3>
+        <p className="mb-3 mt-1 text-xs text-ink-500 dark:text-ink-400">Who applied to which advert, newest first. Employers read and answer their applications in My Adverts.</p>
+        {newestApplications.length === 0 ? (
+          <EmptyHub icon={Users} text="No job applications yet." />
+        ) : (
+          <ul className="space-y-2">
+            {newestApplications.map((application) => (
+              <li key={application.id} className="rounded-xl border border-ink-200 p-4 dark:border-ink-700">
+                <p className="font-bold text-ink-900 dark:text-white">
+                  <ProfileName userId={application.applicantId}>{application.applicantName}</ProfileName>
+                </p>
+                <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">
+                  Applied for {application.advertTitle} · {formatLongDate(application.createdAt)}
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span className="text-ink-600 dark:text-ink-300">{application.contact}</span>
+                  {(application.cvPath || application.cvFileName) && <FileTag>CV</FileTag>}
+                  {(application.coverPath || application.coverFileName || application.coverLetter) && <FileTag>Cover letter</FileTag>}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   );
 }
 
+function FileTag({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-ink-100 px-2 py-0.5 font-semibold text-ink-700 dark:bg-ink-800 dark:text-ink-300">
+      <FileText className="h-3 w-3" aria-hidden="true" /> {children}
+    </span>
+  );
+}
+
 // Complaints
 
-export function ComplaintsHub({
-  reports,
-  onUpdateReport,
-  onReport,
-}: {
-  reports: ComplaintReport[];
-  onUpdateReport: (id: string, status: ReportStatus) => void;
-  onReport: () => void;
-}) {
+export function ComplaintsHub({ reports, onUpdateReport }: { reports: ComplaintReport[]; onUpdateReport: (id: string, status: ReportStatus) => void }) {
   const [filter, setFilter] = useState<ReportTarget | 'all'>('all');
   const filtered = reports.filter((report) => filter === 'all' || report.target === filter);
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter reports">
-          {(['all', 'worker', 'customer'] as const).map((option) => (
-            <Pill key={option} size="sm" tone="accent" active={filter === option} onClick={() => setFilter(option)}>
-              {option === 'all' ? 'All reports' : REPORT_TARGET_LABELS[option]}
-            </Pill>
-          ))}
-        </div>
-        <button type="button" onClick={onReport} className={cx(primaryButtonClass, 'px-3 py-2 text-xs')}>
-          <Flag className="h-3.5 w-3.5" /> Submit a Test Report
-        </button>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Filter reports">
+        {(['all', 'worker', 'customer'] as const).map((option) => (
+          <Pill key={option} size="sm" tone="accent" active={filter === option} onClick={() => setFilter(option)}>
+            {option === 'all' ? 'All reports' : REPORT_TARGET_LABELS[option]}
+          </Pill>
+        ))}
       </div>
 
       {filtered.length === 0 ? (
@@ -147,7 +241,9 @@ export function ComplaintsHub({
                     <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700 dark:bg-ink-800 dark:text-ink-300">
                       {REPORT_TARGET_LABELS[report.target]}
                     </span>
-                    <span className="text-xs text-ink-500 dark:text-ink-400">{report.reason}</span>
+                    <span className="text-xs text-ink-500 dark:text-ink-400">
+                      {report.reason} · {formatLongDate(report.createdAt)}
+                    </span>
                   </div>
                   <p className="mt-2 font-bold text-ink-900 dark:text-white">{report.targetName}</p>
                   <p className="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{report.details}</p>
@@ -278,15 +374,75 @@ export function ReviewsHub({
 
 // Shared pieces
 
-function HubRow({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
+const STATE_BADGES: Record<ListingState, { label: string; classes: string }> = {
+  live: { label: 'Live', classes: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' },
+  expired: { label: 'Ended', classes: 'bg-ink-100 text-ink-600 dark:bg-ink-800 dark:text-ink-300' },
+  draft: { label: 'Not paid yet', classes: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300' },
+};
+
+/** Whether a post is live, has ended, or was never paid for. */
+export function StateBadge({ state, label }: { state: ListingState; label?: string }) {
+  const badge = STATE_BADGES[state];
+  return <span className={cx('rounded-full px-2 py-0.5 text-[11px] font-semibold', badge.classes)}>{label ?? badge.label}</span>;
+}
+
+/** A post or entry with a Remove button that asks for confirmation first. */
+function RemovableRow({
+  kind,
+  badge,
+  title,
+  details,
+  removeLabel,
+  removeQuestion,
+  onRemove,
+}: {
+  kind?: string;
+  badge?: ReactNode;
+  title: ReactNode;
+  details: string;
+  removeLabel: string;
+  removeQuestion: string;
+  onRemove: () => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-ink-200 p-4 dark:border-ink-700 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <p className="font-bold text-ink-900 dark:text-white">{title}</p>
-        <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">{subtitle}</p>
+    <li className="rounded-xl border border-ink-200 p-3 dark:border-ink-700 sm:p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          {(kind || badge) && (
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              {kind && <span className="text-[11px] font-bold uppercase tracking-wider text-ink-400 dark:text-ink-500">{kind}</span>}
+              {badge}
+            </div>
+          )}
+          <p className="font-semibold text-ink-900 dark:text-white">{title}</p>
+          <p className="mt-0.5 text-xs text-ink-500 dark:text-ink-400">{details}</p>
+        </div>
+        <div className="shrink-0">
+          <RemoveToggleButton confirming={confirming} onClick={() => setConfirming((value) => !value)} label={removeLabel} />
+        </div>
       </div>
-      {children}
-    </div>
+      {confirming && (
+        <RemoveConfirmPanel
+          question={removeQuestion}
+          onConfirm={() => {
+            setConfirming(false);
+            onRemove();
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </li>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
+  return (
+    <label className="relative block max-w-sm">
+      <span className="sr-only">{placeholder}</span>
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" aria-hidden="true" />
+      <input type="search" value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} className={cx(inputClass, 'pl-9')} />
+    </label>
   );
 }
 
@@ -300,7 +456,7 @@ function StatusSelect({ label, value, options, onChange }: { label: string; valu
   );
 }
 
-function EmptyHub({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
+export function EmptyHub({ icon: Icon, text }: { icon: LucideIcon; text: string }) {
   return (
     <div className="rounded-xl border border-dashed border-ink-300 px-5 py-10 text-center text-sm text-ink-500 dark:border-ink-700 dark:text-ink-400">
       <Icon className="mx-auto h-8 w-8 text-ink-300 dark:text-ink-600" />

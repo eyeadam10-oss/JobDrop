@@ -153,6 +153,11 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     setWorkers((previous) => [...previous, toWorker(row)]);
   };
 
+  const removeWorker = async (id: string) => {
+    await deleteRow('worker_availability', id, 'Only the worker, or an admin, can remove this.');
+    setWorkers((previous) => previous.filter((worker) => worker.id !== id));
+  };
+
   // Job adverts
 
   /** Saves a new advert as an unpaid draft; it goes live once its fee is paid. */
@@ -238,6 +243,7 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     updateRequest,
     removeRequest,
     addWorker,
+    removeWorker,
     addAdvert,
     updateAdvert,
     removeAdvert,
