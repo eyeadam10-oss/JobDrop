@@ -35,7 +35,8 @@ import MyProfile from '@/features/profiles/MyProfile';
 import { ProfileLinksContext } from '@/features/profiles/profileContext';
 import ProfilePage from '@/features/profiles/ProfilePage';
 import FindWorkers from '@/features/workers/FindWorkers';
-import { PRIVACY_PATH, PROFILE_PATH, STAFF_PATH, TERMS_PATH, WORKERS_PATH } from '@/constants';
+import { JOBS_PATH, MARKET_PATH, PRIVACY_PATH, PROFILE_PATH, QUICK_JOBS_PATH, SHOP_PATH, STAFF_PATH, TERMS_PATH, WORKERS_PATH } from '@/constants';
+import { displayName } from '@/features/profiles/profileText';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
 import { useMarketplace } from '@/hooks/useMarketplace';
@@ -57,11 +58,52 @@ import type { ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, P
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
 const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').toLowerCase() === path;
 
-/** The member whose profile the site was opened at (jobdrop.work/profile/<account id>), or null. */
-function profileFromAddress(): string | null {
-  const match = /^\/profile\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i.exec(window.location.pathname);
+/** The id in an address like jobdrop.work/profile/<id> or /jobs/<id> that the site was opened at, or null. */
+function idFromAddress(base: string): string | null {
+  const match = new RegExp(`^${base}/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/?$`, 'i').exec(window.location.pathname);
   return match ? match[1].toLowerCase() : null;
 }
+
+/** The member whose profile the site was opened at (jobdrop.work/profile/<account id>), or null. */
+const profileFromAddress = () => idFromAddress(PROFILE_PATH);
+
+/** Pages with their own address, so they can be shared and found on Google (worker/seo.ts gives each its title). */
+const PAGE_PATHS: Partial<Record<Page, string>> = {
+  'jobs-dashboard': JOBS_PATH,
+  'local-board': QUICK_JOBS_PATH,
+  market: MARKET_PATH,
+  shop: SHOP_PATH,
+  workers: WORKERS_PATH,
+  terms: TERMS_PATH,
+  privacy: PRIVACY_PATH,
+};
+
+/** The browser tab's title on each page: "Job Adverts | JobDrop". */
+const PAGE_TITLES: Record<Page, string> = {
+  home: '',
+  'jobs-dashboard': 'Job Adverts',
+  'jobs-advertise': 'Advertise a Job',
+  'my-adverts': 'My Adverts',
+  'local-board': 'Quick Jobs',
+  'local-post': 'Post a Quick Job',
+  'my-quick-jobs': 'My Quick Jobs',
+  workers: 'Find a worker',
+  profile: 'Profile',
+  'my-profile': 'My profile',
+  market: 'Marketplace',
+  'market-sell': 'Sell an item',
+  'my-listings': 'My Listings',
+  shop: 'JobDrop Shop',
+  'shop-basket': 'Basket',
+  'my-orders': 'My Orders',
+  chat: 'Chat',
+  community: 'Community',
+  settings: 'Settings',
+  admin: 'Admin Control',
+  terms: 'Terms and Conditions',
+  privacy: 'Privacy Policy',
+};
+const HOME_TITLE = 'JobDrop: local help and local jobs, all in one place';
 
 /** The "Back to …" link on a profile, by the page it was opened from. Anything else goes back to Find a worker. */
 const PROFILE_BACK: Partial<Record<Page, string>> = {
@@ -85,9 +127,11 @@ function pageFromAddress(): Page | null {
   if (openedAt(STAFF_PATH)) return 'admin';
   if (openedAt(TERMS_PATH)) return 'terms';
   if (openedAt(PRIVACY_PATH)) return 'privacy';
-  if (openedAt(WORKERS_PATH)) return 'workers';
   if (profileFromAddress()) return 'profile';
-  return null;
+  if (idFromAddress(JOBS_PATH)) return 'jobs-dashboard';
+  if (idFromAddress(MARKET_PATH)) return 'market';
+  const page = (Object.keys(PAGE_PATHS) as Page[]).find((key) => openedAt(PAGE_PATHS[key] as string));
+  return page ?? null;
 }
 
 /** Pages the notification emails link to, with the note shown if the reader has to log in first. */
@@ -133,6 +177,9 @@ export default function App() {
   const market = useMarketplace(auth.profile, auth.ready);
   const shop = useShop(auth.profile, auth.ready);
   const members = useMemberProfiles(auth.profile, auth.ready);
+  /** The job advert shown on its own (/jobs/<id>), and the Marketplace item open (/market/<id>). */
+  const [advertTarget, setAdvertTarget] = useState<string | null>(() => idFromAddress(JOBS_PATH));
+  const [listingTarget, setListingTarget] = useState<string | null>(() => idFromAddress(MARKET_PATH));
   /** The member whose profile the profile page shows. */
   const [profileTarget, setProfileTarget] = useState<string | null>(profileFromAddress);
   /** The page a profile was opened from, for its Back link; null if it was opened from its address. */
@@ -189,19 +236,18 @@ export default function App() {
   const page = canViewPage(wanted, auth.profile) ? wanted : automaticPage;
   const atStaffAddress = staffGate || page === 'admin';
 
-  // Keep the address bar in step: /admin for the staff pages, /terms and /privacy for the legal pages,
-  // /workers for Find a worker and /profile/<id> for a profile (so they can be shared), the plain site address otherwise.
+  // Keep the address bar in step, so pages can be shared and found on Google: /admin for the staff pages,
+  // /profile/<id>, /jobs/<id> and /market/<id> for one profile, advert or item, PAGE_PATHS for the main pages
+  // (/jobs, /quick-jobs, /market, /shop, /workers, /terms, /privacy), the plain site address otherwise.
   const address = atStaffAddress
     ? STAFF_PATH
-    : page === 'terms'
-      ? TERMS_PATH
-      : page === 'privacy'
-        ? PRIVACY_PATH
-        : page === 'workers'
-          ? WORKERS_PATH
-          : page === 'profile' && profileTarget
-            ? `${PROFILE_PATH}/${profileTarget}`
-            : '/';
+    : page === 'profile' && profileTarget
+      ? `${PROFILE_PATH}/${profileTarget}`
+      : page === 'jobs-dashboard' && advertTarget
+        ? `${JOBS_PATH}/${advertTarget}`
+        : page === 'market' && listingTarget
+          ? `${MARKET_PATH}/${listingTarget}`
+          : (PAGE_PATHS[page] ?? '/');
   useEffect(() => {
     if (window.location.pathname !== address) window.history.replaceState(null, '', address + window.location.search);
   }, [address]);
@@ -218,6 +264,7 @@ export default function App() {
   };
 
   const searchJobs = (query: string) => {
+    setAdvertTarget(null);
     setJobSearch(query);
     navigate('jobs-dashboard');
   };
@@ -228,7 +275,15 @@ export default function App() {
     setJobSearch('');
     setChatTarget(null);
     setAdminTab(undefined);
+    setAdvertTarget(null);
+    setListingTarget(null);
     navigate(next);
+  };
+
+  /** Shows one job advert on its own page (/jobs/<id>). */
+  const openAdvert = (id: string | null) => {
+    setAdvertTarget(id);
+    navigate('jobs-dashboard');
   };
 
   /** Shop → "Add or edit products" (JobDrop team): Admin Control on the Shop products tab. */
@@ -302,12 +357,6 @@ export default function App() {
     }
     chatStatuses.current = new Map(chats.conversations.map((conversation) => [conversation.id, conversation.status]));
   }, [chats.loaded, chats.conversations, refreshRequest]);
-
-  // Show unread chats in the browser tab, e.g. "(2) JobDrop".
-  const baseTitle = useRef(document.title.replace(/^\(\d+\)\s*/, ''));
-  useEffect(() => {
-    document.title = chats.unreadCount > 0 ? `(${chats.unreadCount}) ${baseTitle.current}` : baseTitle.current;
-  }, [chats.unreadCount]);
 
   const runAction = (action: Promise<unknown>) => {
     setNotice('');
@@ -467,6 +516,24 @@ export default function App() {
   const shopProducts = shop.products.filter((product) => product.published);
   const basketCount = shop.basket.reduce((sum, line) => sum + line.quantity, 0);
 
+  // The browser tab says where you are, with unread chats first, e.g. "(2) Job Adverts | JobDrop".
+  const focusedAdvert = page === 'jobs-dashboard' && advertTarget ? liveAdverts.find((advert) => advert.id === advertTarget) : undefined;
+  const openListing = page === 'market' && listingTarget ? marketListings.find((listing) => listing.id === listingTarget) : undefined;
+  const shownProfile = page === 'profile' ? members.profileOf(profileTarget) : null;
+  const pageTitle =
+    page === 'home'
+      ? HOME_TITLE
+      : focusedAdvert
+        ? `${focusedAdvert.title} at ${focusedAdvert.employer} | JobDrop`
+        : openListing
+          ? `${openListing.title} | JobDrop Marketplace`
+          : shownProfile
+            ? `${displayName(shownProfile)} | JobDrop`
+            : `${PAGE_TITLES[page]} | JobDrop`;
+  useEffect(() => {
+    document.title = chats.unreadCount > 0 ? `(${chats.unreadCount}) ${pageTitle}` : pageTitle;
+  }, [chats.unreadCount, pageTitle]);
+
   const renderPage = () => {
     if (!auth.ready || data.loading) {
       return (
@@ -558,6 +625,11 @@ export default function App() {
             onRemoveAdvert={(id) => runAction(data.removeAdvert(id))}
             onApply={data.addApplication}
             onReport={openReport}
+            focusId={page === 'jobs-dashboard' ? advertTarget : null}
+            onFocus={(id) => {
+              openAdvert(id);
+              if (id === null) setJobSearch('');
+            }}
           />
         );
 
@@ -573,6 +645,8 @@ export default function App() {
             onRemove={market.removeListing}
             onReport={openReport}
             onManage={() => navigateFromMenu('my-listings')}
+            openId={listingTarget}
+            onOpen={setListingTarget}
           />
         );
 
@@ -685,7 +759,7 @@ export default function App() {
             onMessage={messageMember}
             onEdit={() => navigateFromMenu('my-profile')}
             onPostJob={() => navigateFromMenu('local-post')}
-            onOpenAdvert={(advert) => searchJobs(advert.title)}
+            onOpenAdvert={(advert) => openAdvert(advert.id)}
             onReport={openReport}
             onSetHidden={members.setHidden}
           />

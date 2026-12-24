@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { FileText, MapPin, Users } from 'lucide-react';
 import { RemoveConfirmPanel, RemoveToggleButton, ReportButton } from '@/components/ui/Moderation';
 import { primaryButtonClass } from '@/components/ui/styles';
+import { JOBS_PATH } from '@/constants';
 import { cx, plural } from '@/lib/utils';
 import type { JobAdvert } from '@/types';
 import { ProfileName } from '@/features/profiles/ProfileName';
@@ -17,9 +18,13 @@ interface Props {
   onApply: () => void;
   onRemove: () => void;
   onReport: () => void;
+  /** Opens the advert on its own page (/jobs/<id>), which can be shared. */
+  onOpen?: () => void;
+  /** On its own page: the whole description. */
+  expanded?: boolean;
 }
 
-export default function JobAdvertCard({ advert, canApply, canManage, canReport, onApply, onRemove, onReport }: Props) {
+export default function JobAdvertCard({ advert, canApply, canManage, canReport, onApply, onRemove, onReport, onOpen, expanded = false }: Props) {
   const [confirming, setConfirming] = useState(false);
   const { profileOf, open } = useProfileLinks();
 
@@ -27,7 +32,23 @@ export default function JobAdvertCard({ advert, canApply, canManage, canReport, 
     <li className="rounded-2xl border border-ink-200 bg-white p-5 shadow-sm dark:border-ink-800 dark:bg-ink-900">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-ink-900 dark:text-white">{advert.title}</h3>
+          <h3 className="text-base font-bold text-ink-900 dark:text-white">
+            {onOpen ? (
+              // A real link, so search engines can follow it; clicking opens the advert here.
+              <a
+                href={`${JOBS_PATH}/${advert.id}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  onOpen();
+                }}
+                className="underline-offset-2 transition hover:text-accent-700 hover:underline dark:hover:text-accent-400"
+              >
+                {advert.title}
+              </a>
+            ) : (
+              advert.title
+            )}
+          </h3>
           <p className="mt-1 text-sm font-medium text-accent-700 dark:text-accent-400">
             <ProfileName userId={advert.posterId}>{advert.employer}</ProfileName>
             {profileOf(advert.posterId) && (
@@ -56,7 +77,7 @@ export default function JobAdvertCard({ advert, canApply, canManage, canReport, 
         )}
       </div>
 
-      <p className="mt-4 line-clamp-4 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{advert.description}</p>
+      <p className={cx('mt-4 text-sm leading-relaxed text-ink-600 dark:text-ink-300', expanded ? 'whitespace-pre-wrap break-words' : 'line-clamp-4')}>{advert.description}</p>
 
       <div className="mt-4 flex flex-wrap gap-2">
         <RequirementBadge required={advert.requireCv} label="CV" />

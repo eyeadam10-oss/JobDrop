@@ -23,6 +23,7 @@
  *   RESEND_API_KEY         re_… (Resend → API Keys, "Sending access" for notify.jobdrop.work)
  */
 
+import { seoResponse } from './seo';
 import { buildEmail, type QueuedEmail } from './emails';
 
 interface Env {
@@ -93,7 +94,17 @@ const json = (body: unknown, status = 200) =>
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url);
-    if (!pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (!pathname.startsWith('/api/')) {
+      // robots.txt, sitemap.xml and each public page's title, description and search data (worker/seo.ts).
+      // If anything goes wrong there, the page is still served as it is.
+      try {
+        const page = await seoResponse(request, env);
+        if (page) return page;
+      } catch (error) {
+        console.error('Filling in the page for search engines failed', error);
+      }
+      return env.ASSETS.fetch(request);
+    }
 
     try {
       if (pathname === '/api/health' && request.method === 'GET') return health(env);

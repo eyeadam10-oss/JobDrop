@@ -1,13 +1,30 @@
 {
   "name": "jobdrop",
-  // Server code for /api/… (Stripe payments). Everything else is the website in ./dist.
+  // Server code for /api/… (Stripe payments) and, for the public pages listed in run_worker_first, their
+  // titles and search data (worker/seo.ts). Everything else is the website in ./dist, served as it is.
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": [
+      "/api/*",
+      "/",
+      "/jobs",
+      "/jobs/*",
+      "/quick-jobs",
+      "/market",
+      "/market/*",
+      "/shop",
+      "/workers",
+      "/profile/*",
+      "/terms",
+      "/privacy",
+      "/admin",
+      "/robots.txt",
+      "/sitemap.xml"
+    ]
   },
   // Every 5 minutes: send the notification emails that are due (worker/index.ts → scheduled).
   "triggers": {

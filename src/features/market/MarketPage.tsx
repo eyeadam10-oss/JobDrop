@@ -32,17 +32,21 @@ interface Props {
   onRemove: (listingId: string) => Promise<void>;
   onReport: (targetName: string) => void;
   onManage: () => void;
+  /** The item open on its own (its address is /market/<id>), or null. */
+  openId: string | null;
+  onOpen: (id: string | null) => void;
 }
 
 /** Marketplace → Market: every item for sale, with sections, search and sorting. */
-export default function MarketPage({ listings, loaded, notSetUp, loadError, onContact, getPhone, onRemove, onReport, onManage }: Props) {
+export default function MarketPage({ listings, loaded, notSetUp, loadError, onContact, getPhone, onRemove, onReport, onManage, openId, onOpen }: Props) {
   const { signedIn } = useAuth();
   const [category, setCategory] = useState<MarketCategory | 'all'>('all');
   const [vehicleType, setVehicleType] = useState<VehicleType | 'all'>('all');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('newest');
-  const [openId, setOpenId] = useState<string | null>(null);
   const open = listings.find((listing) => listing.id === openId) ?? null;
+  /** Opened from a link to an item that has since been sold or taken down. */
+  const missing = openId !== null && loaded && open === null;
 
   const countIn = (value: MarketCategory) => listings.filter((listing) => listing.category === value).length;
 
@@ -68,6 +72,14 @@ export default function MarketPage({ listings, loaded, notSetUp, loadError, onCo
     <>
       <PageHeader eyebrow="Marketplace" eyebrowIcon={<Store />} title="Market" description={MARKET_DESCRIPTION} />
       <NoCommissionNote />
+      {missing && (
+        <div role="status" className="flex items-start justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+          <span>That item has been sold or is no longer on the Market. Have a look at what else is for sale below.</span>
+          <button type="button" onClick={() => onOpen(null)} className="shrink-0 font-semibold underline underline-offset-2">
+            OK
+          </button>
+        </div>
+      )}
     </>
   );
 
@@ -141,7 +153,7 @@ export default function MarketPage({ listings, loaded, notSetUp, loadError, onCo
           {shown.length > 0 ? (
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {shown.map((listing) => (
-                <ListingCard key={listing.id} listing={listing} onOpen={() => setOpenId(listing.id)} />
+                <ListingCard key={listing.id} listing={listing} onOpen={() => onOpen(listing.id)} />
               ))}
             </ul>
           ) : listings.length > 0 ? (
@@ -164,12 +176,12 @@ export default function MarketPage({ listings, loaded, notSetUp, loadError, onCo
         <ListingDetail
           key={open.id}
           listing={open}
-          onClose={() => setOpenId(null)}
+          onClose={() => onOpen(null)}
           onContact={onContact}
           getPhone={getPhone}
           onRemove={async (id) => {
             await onRemove(id);
-            setOpenId(null);
+            onOpen(null);
           }}
           onReport={onReport}
           onManage={onManage}

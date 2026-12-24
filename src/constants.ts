@@ -74,6 +74,11 @@ export const MAX_PROFILE_TRADES = 5;
 export const WORKERS_PATH = '/workers';
 /** A member's profile is at /profile/<account id>. */
 export const PROFILE_PATH = '/profile';
+/** The public pages' own addresses, so they can be shared and found on Google (worker/seo.ts fills in their titles). */
+export const JOBS_PATH = '/jobs';
+export const QUICK_JOBS_PATH = '/quick-jobs';
+export const MARKET_PATH = '/market';
+export const SHOP_PATH = '/shop';
 export const TIMINGS: Timing[] = ['This Week', 'Weekends', 'Flexible', 'Specific Date'];
 export const CHANNELS: ContactChannel[] = ['Website/App message', 'Email', 'Phone/SMS', 'WhatsApp'];
 export const JOB_TYPES: JobType[] = ['Full-time', 'Part-time', 'Temporary', 'Apprenticeship'];

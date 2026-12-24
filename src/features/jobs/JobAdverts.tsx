@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { BriefcaseBusiness, X } from 'lucide-react';
+import { ArrowLeft, BriefcaseBusiness, X } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { canManage, canPost, canReport, canTakeWork } from '@/auth/permissions';
 import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RulesCard } from '@/components/ui/Rules';
-import { inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { cx, plural } from '@/lib/utils';
 import type { ApplicationFiles, JobAdvert, JobView, NewJobAdvert, NewJobApplication } from '@/types';
 import JobAdvertCard from './JobAdvertCard';
@@ -32,13 +32,32 @@ interface Props {
   onReport: (targetName: string) => void;
   /** Search to start with, e.g. from the front page's search box. */
   initialSearch?: string;
+  /** One advert shown on its own (its address is /jobs/<id>), or null for them all. */
+  focusId?: string | null;
+  onFocus: (id: string | null) => void;
 }
 
-export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, onRemoveAdvert, onApply, onReport, initialSearch = '' }: Props) {
+export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, onRemoveAdvert, onApply, onReport, initialSearch = '', focusId = null, onFocus }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
   const [selectedJob, setSelectedJob] = useState<JobAdvert | null>(null);
   const [search, setSearch] = useState(initialSearch);
   const isDashboard = view === 'dashboard';
+  const focused = focusId ? (adverts.find((advert) => advert.id === focusId) ?? null) : null;
+
+  const card = (advert: JobAdvert, expanded = false) => (
+    <JobAdvertCard
+      key={advert.id}
+      advert={advert}
+      canApply={!signedIn || canTakeWork(profile)}
+      canManage={canManage(profile, advert.posterId)}
+      canReport={canReport(profile, advert.posterId)}
+      onApply={() => apply(advert)}
+      onRemove={() => onRemoveAdvert(advert.id)}
+      onReport={() => onReport(advert.employer)}
+      onOpen={expanded ? undefined : () => onFocus(advert.id)}
+      expanded={expanded}
+    />
+  );
 
   const apply = (advert: JobAdvert) => {
     if (signedIn) setSelectedJob(advert);
@@ -74,7 +93,27 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
         <RulesCard key="advertise" title={ADVERTISE_RULES_TITLE} subtitle="Please read these before you post" rules={ADVERTISE_RULES} defaultOpen />
       )}
 
-      {isDashboard ? (
+      {isDashboard && focusId ? (
+        <section className="space-y-4">
+          <button type="button" onClick={() => onFocus(null)} className={cx(secondaryButtonClass, 'px-4 py-2 text-sm')}>
+            <ArrowLeft className="h-4 w-4" /> All job adverts
+          </button>
+          {focused ? (
+            <ul className="grid gap-4">{card(focused, true)}</ul>
+          ) : (
+            <EmptyState
+              icon={BriefcaseBusiness}
+              title="This job advert has ended"
+              text="It may have been filled or taken down. Have a look at the other jobs on JobDrop."
+              action={
+                <button type="button" onClick={() => onFocus(null)} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
+                  See all jobs
+                </button>
+              }
+            />
+          )}
+        </section>
+      ) : isDashboard ? (
         <section className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -95,18 +134,7 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
 
           {filteredAdverts.length > 0 ? (
             <ul className="grid gap-4 md:grid-cols-2">
-              {filteredAdverts.map((advert) => (
-                <JobAdvertCard
-                  key={advert.id}
-                  advert={advert}
-                  canApply={!signedIn || canTakeWork(profile)}
-                  canManage={canManage(profile, advert.posterId)}
-                  canReport={canReport(profile, advert.posterId)}
-                  onApply={() => apply(advert)}
-                  onRemove={() => onRemoveAdvert(advert.id)}
-                  onReport={() => onReport(advert.employer)}
-                />
-              ))}
+              {filteredAdverts.map((advert) => card(advert))}
             </ul>
           ) : search.trim() ? (
             <NoResults>No job adverts match that search yet.</NoResults>
