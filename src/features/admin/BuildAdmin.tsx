@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Hammer, Mail, Phone, Save, Trash2, UserRound } from 'lucide-react';
+import { Hammer, Mail, PackageSearch, Phone, Save, Trash2, UserRound } from 'lucide-react';
 import { FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
 import { compactSelectClass, dangerOutlineButtonClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { BUILD_NEED_LABELS, BUILD_STATUSES } from '@/features/build/buildOptions';
 import { useProfileLinks } from '@/features/profiles/profileContext';
 import { cx, errorMessage, timeAgo } from '@/lib/utils';
-import type { BuildRequest, BuildStatus } from '@/types';
+import type { BuildProduct, BuildRequest, BuildStatus } from '@/types';
 import { EmptyHub, SearchBox } from './AdminHubs';
+import { BuildOfferPanel } from './BuildOfferPanel';
+import type { BuildOrdersAdminApi } from './useBuildOrders';
 import type { BuildRequestsApi } from './useBuildRequests';
 
 /** Still being dealt with: not done and not declined. */
@@ -32,7 +34,7 @@ const sentOn = (iso: string) =>
   );
 
 /** Admin Control → JobDrop Build → Requests: messages from businesses, to answer and keep track of. */
-export function BuildRequestsHub({ api }: { api: BuildRequestsApi }) {
+export function BuildRequestsHub({ api, orders, products }: { api: BuildRequestsApi; orders: BuildOrdersAdminApi; products: BuildProduct[] }) {
   const [filter, setFilter] = useState<Filter>('open');
   const [search, setSearch] = useState('');
 
@@ -70,7 +72,13 @@ export function BuildRequestsHub({ api }: { api: BuildRequestsApi }) {
       ) : (
         <ul className="space-y-3">
           {shown.map((request) => (
-            <RequestCard key={request.id} request={request} api={api} />
+            <RequestCard
+              key={request.id}
+              request={request}
+              api={api}
+              orders={orders}
+              product={products.find((product) => product.id === request.productId) ?? null}
+            />
           ))}
         </ul>
       )}
@@ -78,7 +86,17 @@ export function BuildRequestsHub({ api }: { api: BuildRequestsApi }) {
   );
 }
 
-function RequestCard({ request, api }: { request: BuildRequest; api: BuildRequestsApi }) {
+function RequestCard({
+  request,
+  api,
+  orders,
+  product,
+}: {
+  request: BuildRequest;
+  api: BuildRequestsApi;
+  orders: BuildOrdersAdminApi;
+  product: BuildProduct | null;
+}) {
   const { open } = useProfileLinks();
   const [status, setStatus] = useState<BuildStatus>(request.status);
   const [note, setNote] = useState(request.staffNote);
@@ -156,6 +174,13 @@ function RequestCard({ request, api }: { request: BuildRequest; api: BuildReques
         </div>
       )}
 
+      {request.productId && (
+        <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-accent-800 dark:text-accent-300">
+          <PackageSearch className="h-3.5 w-3.5" aria-hidden="true" />
+          {product ? `About the ready-made product "${product.title}"` : 'About a ready-made product that has since been removed'}
+        </p>
+      )}
+
       <p className="mt-3 max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-ink-50 p-3 text-sm leading-relaxed text-ink-800 dark:bg-ink-800 dark:text-ink-200">
         {request.message}
       </p>
@@ -183,6 +208,8 @@ function RequestCard({ request, api }: { request: BuildRequest; api: BuildReques
           />
         </label>
       </div>
+
+      <BuildOfferPanel request={request} product={product} offers={orders.offers.filter((offer) => offer.requestId === request.id)} api={orders} />
 
       <FormError message={error} className="mt-2" />
 

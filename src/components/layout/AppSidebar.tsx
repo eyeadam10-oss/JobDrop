@@ -99,8 +99,10 @@ const MAIN_GROUPS: NavGroup[] = [
     title: 'JobDrop Build',
     icon: Hammer,
     items: [
-      { page: 'build', label: 'What we build', hint: 'Websites and business tools' },
+      { page: 'build', label: 'What we build', hint: 'Websites, tools and spreadsheets' },
+      { page: 'build-ready', label: 'Ready-made', hint: 'Products you can buy now' },
       { page: 'build-contact', label: 'Message the team', hint: 'Tell us what you need' },
+      { page: 'build-purchases', label: 'My purchases', hint: 'Orders and downloads' },
     ],
   },
   {

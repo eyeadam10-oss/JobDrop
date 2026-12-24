@@ -2,7 +2,7 @@
 import { supabase } from './supabase';
 import type { BasketLine, Fulfilment, PostKind } from '@/types';
 
-async function callApi<T>(path: string, body: unknown, token?: string): Promise<T> {
+export async function callApi<T>(path: string, body: unknown, token?: string): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {

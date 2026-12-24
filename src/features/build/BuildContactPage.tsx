@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, CheckCircle2, Hammer, Loader2, Send } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Hammer, Loader2, Send, X } from 'lucide-react';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { Field, FormError } from '@/components/ui/Field';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { useAuth } from '@/auth/authContext';
 import { cx } from '@/lib/utils';
-import type { BuildNeed, BuildRequestForm } from '@/types';
+import type { BuildNeed, BuildProduct, BuildRequestForm } from '@/types';
 import { BUILD_EMAIL, BUILD_FORM_LIMITS as LIMITS, BUILD_NEEDS, submitBuildRequest } from './buildOptions';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,10 +16,13 @@ type Errors = Partial<Record<'name' | 'email' | 'message', string>>;
 interface Props {
   onBack: () => void;
   onOpenPrivacy: () => void;
+  /** The ready-made product they want changes to, if they came from one. */
+  product?: BuildProduct | null;
+  onClearProduct?: () => void;
 }
 
 /** JobDrop Build: the form to message the team. Anyone can send it, logged in or not. */
-export default function BuildContactPage({ onBack, onOpenPrivacy }: Props) {
+export default function BuildContactPage({ onBack, onOpenPrivacy, product = null, onClearProduct }: Props) {
   const { profile } = useAuth();
   const blankForm = (): BuildRequestForm => ({
     name: profile?.fullName ?? '',
@@ -27,8 +30,9 @@ export default function BuildContactPage({ onBack, onOpenPrivacy }: Props) {
     email: profile?.email ?? '',
     phone: profile?.phone ?? '',
     website: '',
-    needs: [],
+    needs: product ? [product.category] : [],
     message: '',
+    productId: product?.id ?? null,
   });
   const [form, setForm] = useState<BuildRequestForm>(blankForm);
   // A box people never see. Robots that fill in every box fill this one in too.
@@ -126,6 +130,25 @@ export default function BuildContactPage({ onBack, onOpenPrivacy }: Props) {
       {header}
 
       <form onSubmit={handleSubmit} noValidate className={cx(cardClass, 'relative space-y-6 p-5 sm:p-7')}>
+        {product && form.productId === product.id && (
+          <div className="flex items-start justify-between gap-3 rounded-xl border border-accent-300 bg-accent-50 p-3 dark:border-accent-500/40 dark:bg-accent-500/10">
+            <p className="text-sm text-ink-700 dark:text-ink-200">
+              About our ready-made product <strong className="font-semibold text-ink-900 dark:text-white">{product.title}</strong>. Tell us what you would like
+              changed, added or taken off, and we will send you a price for your business.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                set('productId', null);
+                onClearProduct?.();
+              }}
+              aria-label="Not about this product"
+              className="rounded-md p-1 text-ink-500 hover:bg-white/60 dark:text-ink-400 dark:hover:bg-ink-800"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="Your name" required error={errors.name}>
             <input

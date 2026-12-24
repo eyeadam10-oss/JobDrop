@@ -10,7 +10,11 @@ import { cardClass, primaryButtonClass } from '@/components/ui/styles';
 import AdminControl, { type AdminTab } from '@/features/admin/AdminControl';
 import StaffLogin from '@/features/admin/StaffLogin';
 import BuildContactPage from '@/features/build/BuildContactPage';
+import { useBuildProducts } from '@/features/build/buildData';
 import BuildPage from '@/features/build/BuildPage';
+import MyPurchasesPage from '@/features/build/MyPurchasesPage';
+import OfferPage from '@/features/build/OfferPage';
+import ReadyMadePage from '@/features/build/ReadyMadePage';
 import ChatPage from '@/features/chat/ChatPage';
 import CommunityPage from '@/features/community/CommunityPage';
 import { useGroupChats } from '@/features/community/groups/useGroupChats';
@@ -39,7 +43,10 @@ import ProfilePage from '@/features/profiles/ProfilePage';
 import FindWorkers from '@/features/workers/FindWorkers';
 import {
   BUILD_CONTACT_PATH,
+  BUILD_OFFER_PATH,
   BUILD_PATH,
+  BUILD_PURCHASES_PATH,
+  BUILD_READY_PATH,
   JOBS_PATH,
   MARKET_PATH,
   PRIVACY_PATH,
@@ -67,7 +74,7 @@ import {
   startCheckout,
 } from '@/lib/payments';
 import { cx, errorMessage } from '@/lib/utils';
-import type { ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
+import type { BuildProduct, ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
 
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
 const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').toLowerCase() === path;
@@ -88,7 +95,9 @@ const PAGE_PATHS: Partial<Record<Page, string>> = {
   market: MARKET_PATH,
   shop: SHOP_PATH,
   build: BUILD_PATH,
+  'build-ready': BUILD_READY_PATH,
   'build-contact': BUILD_CONTACT_PATH,
+  'build-purchases': BUILD_PURCHASES_PATH,
   workers: WORKERS_PATH,
   terms: TERMS_PATH,
   privacy: PRIVACY_PATH,
@@ -114,6 +123,9 @@ const PAGE_TITLES: Record<Page, string> = {
   'my-orders': 'My Orders',
   build: 'JobDrop Build',
   'build-contact': 'Message the JobDrop Build team',
+  'build-ready': 'Ready-made business tools and spreadsheets',
+  'build-offer': 'Your personal price',
+  'build-purchases': 'My purchases',
   chat: 'Chat',
   community: 'Community',
   settings: 'Settings',
@@ -149,6 +161,8 @@ function pageFromAddress(): Page | null {
   if (profileFromAddress()) return 'profile';
   if (idFromAddress(JOBS_PATH)) return 'jobs-dashboard';
   if (idFromAddress(MARKET_PATH)) return 'market';
+  if (idFromAddress(BUILD_READY_PATH)) return 'build-ready';
+  if (idFromAddress(BUILD_OFFER_PATH)) return 'build-offer';
   const page = (Object.keys(PAGE_PATHS) as Page[]).find((key) => openedAt(PAGE_PATHS[key] as string));
   return page ?? null;
 }
@@ -196,9 +210,15 @@ export default function App() {
   const market = useMarketplace(auth.profile, auth.ready);
   const shop = useShop(auth.profile, auth.ready);
   const members = useMemberProfiles(auth.profile, auth.ready);
+  const buildProducts = useBuildProducts(auth.profile, auth.ready);
   /** The job advert shown on its own (/jobs/<id>), and the Marketplace item open (/market/<id>). */
   const [advertTarget, setAdvertTarget] = useState<string | null>(() => idFromAddress(JOBS_PATH));
   const [listingTarget, setListingTarget] = useState<string | null>(() => idFromAddress(MARKET_PATH));
+  /** The JobDrop Build product open (/build/ready/<id>), and the personal price opened from its link (/build/offer/<id>). */
+  const [buildProductTarget, setBuildProductTarget] = useState<string | null>(() => idFromAddress(BUILD_READY_PATH));
+  const [offerTarget] = useState<string | null>(() => idFromAddress(BUILD_OFFER_PATH));
+  /** The ready-made product a JobDrop Build message is about ("Ask for changes"). */
+  const [buildContactProduct, setBuildContactProduct] = useState<BuildProduct | null>(null);
   /** The member whose profile the profile page shows. */
   const [profileTarget, setProfileTarget] = useState<string | null>(profileFromAddress);
   /** The page a profile was opened from, for its Back link; null if it was opened from its address. */
@@ -269,7 +289,11 @@ export default function App() {
         ? `${JOBS_PATH}/${advertTarget}`
         : page === 'market' && listingTarget
           ? `${MARKET_PATH}/${listingTarget}`
-          : (PAGE_PATHS[page] ?? '/');
+          : page === 'build-ready' && buildProductTarget
+            ? `${BUILD_READY_PATH}/${buildProductTarget}`
+            : page === 'build-offer' && offerTarget
+              ? `${BUILD_OFFER_PATH}/${offerTarget}`
+              : (PAGE_PATHS[page] ?? '/');
   useEffect(() => {
     if (window.location.pathname !== address) window.history.replaceState(null, '', address + window.location.search);
   }, [address]);
@@ -299,6 +323,8 @@ export default function App() {
     setAdminTab(undefined);
     setAdvertTarget(null);
     setListingTarget(null);
+    setBuildProductTarget(null);
+    setBuildContactProduct(null);
     navigate(next);
   };
 
@@ -306,6 +332,19 @@ export default function App() {
   const openAdvert = (id: string | null) => {
     setAdvertTarget(id);
     navigate('jobs-dashboard');
+  };
+
+  /** JobDrop Build → Ready-made → "Add or edit products" (JobDrop team): Admin Control on that section. */
+  const manageBuildProducts = () => {
+    setAdminTab('build-products');
+    setAdminJump((count) => count + 1);
+    navigate('admin');
+  };
+
+  /** "Ask for changes" on a ready-made product: the JobDrop Build message form, about that product. */
+  const askAboutProduct = (productId: string) => {
+    setBuildContactProduct(buildProducts.products.find((product) => product.id === productId) ?? null);
+    navigate('build-contact');
   };
 
   /** Shop → "Add or edit products" (JobDrop team): Admin Control on the Shop products tab. */
@@ -543,6 +582,8 @@ export default function App() {
   const focusedAdvert = page === 'jobs-dashboard' && advertTarget ? liveAdverts.find((advert) => advert.id === advertTarget) : undefined;
   const openListing = page === 'market' && listingTarget ? marketListings.find((listing) => listing.id === listingTarget) : undefined;
   const shownProfile = page === 'profile' ? members.profileOf(profileTarget) : null;
+  const openBuildProduct =
+    page === 'build-ready' && buildProductTarget ? buildProducts.products.find((product) => product.id === buildProductTarget && product.published) : undefined;
   const pageTitle =
     page === 'home'
       ? HOME_TITLE
@@ -550,7 +591,9 @@ export default function App() {
         ? `${focusedAdvert.title} at ${focusedAdvert.employer} | JobDrop`
         : openListing
           ? `${openListing.title} | JobDrop Marketplace`
-          : shownProfile
+          : openBuildProduct
+            ? `${openBuildProduct.title} | JobDrop Build`
+            : shownProfile
             ? `${displayName(shownProfile)} | JobDrop`
             : `${PAGE_TITLES[page]} | JobDrop`;
   useEffect(() => {
@@ -747,8 +790,41 @@ export default function App() {
       case 'build':
         return <BuildPage onContact={() => navigateFromMenu('build-contact')} onNavigate={navigateFromMenu} />;
 
+      case 'build-ready':
+        return (
+          <ReadyMadePage
+            api={buildProducts}
+            openId={buildProductTarget}
+            onOpen={(id) => {
+              setBuildProductTarget(id);
+              window.scrollTo({ top: 0 });
+            }}
+            onAskChanges={askAboutProduct}
+            onContact={() => navigateFromMenu('build-contact')}
+            onManage={auth.profile?.isAdmin ? manageBuildProducts : undefined}
+          />
+        );
+
+      case 'build-offer':
+        return <OfferPage offerId={offerTarget} onContact={() => navigateFromMenu('build-contact')} />;
+
+      case 'build-purchases':
+        return <MyPurchasesPage onBrowse={() => navigateFromMenu('build-ready')} />;
+
       case 'build-contact':
-        return <BuildContactPage onBack={() => navigateFromMenu('build')} onOpenPrivacy={() => navigateFromMenu('privacy')} />;
+        return (
+          <BuildContactPage
+            product={buildContactProduct}
+            onClearProduct={() => setBuildContactProduct(null)}
+            onBack={() => {
+              if (buildContactProduct) {
+                setBuildProductTarget(buildContactProduct.id);
+                navigate('build-ready');
+              } else navigateFromMenu('build');
+            }}
+            onOpenPrivacy={() => navigateFromMenu('privacy')}
+          />
+        );
 
       case 'chat':
         return (
@@ -824,6 +900,7 @@ export default function App() {
             reports={data.reports}
             reviews={data.reviews}
             shop={shop}
+            buildProducts={buildProducts}
             members={members}
             marketListings={market.listings}
             marketLoaded={market.loaded}

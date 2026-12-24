@@ -4,7 +4,7 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.9';
+export const TERMS_VERSION = '1.10';
 export const TERMS_LAST_UPDATED = '24 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -60,7 +60,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
             },
             {
               label: 'JobDrop Build',
-              text: 'websites and business tools that JobDrop designs and builds for businesses on request, such as HR, rota, stock and booking systems (see section 17).',
+              text: 'websites, business tools and spreadsheets that JobDrop builds for businesses, such as HR, rota, stock and booking systems: made on request, or ready-made to buy (see section 17).',
             },
           ),
           p(
@@ -823,7 +823,10 @@ export const TERMS_SECTIONS: TermsSection[] = [
         title: 'What JobDrop Build Is',
         blocks: [
           p(
-            'JobDrop Build is a service in which JobDrop designs and builds websites and software tools for businesses and individuals, such as HR tools, rota management, stock and inventory management, booking systems and online shops.',
+            'JobDrop Build is a service in which JobDrop designs and builds websites, software tools and spreadsheets for businesses and individuals, such as HR tools, rota management, stock and inventory management, booking systems and online shops.',
+          ),
+          p(
+            'You can ask us to build something just for you (sections 17.2 and 17.3), or buy a product we have already built from the Ready-made page (sections 17.4 to 17.6).',
           ),
           p(
             'Anyone can send the JobDrop team a message from the JobDrop Build page, with or without a JobDrop account. Sending a message is free and does not commit you or JobDrop to anything.',
@@ -854,6 +857,42 @@ export const TERMS_SECTIONS: TermsSection[] = [
       },
       {
         number: '17.4',
+        title: 'Ready-made Products',
+        blocks: [
+          list(
+            'The Ready-made page lists tools and spreadsheets JobDrop has already built. Each one shows its price and what is included.',
+            `Prices are in pounds sterling. ${VAT_SENTENCE}`,
+            'You need a JobDrop account to buy one. You pay by card through our payment provider, Stripe, when you buy. JobDrop never sees or stores your full card details.',
+            'After you pay, the JobDrop team will contact you to set up what you bought, as its "What\'s included" list says. Your purchases are listed under JobDrop Build → My purchases.',
+            'If we cannot supply something you paid for (for example because of an obvious pricing mistake), we will tell you and refund you in full.',
+          ),
+        ],
+      },
+      {
+        number: '17.5',
+        title: 'Personal Prices',
+        blocks: [
+          list(
+            'If you would like a ready-made product changed, something added or something taken out, or anything else you asked us about, we may set a personal price just for you. We send it to you as a private link.',
+            'The link shows what the personal price includes and how long it is valid for. It is valid until the date shown, which is 30 days after we make it unless we tell you otherwise.',
+            'You pay a personal price by card in the same way as a ready-made product, with your JobDrop account. JobDrop may withdraw a personal price at any time before it is paid.',
+          ),
+        ],
+      },
+      {
+        number: '17.6',
+        title: 'Downloads',
+        blocks: [
+          list(
+            'Some products include a file to download, such as a spreadsheet. Once you have paid, you can download it from My purchases.',
+            'Before you pay for a product with a download, we ask you to agree that the download can start straight away, and that once it starts you lose your right to cancel and get a refund for it. You cannot buy it without agreeing.',
+            'This does not affect your rights if the file is faulty or not as described. Tell us and we will fix or replace it, or refund you if we cannot.',
+            'The file is for use in your own business or household. You must not sell it, share it publicly or pass it on to other businesses.',
+          ),
+        ],
+      },
+      {
+        number: '17.7',
         title: 'Training and Free Support',
         blocks: [
           list(
@@ -864,7 +903,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '17.5',
+        number: '17.8',
         title: 'Maintenance Plans',
         blocks: [
           p(
@@ -873,12 +912,13 @@ export const TERMS_SECTIONS: TermsSection[] = [
         ],
       },
       {
-        number: '17.6',
+        number: '17.9',
         title: 'If You Are a Consumer',
         blocks: [
           p(
-            'If you ask us to build something for your own use rather than for a business, you have legal rights as a consumer, and nothing in these terms takes them away. This includes the right to cancel within 14 days of accepting a quote. If you ask us to start work during those 14 days and then cancel, you may have to pay for the work done up to then.',
+            'If you ask us to build something, or buy from JobDrop Build, for your own use rather than for a business, you have legal rights as a consumer, and nothing in these terms takes them away. This includes the right to cancel within 14 days of accepting a quote or of paying for a ready-made product or personal price. If you ask us to start work during those 14 days and then cancel, you may have to pay for the work done up to then. For a download, the right to cancel ends when the download starts, as section 17.6 explains.',
           ),
+          p('To cancel or ask for a refund, email jobdrop.work@gmail.com. Refunds go back to the card you paid with, within 14 days of our agreeing the refund.'),
         ],
       },
     ],

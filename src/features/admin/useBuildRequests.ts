@@ -15,13 +15,14 @@ interface BuildRequestRow {
   website: string;
   needs: string[] | null;
   message: string;
+  product_id: string | null;
   status: BuildStatus;
   staff_note: string;
   created_at: string;
   updated_at: string;
 }
 
-const COLUMNS = 'id,user_id,name,business,email,phone,website,needs,message,status,staff_note,created_at,updated_at';
+const COLUMNS = 'id,user_id,name,business,email,phone,website,needs,message,product_id,status,staff_note,created_at,updated_at';
 
 const toBuildRequest = (row: BuildRequestRow): BuildRequest => ({
   id: row.id,
@@ -33,6 +34,7 @@ const toBuildRequest = (row: BuildRequestRow): BuildRequest => ({
   website: row.website,
   needs: (row.needs ?? []).filter((need): need is BuildNeed => Object.prototype.hasOwnProperty.call(BUILD_NEED_LABELS, need)),
   message: row.message,
+  productId: row.product_id,
   status: row.status,
   staffNote: row.staff_note,
   createdAt: row.created_at,

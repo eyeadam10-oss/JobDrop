@@ -11,6 +11,8 @@
  *   POST /api/shop-cancel     the buyer came back without paying: free the items they were holding
  *   POST /api/stripe-webhook  Stripe's own notice of a payment (records it even if the payer never comes back)
  *   POST /api/build-request   a message from the JobDrop Build page (anyone, no account needed): saves it and emails the team
+ *   POST /api/build-checkout  start paying for a JobDrop Build ready-made product or personal offer: returns a Stripe Checkout address
+ *   POST /api/build-confirm   after Stripe sends the buyer back: mark the JobDrop Build order as paid
  *   GET  /api/health          which settings are in place (yes/no only, never the values)
  *
  * Every 5 minutes (the cron in wrangler.jsonc) it also sends the notification emails
@@ -27,7 +29,7 @@
 
 import { seoResponse } from './seo';
 import { buildEmail, type QueuedEmail } from './emails';
-import { buildRequestEmail, NEED_LABELS, type BuildRequestRow } from './buildEmail';
+import { buildOrderEmail, buildRequestEmail, NEED_LABELS, type BuildRequestRow, type PaidBuildOrder } from './buildEmail';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -119,6 +121,8 @@ export default {
       if (pathname === '/api/shop-cancel') return await shopCancel(request, env);
       if (pathname === '/api/stripe-webhook') return await webhook(request, env);
       if (pathname === '/api/build-request') return await buildRequest(request, env);
+      if (pathname === '/api/build-checkout') return await buildCheckout(request, env);
+      if (pathname === '/api/build-confirm') return await buildConfirm(request, env);
       throw new HttpError(404, 'Not found.');
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status);
@@ -406,12 +410,13 @@ async function webhook(request: Request, env: Env): Promise<Response> {
   const event = JSON.parse(payload) as { type: string; data: { object: CheckoutSession } };
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const sent = event.data.object;
-    // Checkout sessions from anything other than a JobDrop post or Shop order are none of our business.
+    // Checkout sessions from anything other than a JobDrop post, Shop order or JobDrop Build order are none of our business.
     if (sent.metadata?.kind && SESSION_ID.test(sent.id)) {
       // Never trust the message alone: ask Stripe for the session itself, so even a leaked
       // webhook secret can't be used to record a payment that wasn't made.
       const session = await stripe<CheckoutSession>(env.STRIPE_SECRET_KEY, `checkout/sessions/${sent.id}`);
       if (session.metadata?.kind === 'shop') await recordShopPayment(session, env, env.SUPABASE_SECRET_KEY);
+      else if (session.metadata?.kind === 'build') await recordBuildPayment(session, env, env.SUPABASE_SECRET_KEY);
       else await publish(session, env, env.SUPABASE_SECRET_KEY);
     }
   }
@@ -738,6 +743,7 @@ async function buildRequest(request: Request, env: Env): Promise<Response> {
   const phone = formText(body, 'phone', 'the phone number', 40);
   const website = formText(body, 'website', 'your website', 200);
   const message = formText(body, 'message', 'your message', 4000, 10);
+  const productId = typeof body.productId === 'string' && UUID.test(body.productId) ? body.productId : null;
   const needs = Array.isArray(body.needs)
     ? [...new Set(body.needs.filter((need): need is string => typeof need === 'string' && Object.prototype.hasOwnProperty.call(NEED_LABELS, need)))]
     : [];
@@ -767,6 +773,7 @@ async function buildRequest(request: Request, env: Env): Promise<Response> {
     p_message: message,
     p_user: userId,
     p_ip_hash: await connectionCode(request, supabaseKey),
+    p_product: productId,
   });
 
   // Saved: the message is safe even if this email fails, because the 5-minute run tries again.
@@ -780,27 +787,31 @@ async function buildRequest(request: Request, env: Env): Promise<Response> {
 
 /** Emails one request to the team, with replies going straight to the sender. True if Resend took it. */
 async function emailBuildRequest(env: Env, row: BuildRequestRow): Promise<boolean> {
+  return emailBuildTeam(env, buildRequestEmail(row, env.SITE_URL), row.email, `jobdrop-build-${row.id}`);
+}
+
+/** Sends one email to the JobDrop Build team through Resend. True if Resend took it. */
+async function emailBuildTeam(env: Env, email: { subject: string; html: string; text: string }, replyTo: string, idempotencyKey: string): Promise<boolean> {
   if (!env.RESEND_API_KEY) return false;
-  const email = buildRequestEmail(row, env.SITE_URL);
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       'Content-Type': 'application/json',
       'User-Agent': 'jobdrop-notifications/1.0',
-      // The send now and the 5-minute run can never email the same request twice.
-      'Idempotency-Key': `jobdrop-build-${row.id}`,
+      // Sending the same email again (e.g. the 5-minute run after a slow first try) never sends it twice.
+      'Idempotency-Key': idempotencyKey,
     },
     body: JSON.stringify({
       from: EMAIL_FROM,
       to: [BUILD_TEAM_EMAIL],
-      reply_to: row.email,
+      ...(replyTo ? { reply_to: replyTo } : {}),
       subject: email.subject,
       html: email.html,
       text: email.text,
     }),
   }).catch((error: unknown) => {
-    console.error('Resend could not be reached for a JobDrop Build request', error);
+    console.error('Resend could not be reached for a JobDrop Build email', error);
     return null;
   });
   if (response && !response.ok) {
@@ -822,4 +833,109 @@ async function sendBuildRequestEmails(env: Env): Promise<void> {
     sent += 1;
   }
   console.log(`JobDrop Build emails: ${sent} sent, ${due.length - sent} to try again.`);
+}
+
+// ---------------------------------------------------------------------
+// JobDrop Build: buying a ready-made product or a personal offer
+// ---------------------------------------------------------------------
+
+interface StartedBuildOrder {
+  order_id: string;
+  order_number: number;
+  title: string;
+  photo: string | null;
+  amount_pence: number;
+  product_id: string | null;
+  offer_id: string | null;
+}
+
+/** POST /api/build-checkout {productId} or {offerId}, with consent: true when there is a download. */
+async function buildCheckout(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const productId = typeof body.productId === 'string' && UUID.test(body.productId) ? body.productId : null;
+  const offerId = typeof body.offerId === 'string' && UUID.test(body.offerId) ? body.offerId : null;
+  if ((productId === null) === (offerId === null)) throw new HttpError(400, 'Choose a product to buy.');
+
+  const { stripeKey, supabaseKey } = requireSetup(env);
+  if (!request.headers.get('Authorization')) throw new HttpError(401, 'Please log in to buy from JobDrop Build.');
+  const user = await currentUser(request, env);
+
+  const order = await callRpc<StartedBuildOrder>(env, supabaseKey, 'build_order_start', {
+    p_user: user.id,
+    p_email: user.email,
+    p_product: productId,
+    p_offer: offerId,
+    p_download_consent: body.consent === true,
+  });
+
+  const base = returnBase(request, env);
+  const metadata = { kind: 'build', order_id: order.order_id, user_id: user.id, order_number: String(order.order_number) };
+  const photoUrl = (path: string) => `${env.SUPABASE_URL}/storage/v1/object/public/build/${path.split('/').map(encodeURIComponent).join('/')}`;
+  const form: Record<string, string> = {
+    mode: 'payment',
+    client_reference_id: order.order_id,
+    success_url: `${base}/build/purchases?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: offerId ? `${base}/build/offer/${offerId}` : `${base}/build/ready/${productId}`,
+    expires_at: String(Math.floor(Date.now() / 1000) + 31 * 60),
+    'phone_number_collection[enabled]': 'true',
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'gbp',
+    'line_items[0][price_data][unit_amount]': String(order.amount_pence),
+    'line_items[0][price_data][product_data][name]': order.title.slice(0, 250),
+    'payment_intent_data[description]': `JobDrop Build order B-${order.order_number}`,
+  };
+  if (order.photo) form['line_items[0][price_data][product_data][images][0]'] = photoUrl(order.photo);
+  for (const [key, value] of Object.entries(metadata)) {
+    form[`metadata[${key}]`] = value;
+    form[`payment_intent_data[metadata][${key}]`] = value;
+  }
+  if (user.email) form.customer_email = user.email;
+
+  const session = await stripe<CheckoutSession>(stripeKey, 'checkout/sessions', form);
+  if (!session.url) throw new HttpError(502, 'The payment page could not be opened. Please try again.');
+
+  const saved = await fetch(`${env.SUPABASE_URL}/rest/v1/build_orders?id=eq.${order.order_id}`, {
+    method: 'PATCH',
+    headers: serviceHeaders(supabaseKey),
+    body: JSON.stringify({ stripe_session_id: session.id }),
+  });
+  if (!saved.ok) {
+    console.error('Saving the Stripe session for a JobDrop Build order failed', saved.status, await saved.text());
+    await stripeTry(stripeKey, `checkout/sessions/${session.id}/expire`, {});
+    throw new HttpError(502, 'The payment page could not be opened. Please try again.');
+  }
+  return json({ url: session.url });
+}
+
+/** Marks the order a Checkout session paid for as paid, and tells the team. Safe to call more than once. */
+async function recordBuildPayment(session: CheckoutSession, env: Env, supabaseKey: string): Promise<{ status: string; orderId: string; orderNumber: number | null }> {
+  const orderId = session.metadata?.order_id;
+  if (session.metadata?.kind !== 'build' || !orderId || !UUID.test(orderId)) throw new HttpError(400, 'This payment is not for a JobDrop Build order.');
+  const orderNumber = Number(session.metadata.order_number) || null;
+  if (session.mode !== 'payment' || session.payment_status !== 'paid') return { status: 'unpaid', orderId, orderNumber };
+  if (session.currency !== 'gbp') throw new HttpError(400, 'This payment was not in pounds. Please contact JobDrop.');
+
+  const result = await callRpc<PaidBuildOrder & { status: string; emailed: boolean }>(env, supabaseKey, 'build_order_paid', {
+    p_order: orderId,
+    p_session: session.id,
+    p_amount: session.amount_total,
+    p_payment_intent: session.payment_intent,
+    p_email: session.customer_details?.email ?? null,
+    p_phone: session.customer_details?.phone ?? null,
+  });
+
+  if ((result.status === 'paid' || result.status === 'already_recorded') && !result.emailed) {
+    const sent = await emailBuildTeam(env, buildOrderEmail(result, env.SITE_URL), result.buyer_email, `jobdrop-build-order-${result.order_id}`).catch(() => false);
+    if (sent) await callRpc(env, supabaseKey, 'build_order_emailed', { p_order: result.order_id }).catch(() => undefined);
+  }
+  return { status: result.status, orderId, orderNumber: result.order_number ?? orderNumber };
+}
+
+async function buildConfirm(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const sessionId = typeof body.sessionId === 'string' && SESSION_ID.test(body.sessionId) ? body.sessionId : null;
+  if (!sessionId) throw new HttpError(400, 'That payment could not be found.');
+  const { stripeKey, supabaseKey } = requireSetup(env);
+  const session = await stripe<CheckoutSession>(stripeKey, `checkout/sessions/${sessionId}`);
+  return json(await recordBuildPayment(session, env, supabaseKey));
 }

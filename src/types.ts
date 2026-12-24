@@ -43,6 +43,9 @@ export type Page =
   | 'shop-basket'
   | 'my-orders'
   | 'build'
+  | 'build-ready'
+  | 'build-offer'
+  | 'build-purchases'
   | 'build-contact'
   | 'chat'
   | 'community'
@@ -506,7 +509,7 @@ export interface ApplicationFiles {
 export type ListingPhoto = { kind: 'saved'; path: string } | { kind: 'new'; file: File; previewUrl: string };
 
 /** What someone would like JobDrop Build to make for their business (supabase/016_jobdrop_build.sql). */
-export type BuildNeed = 'website' | 'hr' | 'rota' | 'inventory' | 'booking' | 'shop' | 'other';
+export type BuildNeed = 'website' | 'hr' | 'rota' | 'inventory' | 'booking' | 'shop' | 'spreadsheet' | 'other';
 /** Where a JobDrop Build request is up to: new → contacted → quoted → in_progress → done, or declined. */
 export type BuildStatus = 'new' | 'contacted' | 'quoted' | 'in_progress' | 'done' | 'declined';
 
@@ -522,6 +525,8 @@ export interface BuildRequest {
   website: string;
   needs: BuildNeed[];
   message: string;
+  /** The ready-made product the request is about, if any. */
+  productId: string | null;
   status: BuildStatus;
   staffNote: string;
   createdAt: string;
@@ -537,4 +542,88 @@ export interface BuildRequestForm {
   website: string;
   needs: BuildNeed[];
   message: string;
+  /** The ready-made product they are asking about, if any. */
+  productId?: string | null;
+}
+
+/** A ready-made JobDrop Build product (supabase/017_build_products.sql). Prices are in pence. */
+export interface BuildProduct {
+  id: string;
+  title: string;
+  summary: string;
+  description: string;
+  category: BuildNeed;
+  pricePence: number;
+  includes: string[];
+  /** Paths in the public "build" bucket; the first is the cover photo. */
+  photos: string[];
+  /** A file buyers download after paying (private "build-downloads" bucket). */
+  downloadPath: string | null;
+  downloadName: string | null;
+  published: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** What the team fills in to add or change a ready-made product (photos and the file are handled separately). */
+export interface NewBuildProduct {
+  title: string;
+  summary: string;
+  description: string;
+  category: BuildNeed;
+  pricePence: number;
+  includes: string[];
+  published: boolean;
+}
+
+/** The download file in the product form: kept, a new one to upload, or none. */
+export type BuildDownload = { kind: 'saved'; path: string; name: string } | { kind: 'new'; file: File } | null;
+
+/** paid: new, to set up · in_progress: being set up · done · cancelled · refunded. */
+export type BuildOrderStatus = 'paid' | 'in_progress' | 'done' | 'cancelled' | 'refunded';
+
+/** A paid JobDrop Build order (a ready-made product or a personal offer). */
+export interface BuildOrder {
+  id: string;
+  orderNumber: number;
+  userId: string | null;
+  productId: string | null;
+  offerId: string | null;
+  title: string;
+  photo: string | null;
+  amountPence: number;
+  downloadPath: string | null;
+  downloadName: string | null;
+  buyerName: string;
+  buyerEmail: string;
+  phone: string | null;
+  status: BuildOrderStatus;
+  staffNote: string;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+/** A price the team set for one person. Only the team sees these in full. */
+export interface BuildOffer {
+  id: string;
+  requestId: string | null;
+  productId: string | null;
+  title: string;
+  details: string;
+  pricePence: number;
+  status: 'open' | 'paid' | 'withdrawn';
+  expiresAt: string;
+  createdAt: string;
+  paidAt: string | null;
+}
+
+/** What the person with an offer's link sees. */
+export interface BuildOfferView {
+  id: string;
+  title: string;
+  details: string;
+  pricePence: number;
+  status: 'open' | 'paid' | 'withdrawn' | 'expired';
+  expiresAt: string;
+  product: { id: string; title: string; category: BuildNeed; photos: string[]; downloadName: string | null; published: boolean } | null;
 }

@@ -4,6 +4,7 @@
 import {
   CalendarClock,
   CalendarDays,
+  FileSpreadsheet,
   Globe,
   Package,
   ShoppingCart,
@@ -15,7 +16,10 @@ import { supabase } from '@/lib/supabase';
 import type { BuildNeed, BuildRequestForm, BuildStatus } from '@/types';
 
 export const BUILD_DESCRIPTION =
-  'Websites and tools made for your business: HR, rotas, stock, bookings and more. Tell us what you need and we will come back to you with questions and a free quote.';
+  'Websites, tools and spreadsheets made for your business: HR, rotas, stock, bookings and more. Tell us what you need and we will come back to you with questions and a free quote.';
+
+export const READY_MADE_DESCRIPTION =
+  'Tools and spreadsheets we have already built. Buy one as it is, or tell us what to change and we will give you a price for your business.';
 
 /** Where JobDrop Build messages also go, for anyone who would rather email. */
 export const BUILD_EMAIL = 'jobdrop.work@gmail.com';
@@ -59,6 +63,12 @@ export const BUILD_NEEDS: { id: BuildNeed; label: string; description: string; i
     icon: ShoppingCart,
   },
   {
+    id: 'spreadsheet',
+    label: 'Spreadsheets',
+    description: 'Spreadsheets set up for your business: price lists, job costing, timesheets, stock sheets and more.',
+    icon: FileSpreadsheet,
+  },
+  {
     id: 'other',
     label: 'Something else',
     description: 'Any other tool your business needs. Tell us what it should do.',
@@ -92,7 +102,7 @@ export async function submitBuildRequest(form: BuildRequestForm, trap: string): 
     response = await fetch('/api/build-request', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify({ ...form, company_fax: trap }),
+      body: JSON.stringify({ ...form, productId: form.productId ?? null, company_fax: trap }),
     });
   } catch {
     throw new Error('JobDrop could not be reached. Check your internet connection and try again.');

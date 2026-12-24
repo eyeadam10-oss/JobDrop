@@ -79,13 +79,16 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       },
       {
         number: '2.7',
-        title: 'JobDrop Build Requests',
+        title: 'JobDrop Build Requests and Orders',
         blocks: [
           p(
             'If you send a message from the JobDrop Build page: your name, business name, email address, phone number, current website, what you would like built and your message. If you are logged in when you send it, we also note your JobDrop account.',
           ),
           p(
             'To stop spam, we also keep a scrambled code made from your IP address, so we can limit how many messages come from one internet connection. The code cannot be turned back into your IP address, and we delete it after 30 days.',
+          ),
+          p(
+            'If you buy a ready-made product or pay a personal price: your JobDrop account, your name, email address and phone number, what you bought, the price, where your order is up to and, for a product with a download, when you agreed that the download could start straight away. If we set a personal price for you, we keep what it is for, the price and the date it ends.',
           ),
         ],
       },
@@ -126,7 +129,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       table(
         ['What we do', 'Our lawful reason'],
         ['Run your account and show your posts, applications, chats and orders', 'Contract: we need it to provide the service you signed up for'],
-        ['Take payments for posting fees and Shop orders, and deliver Shop orders', 'Contract'],
+        ['Take payments for posting fees, Shop orders and JobDrop Build orders, and deliver or set up what you bought', 'Contract'],
         ['Send emails your account needs, such as verification codes and password resets', 'Contract'],
         [
           'Email you about new chat messages and offers, applications to your job adverts, and posts that are about to end',
@@ -163,7 +166,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         { label: 'Employers you apply to', text: 'your application, CV and cover letter.' },
         {
           label: 'JobDrop staff',
-          text: 'accounts, posts, applications, reports, payments, Shop orders and JobDrop Build requests, when needed to run and moderate the site and to answer requests.',
+          text: 'accounts, posts, applications, reports, payments, Shop orders, and JobDrop Build requests, orders and personal prices, when needed to run and moderate the site, to answer requests and to set up what you bought.',
         },
         { label: 'The police, HMRC or a court', text: 'only when the law requires us to share information.' },
       ),
@@ -181,9 +184,9 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
             ['Stripe', 'Takes card payments. Stripe also uses some payment data for its own fraud prevention and legal duties'],
             [
               'Resend',
-              'Sends our emails: account emails, such as verification codes and password resets, the notification emails you can switch off in Settings, and JobDrop Build requests to our team',
+              'Sends our emails: account emails, such as verification codes and password resets, the notification emails you can switch off in Settings, and JobDrop Build requests and orders to our team',
             ],
-            ['Google (Gmail)', 'Our support inbox, when you email us, and where JobDrop Build requests are sent'],
+            ['Google (Gmail)', 'Our support inbox, when you email us, and where JobDrop Build requests and orders are sent'],
           ),
         ],
       },
@@ -216,6 +219,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
           'Up to 2 years after we last deal with the request. If it becomes a project, its records are kept for 6 years, for tax and accounting',
         ],
         ['The scrambled connection code on a JobDrop Build request', '30 days'],
+        ['JobDrop Build orders and personal prices', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],
         ['Records of which notification emails we sent you', '90 days'],
         ['Technical logs kept by our providers', 'For short periods, as set by each provider'],
       ),

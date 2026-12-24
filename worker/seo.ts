@@ -59,9 +59,14 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
     description: 'New and used tools, workwear and equipment sold by JobDrop at fixed prices. Pay securely by card, then choose delivery or collection.',
   },
   '/build': {
-    title: 'JobDrop Build: websites and business tools made for you | JobDrop',
+    title: 'JobDrop Build: websites, business tools and spreadsheets made for you | JobDrop',
     description:
-      'JobDrop builds websites and tools for UK businesses: HR, rota management, stock and inventory, bookings and online shops. Tell us what you need for a free quote, with training and free support included.',
+      'JobDrop builds websites, tools and spreadsheets for UK businesses: HR, rota management, stock and inventory, bookings and online shops. Buy a ready-made one, or tell us what you need for a free quote, with training and free support included.',
+  },
+  '/build/ready': {
+    title: 'Ready-made business tools and spreadsheets | JobDrop Build',
+    description:
+      'Ready-made tools and spreadsheets built by JobDrop for UK businesses, with the price shown. Buy one by card, or ask us to change it for your business.',
   },
   '/build/contact': {
     title: 'Message the JobDrop Build team | JobDrop',
@@ -75,7 +80,7 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
 };
 
 /** Pages search engines should never list. */
-const PRIVATE_PATHS = new Set(['/admin']);
+const PRIVATE_PATHS = new Set(['/admin', '/build/purchases']);
 
 // ---------------------------------------------------------------------
 // Entry point
@@ -106,6 +111,10 @@ async function pageInfo(path: string, env: SeoEnv): Promise<PageInfo | null> {
   if (match) return listingPage(match[1], env);
   match = new RegExp(`^/profile/(${UUID})$`).exec(path);
   if (match) return profilePage(match[1], env);
+  match = new RegExp(`^/build/ready/(${UUID})$`).exec(path);
+  if (match) return buildProductPage(match[1], env);
+  // A personal offer is for one person only: never in search results.
+  if (new RegExp(`^/build/offer/(${UUID})$`).test(path)) return { title: 'Your personal price | JobDrop Build', description: STATIC_PAGES['/build'].description, path, noindex: true };
   return null;
 }
 
@@ -284,6 +293,48 @@ async function listingPage(id: string, env: SeoEnv): Promise<PageInfo> {
   };
 }
 
+// ---- JobDrop Build ready-made products --------------------------------
+
+interface BuildProductRow {
+  title: string;
+  summary: string;
+  description: string;
+  price_pence: number;
+  photos: string[] | null;
+}
+
+async function buildProductPage(id: string, env: SeoEnv): Promise<PageInfo> {
+  const path = `/build/ready/${id}`;
+  const [product] = await readPublic<BuildProductRow>(env, `build_products?id=eq.${id}&published=eq.true&select=title,summary,description,price_pence,photos`);
+  if (!product) return gone(path, 'This product');
+
+  const price = product.price_pence / 100;
+  const priceText = `£${price.toLocaleString('en-GB', { maximumFractionDigits: 2 })}`;
+  const photos = (product.photos ?? []).map((photo) => publicPhoto(env, 'build', photo));
+  return {
+    title: `${product.title}, ${priceText} | JobDrop Build`,
+    description: summary(`${priceText}. ${product.summary || product.description}`),
+    path,
+    image: photos[0],
+    jsonLd: {
+      '@context': 'https://schema.org/',
+      '@type': 'Product',
+      name: product.title,
+      description: summary(product.description, 5000),
+      ...(photos.length > 0 ? { image: photos } : {}),
+      brand: { '@type': 'Brand', name: 'JobDrop' },
+      offers: {
+        '@type': 'Offer',
+        url: `${env.SITE_URL}${path}`,
+        price: price.toFixed(2),
+        priceCurrency: 'GBP',
+        availability: 'https://schema.org/InStock',
+        seller: { '@type': 'Organization', name: 'JobDrop' },
+      },
+    },
+  };
+}
+
 // ---- Profiles ---------------------------------------------------------
 
 interface ProfileRow {
@@ -405,11 +456,13 @@ async function sitemap(env: SeoEnv): Promise<Response> {
       return [];
     }
   };
-  const [adverts, items, profiles] = await Promise.all([
+  const [adverts, items, profiles, buildProducts] = await Promise.all([
     safely<{ id: string; paid_at: string | null; created_at: string }>('job_adverts?select=id,paid_at,created_at&order=created_at.desc&limit=1000'),
     safely<{ id: string; paid_at: string | null; created_at: string }>('marketplace_listings?select=id,paid_at,created_at&order=created_at.desc&limit=1000'),
     safely<{ user_id: string; updated_at: string }>('member_profiles?select=user_id,updated_at&order=updated_at.desc&limit=1000'),
+    safely<{ id: string; updated_at: string }>('build_products?published=eq.true&select=id,updated_at&order=updated_at.desc&limit=500'),
   ]);
+  for (const product of buildProducts) urls.push({ path: `/build/ready/${product.id}`, lastmod: product.updated_at });
   for (const advert of adverts) urls.push({ path: `/jobs/${advert.id}`, lastmod: advert.paid_at ?? advert.created_at });
   for (const item of items) urls.push({ path: `/market/${item.id}`, lastmod: item.paid_at ?? item.created_at });
   for (const profile of profiles) urls.push({ path: `/profile/${profile.user_id}`, lastmod: profile.updated_at });

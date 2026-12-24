@@ -8,6 +8,7 @@ import {
   LifeBuoy,
   Mail,
   MessagesSquare,
+  PackageCheck,
   Search,
   ShoppingBag,
   UserCheck,
@@ -94,7 +95,7 @@ export default function BuildPage({ onContact, onNavigate }: Props) {
       <PageHeader
         eyebrow="JobDrop Build"
         eyebrowIcon={<Hammer />}
-        title="Websites and tools for your business"
+        title="Websites, tools and spreadsheets for your business"
         description={BUILD_DESCRIPTION}
         actions={contactButton}
       />
@@ -119,6 +120,24 @@ export default function BuildPage({ onContact, onNavigate }: Props) {
             </article>
           ))}
         </div>
+      </section>
+
+      <section className="flex flex-col items-start gap-4 rounded-2xl border border-accent-300 bg-accent-50 p-6 dark:border-accent-500/40 dark:bg-accent-500/10 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-ink-950">
+            <PackageCheck className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="font-display text-xl font-semibold text-ink-900 dark:text-white">Already built and ready to use</h2>
+            <p className="mt-1 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
+              Tools and spreadsheets we have already made, with the price shown: buy one by card today. Need it changed for your business? Ask
+              us, and we can set a personal price just for you.
+            </p>
+          </div>
+        </div>
+        <button type="button" onClick={() => onNavigate('build-ready')} className={cx(primaryButtonClass, 'whitespace-nowrap px-4 py-2.5 text-sm')}>
+          See ready-made products <ArrowRight className="h-4 w-4" />
+        </button>
       </section>
 
       <section aria-labelledby="build-ours">
@@ -157,7 +176,8 @@ export default function BuildPage({ onContact, onNavigate }: Props) {
           How it works
         </h2>
         <p className="mt-1.5 text-sm text-ink-600 dark:text-ink-400">
-          There are no fixed prices: every business is different, so every quote is made for you, and it is free.
+          For something made just for you there are no fixed prices: every business is different, so every quote is made for you, and it is
+          free.
         </p>
         <ol className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {STEPS.map((step, index) => (

@@ -229,8 +229,8 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
             <p className="eyebrow text-accent-400">JobDrop Build · For businesses</p>
             <h3 className="mt-1 font-display text-2xl font-semibold">Need a website or a tool for your business?</h3>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-300">
-              We built JobDrop, and we can build for you too: websites, HR tools, rotas, stock management, bookings and online shops. Tell us what you
-              need for a free quote, with training and free support included.
+              We built JobDrop, and we can build for you too: websites, HR tools, rotas, stock management, bookings, online shops and spreadsheets.
+              Buy a ready-made one, or tell us what you need for a free quote, with training and free support included.
             </p>
           </div>
           <button type="button" onClick={actions.openBuild} className={cx(secondaryButtonClass, 'group/button shrink-0 rounded-xl px-4 py-2.5 text-sm')}>

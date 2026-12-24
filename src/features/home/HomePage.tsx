@@ -213,7 +213,7 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">
             Quick Jobs for help around the home, Job Adverts for jobs with local employers, a Marketplace for buying and selling work gear, the
-            JobDrop Shop, and JobDrop Build for business websites and tools. Chat and the Community keep everyone in touch.
+            JobDrop Shop, and JobDrop Build for business websites, tools and spreadsheets. Chat and the Community keep everyone in touch.
           </p>
         </div>
         <div>

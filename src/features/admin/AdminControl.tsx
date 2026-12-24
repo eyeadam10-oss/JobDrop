@@ -8,11 +8,13 @@ import {
   Flag,
   Hammer,
   LayoutDashboard,
+  Layers,
   MessageSquare,
   MessagesSquare,
   PackageSearch,
   ReceiptText,
   ShieldCheck,
+  ShoppingCart,
   ShoppingBag,
   Store,
   UserRound,
@@ -23,6 +25,7 @@ import {
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, inputClass, secondaryButtonClass } from '@/components/ui/styles';
 import { STAFF_PATH } from '@/constants';
+import type { BuildProductsApi } from '@/features/build/buildData';
 import { isOnMarket } from '@/features/market/marketOptions';
 import { ShopOrdersHub, ShopProductsHub } from '@/features/shop/ShopAdmin';
 import { orderNeedsAction } from '@/features/shop/shopOptions';
@@ -32,6 +35,9 @@ import { cx, plural } from '@/lib/utils';
 import type { ComplaintReport, JobAdvert, JobApplication, MarketListing, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
 import { BuildRequestsHub } from './BuildAdmin';
+import { BuildOrdersHub } from './BuildOrdersAdmin';
+import { BuildProductsHub } from './BuildProductsAdmin';
+import { useBuildOrdersAdmin } from './useBuildOrders';
 import { useBuildRequests } from './useBuildRequests';
 import { CommunityHub } from './CommunityAdmin';
 import { MarketHub } from './MarketAdmin';
@@ -48,6 +54,8 @@ export type AdminTab =
   | 'shop-orders'
   | 'shop-products'
   | 'build-requests'
+  | 'build-orders'
+  | 'build-products'
   | 'complaints'
   | 'reviews'
   | 'team';
@@ -125,7 +133,20 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
         id: 'build-requests',
         label: 'Requests',
         icon: Hammer,
-        description: 'Messages from businesses who would like a website or tool built. Get in touch, send a quote, and mark where each one is up to.',
+        description:
+          'Messages from businesses who would like a website, tool or spreadsheet built. Get in touch, set a personal price if they need changes, and mark where each one is up to.',
+      },
+      {
+        id: 'build-orders',
+        label: 'Orders',
+        icon: ShoppingCart,
+        description: 'Paid ready-made products and personal prices. Contact each buyer to set it up, then mark it done.',
+      },
+      {
+        id: 'build-products',
+        label: 'Ready-made products',
+        icon: Layers,
+        description: 'The tools and spreadsheets you have already built, with their prices. Add them here and choose which ones are shown.',
       },
     ],
   },
@@ -160,6 +181,7 @@ interface Props {
   reports: ComplaintReport[];
   reviews: SiteReview[];
   shop: ShopApi;
+  buildProducts: BuildProductsApi;
   members: MemberProfilesApi;
   /** Every Marketplace item, whatever its state (admins can see them all). */
   marketListings: MarketListing[];
@@ -187,6 +209,7 @@ export default function AdminControl({
   reports,
   reviews,
   shop,
+  buildProducts,
   members,
   marketListings,
   marketLoaded,
@@ -205,11 +228,13 @@ export default function AdminControl({
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const active = SECTIONS.find((section) => section.id === activeTab) ?? SECTIONS[0];
   const build = useBuildRequests();
+  const buildOrders = useBuildOrdersAdmin();
 
   /** Things waiting for the team, shown as counts next to their sections. */
   const waiting: Partial<Record<AdminTab, number>> = {
     'shop-orders': shop.orders.filter(orderNeedsAction).length,
     'build-requests': build.requests.filter((request) => request.status === 'new').length,
+    'build-orders': buildOrders.orders.filter((order) => order.status === 'paid').length,
     complaints: reports.filter((report) => report.status !== 'Resolved').length,
     reviews: reviews.filter((review) => !review.approved).length,
   };
@@ -250,7 +275,11 @@ export default function AdminControl({
       case 'shop-products':
         return <ShopProductsHub shop={shop} />;
       case 'build-requests':
-        return <BuildRequestsHub api={build} />;
+        return <BuildRequestsHub api={build} orders={buildOrders} products={buildProducts.products} />;
+      case 'build-orders':
+        return <BuildOrdersHub api={buildOrders} />;
+      case 'build-products':
+        return <BuildProductsHub api={buildProducts} />;
       case 'complaints':
         return <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} />;
       case 'reviews':
@@ -355,6 +384,13 @@ function Overview({
       count: waiting['build-requests'] ?? 0,
       text: (count) => `${plural(count, 'new JobDrop Build request')} to answer`,
       done: 'No new JobDrop Build requests',
+    },
+    {
+      tab: 'build-orders',
+      icon: ShoppingCart,
+      count: waiting['build-orders'] ?? 0,
+      text: (count) => `${plural(count, 'new JobDrop Build order')} to set up`,
+      done: 'No new JobDrop Build orders',
     },
     { tab: 'complaints', icon: Flag, count: waiting.complaints ?? 0, text: (count) => `${plural(count, 'report')} not resolved yet`, done: 'No open reports' },
     { tab: 'reviews', icon: MessageSquare, count: waiting.reviews ?? 0, text: (count) => `${plural(count, 'review')} waiting for approval`, done: 'No reviews waiting' },

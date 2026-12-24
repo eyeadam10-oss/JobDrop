@@ -14,6 +14,8 @@ export function canViewPage(page: Page, profile: Profile | null): boolean {
     case 'shop':
     case 'shop-basket':
     case 'build':
+    case 'build-ready':
+    case 'build-offer':
     case 'build-contact':
     case 'workers':
     case 'profile':
@@ -27,6 +29,7 @@ export function canViewPage(page: Page, profile: Profile | null): boolean {
     case 'market-sell':
     case 'my-listings':
     case 'my-orders':
+    case 'build-purchases':
     case 'my-profile':
     case 'chat':
     case 'community':
