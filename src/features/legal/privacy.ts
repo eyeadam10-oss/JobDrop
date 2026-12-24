@@ -94,6 +94,15 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       },
       {
         number: '2.8',
+        title: 'Feedback About the Website',
+        blocks: [
+          p(
+            'If you send feedback with the Feedback button: what kind of feedback it is, what you write and which page you were on. If you are logged in when you send it, we also note your JobDrop account. As with JobDrop Build messages, we keep a scrambled code made from your IP address for 30 days, to limit spam.',
+          ),
+        ],
+      },
+      {
+        number: '2.9',
         title: 'Technical Information',
         blocks: [
           p(
@@ -140,7 +149,8 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
           'Reply to a JobDrop Build request, ask you about what you need and send you a quote',
           'Steps you asked us to take before a contract and, if you go ahead, the contract itself. If you write for a business: legitimate interests, answering an enquiry',
         ],
-        ['Limit how many JobDrop Build messages come from one internet connection', 'Legitimate interests: preventing spam and misuse'],
+        ['Read feedback about the website and use it to fix problems and improve JobDrop', 'Legitimate interests: making JobDrop work better for the people who use it'],
+        ['Limit how many JobDrop Build messages and pieces of feedback come from one internet connection', 'Legitimate interests: preventing spam and misuse'],
         ['Check reports, remove posts that break our rules, and prevent fraud and misuse', 'Legitimate interests: keeping JobDrop safe and working'],
         ['Show your phone number on a Marketplace item', 'Consent: only if you tick the box, and you can untick it at any time'],
         ['Show your profile to logged-in members', 'Legitimate interests: letting the people you deal with on JobDrop see who you are'],
@@ -166,7 +176,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         { label: 'Employers you apply to', text: 'your application, CV and cover letter.' },
         {
           label: 'JobDrop staff',
-          text: 'accounts, posts, applications, reports, payments, Shop orders, and JobDrop Build requests, orders and personal prices, when needed to run and moderate the site, to answer requests and to set up what you bought.',
+          text: 'accounts, posts, applications, reports, feedback about the website, payments, Shop orders, and JobDrop Build requests, orders and personal prices, when needed to run and moderate the site, to answer requests and to set up what you bought.',
         },
         { label: 'The police, HMRC or a court', text: 'only when the law requires us to share information.' },
       ),
@@ -184,9 +194,9 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
             ['Stripe', 'Takes card payments. Stripe also uses some payment data for its own fraud prevention and legal duties'],
             [
               'Resend',
-              'Sends our emails: account emails, such as verification codes and password resets, the notification emails you can switch off in Settings, and JobDrop Build requests and orders to our team',
+              'Sends our emails: account emails, such as verification codes and password resets, the notification emails you can switch off in Settings, and JobDrop Build requests and orders, and website feedback, to our team',
             ],
-            ['Google (Gmail)', 'Our support inbox, when you email us, and where JobDrop Build requests and orders are sent'],
+            ['Google (Gmail)', 'Our support inbox, when you email us, and where JobDrop Build requests and orders, and website feedback, are sent'],
           ),
         ],
       },
@@ -218,7 +228,8 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
           'JobDrop Build requests',
           'Up to 2 years after we last deal with the request. If it becomes a project, its records are kept for 6 years, for tax and accounting',
         ],
-        ['The scrambled connection code on a JobDrop Build request', '30 days'],
+        ['Feedback about the website', '2 years, then it is deleted automatically. If you delete your account, it is kept without the link to it'],
+        ['The scrambled connection code on a JobDrop Build request or on feedback', '30 days'],
         ['JobDrop Build orders and personal prices', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],
         ['Records of which notification emails we sent you', '90 days'],
         ['Technical logs kept by our providers', 'For short periods, as set by each provider'],

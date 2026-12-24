@@ -25,6 +25,7 @@
 --   015_delete_chats.sql   Delete a chat from your own list (needs 004 first)
 --   016_jobdrop_build.sql  JobDrop Build: requests for websites and business tools
 --   017_build_products.sql JobDrop Build: ready-made products, personal prices and orders (needs 016 first)
+--   018_feedback.sql       Feedback about the website, from the Feedback button on every page
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003, run

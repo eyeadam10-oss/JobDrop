@@ -33,17 +33,17 @@ export const NEED_LABELS: Record<string, string> = {
   other: 'Something else',
 };
 
-const escapeHtml = (text: string) =>
+export const escapeHtml = (text: string) =>
   text.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
 
 /** Visitor-typed text on one line, cut to a sensible length. */
-function oneLine(value: string, max = 120): string {
+export function oneLine(value: string, max = 120): string {
   const text = value.replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 }
 
 /** e.g. "Thursday 24 December at 3:05 pm", in UK time. */
-function ukDateTime(iso: string): string {
+export function ukDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   const day = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'long' }).format(date);
@@ -58,8 +58,18 @@ const INK_100 = '#eeeff1';
 const GOLD_400 = '#d9a845';
 const GOLD_500 = '#c8902f';
 
-/** One email to the team: a heading, a table of details, an optional box of text and a button. */
-function teamEmailHtml(subject: string, heading: string, details: [string, string][], boxTitle: string, boxText: string, buttonUrl: string, buttonLabel: string, footer: string): string {
+/** One email to the team: a heading, a table of details, an optional box of text and a button. `brand` is the name at the top. */
+export function teamEmailHtml(
+  subject: string,
+  heading: string,
+  details: [string, string][],
+  boxTitle: string,
+  boxText: string,
+  buttonUrl: string,
+  buttonLabel: string,
+  footer: string,
+  brand = 'JobDrop Build',
+): string {
   const rows = details
     .map(
       ([label, value]) =>
@@ -81,7 +91,7 @@ function teamEmailHtml(subject: string, heading: string, details: [string, strin
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${INK_100};padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden;">
-<tr><td style="background:${INK_900};padding:18px 28px;font-size:22px;font-weight:bold;color:${GOLD_400};">JobDrop Build</td></tr>
+<tr><td style="background:${INK_900};padding:18px 28px;font-size:22px;font-weight:bold;color:${GOLD_400};">${escapeHtml(brand)}</td></tr>
 <tr><td style="padding:28px;">
 <h1 style="margin:0 0 16px;font-size:22px;line-height:28px;color:${INK_900};">${escapeHtml(heading)}</h1>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;">${rows}</table>

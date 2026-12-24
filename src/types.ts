@@ -627,3 +627,26 @@ export interface BuildOfferView {
   expiresAt: string;
   product: { id: string; title: string; category: BuildNeed; photos: string[]; downloadName: string | null; published: boolean } | null;
 }
+
+// ---- Feedback about the website (supabase/018_feedback.sql) ----
+
+/** idea: "An idea", problem: "Something isn't working", praise: "Something I like", other. */
+export type FeedbackKind = 'idea' | 'problem' | 'praise' | 'other';
+
+/** new → read (seen by the team) → done (dealt with). */
+export type FeedbackStatus = 'new' | 'read' | 'done';
+
+/** One piece of feedback, as the JobDrop team sees it in Admin Control. */
+export interface SiteFeedback {
+  id: string;
+  /** Set when the sender was logged in. */
+  userId: string | null;
+  kind: FeedbackKind;
+  message: string;
+  /** The page they were on, e.g. "Quick Jobs". */
+  page: string;
+  status: FeedbackStatus;
+  staffNote: string;
+  createdAt: string;
+  updatedAt: string;
+}

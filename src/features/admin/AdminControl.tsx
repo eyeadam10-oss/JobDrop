@@ -7,6 +7,7 @@ import {
   FileText,
   Flag,
   Hammer,
+  Inbox,
   LayoutDashboard,
   Layers,
   MessageSquare,
@@ -40,9 +41,11 @@ import { BuildProductsHub } from './BuildProductsAdmin';
 import { useBuildOrdersAdmin } from './useBuildOrders';
 import { useBuildRequests } from './useBuildRequests';
 import { CommunityHub } from './CommunityAdmin';
+import { FeedbackHub } from './FeedbackAdmin';
 import { MarketHub } from './MarketAdmin';
 import { ProfilesHub } from './ProfilesAdmin';
 import { TeamHub } from './TeamHub';
+import { useFeedback } from './useFeedback';
 
 export type AdminTab =
   | 'overview'
@@ -57,6 +60,7 @@ export type AdminTab =
   | 'build-orders'
   | 'build-products'
   | 'complaints'
+  | 'feedback'
   | 'reviews'
   | 'team';
 
@@ -154,6 +158,12 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
     label: 'Safety and feedback',
     sections: [
       { id: 'complaints', label: 'Reports and complaints', icon: Flag, description: 'Reports members have sent about a worker or a customer.' },
+      {
+        id: 'feedback',
+        label: 'Website feedback',
+        icon: Inbox,
+        description: 'Ideas, problems and praise sent with the Feedback button at the bottom of every page. Only the team sees them.',
+      },
       { id: 'reviews', label: 'Reviews', icon: MessageSquare, description: "Members' reviews of JobDrop. They appear on the front page only after you approve them; hide one to take it down again." },
     ],
   },
@@ -229,6 +239,7 @@ export default function AdminControl({
   const active = SECTIONS.find((section) => section.id === activeTab) ?? SECTIONS[0];
   const build = useBuildRequests();
   const buildOrders = useBuildOrdersAdmin();
+  const feedback = useFeedback();
 
   /** Things waiting for the team, shown as counts next to their sections. */
   const waiting: Partial<Record<AdminTab, number>> = {
@@ -236,6 +247,7 @@ export default function AdminControl({
     'build-requests': build.requests.filter((request) => request.status === 'new').length,
     'build-orders': buildOrders.orders.filter((order) => order.status === 'paid').length,
     complaints: reports.filter((report) => report.status !== 'Resolved').length,
+    feedback: feedback.feedback.filter((item) => item.status === 'new').length,
     reviews: reviews.filter((review) => !review.approved).length,
   };
 
@@ -280,6 +292,8 @@ export default function AdminControl({
         return <BuildOrdersHub api={buildOrders} />;
       case 'build-products':
         return <BuildProductsHub api={buildProducts} />;
+      case 'feedback':
+        return <FeedbackHub api={feedback} />;
       case 'complaints':
         return <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} />;
       case 'reviews':
@@ -393,6 +407,7 @@ function Overview({
       done: 'No new JobDrop Build orders',
     },
     { tab: 'complaints', icon: Flag, count: waiting.complaints ?? 0, text: (count) => `${plural(count, 'report')} not resolved yet`, done: 'No open reports' },
+    { tab: 'feedback', icon: Inbox, count: waiting.feedback ?? 0, text: (count) => `${plural(count, 'new piece')} of website feedback`, done: 'No new website feedback' },
     { tab: 'reviews', icon: MessageSquare, count: waiting.reviews ?? 0, text: (count) => `${plural(count, 'review')} waiting for approval`, done: 'No reviews waiting' },
   ];
 

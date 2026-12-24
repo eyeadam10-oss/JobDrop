@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/authContext';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { RulesCard } from '@/components/ui/Rules';
 import { cardClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { HideFeedbackButton } from '@/features/feedback/feedbackContext';
 import { cx, plural, timeAgo } from '@/lib/utils';
 import type { ChatGroup } from '@/types';
 import GroupForm from './GroupForm';
@@ -90,6 +91,8 @@ export default function GroupChats({ api, onReport }: Props) {
     <div className="space-y-4">
       <RulesCard title="Group chat rules" subtitle="Anyone logged in can read group chats. Please keep them friendly and about work." rules={GROUP_CHAT_RULES} />
 
+      {/* The message box sits at the bottom right, where the Feedback button would cover Send. */}
+      <HideFeedbackButton />
       <div className={cx(cardClass, 'grid h-[calc(100dvh-17rem)] min-h-[32rem] overflow-hidden lg:grid-cols-[20rem_1fr]')}>
         <aside className={cx('min-h-0 flex-col border-ink-200 dark:border-ink-800 lg:flex lg:border-r', panel ? 'hidden' : 'flex')} aria-label="Groups">
           <div className="space-y-2 border-b border-ink-200 p-3 dark:border-ink-800">

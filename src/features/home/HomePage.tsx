@@ -115,7 +115,7 @@ function WorkInProgressNotice() {
         <Wrench aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent-700 sm:mt-0 dark:text-accent-400" />
         <span>
           <span className="font-semibold text-ink-900 dark:text-white">JobDrop is live and still growing.</span> We&apos;re adding new features and improving the
-          site, so now and then some parts may change or not work perfectly. Spotted a problem? Email{' '}
+          site, so now and then some parts may change or not work perfectly. Spotted a problem? Tell us with the Feedback button in the corner, or email{' '}
           <a href="mailto:jobdrop.work@gmail.com" className="font-semibold text-accent-800 underline underline-offset-2 hover:text-accent-900 dark:text-accent-300 dark:hover:text-accent-200">
             jobdrop.work@gmail.com
           </a>

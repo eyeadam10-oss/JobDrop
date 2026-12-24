@@ -31,6 +31,7 @@ import { seoResponse } from './seo';
 import { buildEmail, type QueuedEmail } from './emails';
 import { buildOrderEmail, buildRequestEmail, NEED_LABELS, type BuildRequestRow, type PaidBuildOrder } from './buildEmail';
 import { withSecurityHeaders } from './securityHeaders';
+import { FEEDBACK_KIND_LABELS, feedbackEmail, type FeedbackRow } from './feedbackEmail';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -124,6 +125,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     if (pathname === '/api/build-request') return await buildRequest(request, env);
     if (pathname === '/api/build-checkout') return await buildCheckout(request, env);
     if (pathname === '/api/build-confirm') return await buildConfirm(request, env);
+    if (pathname === '/api/feedback') return await sendFeedback(request, env);
     throw new HttpError(404, 'Not found.');
   } catch (error) {
     if (error instanceof HttpError) return json({ error: error.message }, error.status);
@@ -149,6 +151,11 @@ export default {
       await sendBuildRequestEmails(env);
     } catch (error) {
       console.error('Emailing JobDrop Build requests failed', error);
+    }
+    try {
+      await sendFeedbackEmails(env);
+    } catch (error) {
+      console.error('Emailing website feedback failed', error);
     }
   },
 };
@@ -794,11 +801,11 @@ async function buildRequest(request: Request, env: Env): Promise<Response> {
 
 /** Emails one request to the team, with replies going straight to the sender. True if Resend took it. */
 async function emailBuildRequest(env: Env, row: BuildRequestRow): Promise<boolean> {
-  return emailBuildTeam(env, buildRequestEmail(row, env.SITE_URL), row.email, `jobdrop-build-${row.id}`);
+  return emailTeam(env, buildRequestEmail(row, env.SITE_URL), row.email, `jobdrop-build-${row.id}`);
 }
 
-/** Sends one email to the JobDrop Build team through Resend. True if Resend took it. */
-async function emailBuildTeam(env: Env, email: { subject: string; html: string; text: string }, replyTo: string, idempotencyKey: string): Promise<boolean> {
+/** Sends one email to the JobDrop team through Resend. True if Resend took it. */
+async function emailTeam(env: Env, email: { subject: string; html: string; text: string }, replyTo: string, idempotencyKey: string): Promise<boolean> {
   if (!env.RESEND_API_KEY) return false;
   const response = await fetch('https://api.resend.com/emails', {
     method: 'POST',
@@ -818,11 +825,11 @@ async function emailBuildTeam(env: Env, email: { subject: string; html: string; 
       text: email.text,
     }),
   }).catch((error: unknown) => {
-    console.error('Resend could not be reached for a JobDrop Build email', error);
+    console.error('Resend could not be reached for an email to the JobDrop team', error);
     return null;
   });
   if (response && !response.ok) {
-    console.error('Resend refused a JobDrop Build email', response.status, (await response.text().catch(() => '')).slice(0, 200));
+    console.error('Resend refused an email to the JobDrop team', response.status, (await response.text().catch(() => '')).slice(0, 200));
   }
   return Boolean(response?.ok);
 }
@@ -840,6 +847,75 @@ async function sendBuildRequestEmails(env: Env): Promise<void> {
     sent += 1;
   }
   console.log(`JobDrop Build emails: ${sent} sent, ${due.length - sent} to try again.`);
+}
+
+// ---------------------------------------------------------------------
+// Feedback about the website (the Feedback button on every page)
+// ---------------------------------------------------------------------
+
+/** POST /api/feedback {kind, message, page}: anyone can send it; a logged-in member's account is noted with it. */
+async function sendFeedback(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+
+  // A box people never see: only robots fill it in. They are told it worked, and nothing is saved.
+  if (typeof body.company_fax === 'string' && body.company_fax.trim() !== '') return json({ status: 'sent' });
+
+  const kind = typeof body.kind === 'string' && Object.prototype.hasOwnProperty.call(FEEDBACK_KIND_LABELS, body.kind) ? body.kind : null;
+  if (!kind) throw new HttpError(400, 'Choose what kind of feedback it is.');
+  const message = formText(body, 'message', 'your feedback', 2000, 5);
+  // Which page they were on, e.g. "Quick Jobs". Set by the site, not typed, so it is only tidied.
+  const page = typeof body.page === 'string' ? body.page.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+
+  if (!env.SUPABASE_SECRET_KEY) {
+    throw new HttpError(503, `Feedback can't be sent from here right now. Please email ${BUILD_TEAM_EMAIL} instead.`);
+  }
+  const supabaseKey = env.SUPABASE_SECRET_KEY;
+
+  // Logged in? Then the team can see who sent it. Not logged in is fine too.
+  let userId: string | null = null;
+  if (request.headers.get('Authorization')) {
+    try {
+      userId = (await currentUser(request, env)).id;
+    } catch {
+      userId = null;
+    }
+  }
+
+  const row = await callRpc<FeedbackRow>(env, supabaseKey, 'feedback_submit', {
+    p_kind: kind,
+    p_message: message,
+    p_page: page,
+    p_user: userId,
+    p_ip_hash: await connectionCode(request, supabaseKey),
+  });
+
+  // Saved: the feedback is safe even if this email fails, because the 5-minute run tries again.
+  if (row?.id && (await emailFeedback(env, row))) {
+    await callRpc(env, supabaseKey, 'feedback_emailed', { p_feedback: row.id }).catch((error: unknown) => {
+      console.error('Recording a feedback email failed', error);
+    });
+  }
+  return json({ status: 'sent' });
+}
+
+/** Emails one piece of feedback to the team. True if Resend took it. */
+async function emailFeedback(env: Env, row: FeedbackRow): Promise<boolean> {
+  return emailTeam(env, feedbackEmail(row, env.SITE_URL), '', `jobdrop-feedback-${row.id}`);
+}
+
+/** Every 5 minutes: emails any feedback from the last day that the team has not had yet. */
+async function sendFeedbackEmails(env: Env): Promise<void> {
+  if (!env.RESEND_API_KEY || !env.SUPABASE_SECRET_KEY) return;
+  const supabaseKey = env.SUPABASE_SECRET_KEY;
+  const due = await callRpc<FeedbackRow[]>(env, supabaseKey, 'feedback_to_email', {});
+  if (!Array.isArray(due) || due.length === 0) return;
+  let sent = 0;
+  for (const row of due) {
+    if (!(await emailFeedback(env, row))) break;
+    await callRpc(env, supabaseKey, 'feedback_emailed', { p_feedback: row.id });
+    sent += 1;
+  }
+  console.log(`Feedback emails: ${sent} sent, ${due.length - sent} to try again.`);
 }
 
 // ---------------------------------------------------------------------
@@ -932,7 +1008,7 @@ async function recordBuildPayment(session: CheckoutSession, env: Env, supabaseKe
   });
 
   if ((result.status === 'paid' || result.status === 'already_recorded') && !result.emailed) {
-    const sent = await emailBuildTeam(env, buildOrderEmail(result, env.SITE_URL), result.buyer_email, `jobdrop-build-order-${result.order_id}`).catch(() => false);
+    const sent = await emailTeam(env, buildOrderEmail(result, env.SITE_URL), result.buyer_email, `jobdrop-build-order-${result.order_id}`).catch(() => false);
     if (sent) await callRpc(env, supabaseKey, 'build_order_emailed', { p_order: result.order_id }).catch(() => undefined);
   }
   return { status: result.status, orderId, orderNumber: result.order_number ?? orderNumber };

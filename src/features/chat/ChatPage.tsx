@@ -6,6 +6,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
+import { HideFeedbackButton } from '@/features/feedback/feedbackContext';
 import { isUnread, type ChatsApi } from '@/hooks/useChats';
 import { cx, timeAgo } from '@/lib/utils';
 import type { Conversation, MarketListing, ServiceRequest } from '@/types';
@@ -89,6 +90,8 @@ export default function ChatPage({ chats, requests, listings, initialConversatio
   return (
     <div className="space-y-6">
       {header}
+      {/* The message box sits at the bottom right, where the Feedback button would cover Send. */}
+      <HideFeedbackButton />
       <div className={cx(cardClass, 'grid h-[calc(100dvh-15rem)] min-h-[30rem] overflow-hidden lg:grid-cols-[19rem_1fr]')}>
         <ul
           aria-label="Your chats"

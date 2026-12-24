@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react';
 import AuthModal from '@/auth/AuthModal';
 import { useAuth } from '@/auth/authContext';
@@ -17,6 +17,8 @@ import OfferPage from '@/features/build/OfferPage';
 import ReadyMadePage from '@/features/build/ReadyMadePage';
 import ChatPage from '@/features/chat/ChatPage';
 import CommunityPage from '@/features/community/CommunityPage';
+import { FeedbackDialog, FeedbackFloatingButton } from '@/features/feedback/FeedbackButton';
+import { FeedbackButtonContext } from '@/features/feedback/feedbackContext';
 import { useGroupChats } from '@/features/community/groups/useGroupChats';
 import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
@@ -248,6 +250,10 @@ export default function App() {
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
   const [jobSearch, setJobSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // The Feedback button on every page, and its form. Chat screens hide the button (feedbackContext.ts).
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackHiders, setFeedbackHiders] = useState(0);
+  const changeFeedbackHiders = useCallback((change: 1 | -1) => setFeedbackHiders((count) => count + change), []);
   /** The Admin Control section to open on: the last one open (so Back from a profile returns to it), one picked
    *  by a button elsewhere (Shop products from the Shop page), or Overview after choosing Admin Control in the menu. */
   const [adminTab, setAdminTab] = useState<AdminTab | undefined>(undefined);
@@ -927,6 +933,22 @@ export default function App() {
     }
   };
 
+  const feedback = (
+    <>
+      {feedbackHiders === 0 && <FeedbackFloatingButton onClick={() => setFeedbackOpen(true)} />}
+      {feedbackOpen && (
+        <FeedbackDialog
+          page={PAGE_TITLES[page] || 'Home page'}
+          onClose={() => setFeedbackOpen(false)}
+          onOpenPrivacy={() => {
+            setFeedbackOpen(false);
+            navigateFromMenu('privacy');
+          }}
+        />
+      )}
+    </>
+  );
+
   const modals = (
     <>
       {reportTarget !== null && <ReportModal targetName={reportTarget} onClose={() => setReportTarget(null)} onSubmit={data.addReport} />}
@@ -972,6 +994,7 @@ export default function App() {
           onOpenTrade={openTrade}
           onSearchJobs={searchJobs}
         />
+        {feedback}
         {modals}
       </div>
       </ProfileLinksContext.Provider>
@@ -980,6 +1003,7 @@ export default function App() {
 
   return (
     <ProfileLinksContext.Provider value={profileLinks}>
+    <FeedbackButtonContext.Provider value={changeFeedbackHiders}>
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
       <AppSidebar
         page={page}
@@ -1014,7 +1038,7 @@ export default function App() {
           )}
           {renderPage()}
         </main>
-        <footer className="border-t border-ink-200 py-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500">
+        <footer className="border-t border-ink-200 pb-20 pt-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500">
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
@@ -1026,11 +1050,17 @@ export default function App() {
           <button type="button" onClick={() => navigateFromMenu('privacy')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Privacy Policy
           </button>
+          {' · '}
+          <button type="button" onClick={() => setFeedbackOpen(true)} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
+            Send feedback
+          </button>
         </footer>
       </div>
 
+      {feedback}
       {modals}
     </div>
+    </FeedbackButtonContext.Provider>
     </ProfileLinksContext.Provider>
   );
 }
