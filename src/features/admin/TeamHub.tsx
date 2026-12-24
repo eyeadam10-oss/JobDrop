@@ -106,14 +106,6 @@ export function TeamHub() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h2 className="text-lg font-bold text-ink-900 dark:text-white">Team</h2>
-        <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
-          People who can use Admin Control. Invite a team member with their work email; they choose their own password at{' '}
-          <span className="font-mono text-ink-700 dark:text-ink-300">{STAFF_PATH}</span>.
-        </p>
-      </div>
-
       <InviteForm onCreated={load} />
 
       <FormError message={error} />

@@ -28,7 +28,7 @@ export function CustomerHub({ requests, adverts, onReport }: { requests: Service
   }, [requests, adverts]);
 
   return (
-    <HubSection title="Customers and posters" description="People and businesses who have submitted content to JobDrop.">
+    <div>
       {customers.length === 0 ? (
         <EmptyHub icon={Users} text="No customers or posters yet." />
       ) : (
@@ -52,7 +52,7 @@ export function CustomerHub({ requests, adverts, onReport }: { requests: Service
           ))}
         </div>
       )}
-    </HubSection>
+    </div>
   );
 }
 
@@ -64,7 +64,7 @@ export function WorkerHub({ workers, applications }: { workers: Worker[]; applic
   const setStatus = (id: string, status: string) => setStatuses((current) => ({ ...current, [id]: status }));
 
   return (
-    <HubSection title="Workers and applicants" description="Local pros and people who have applied to job adverts.">
+    <div>
       <div className="space-y-5">
         <div>
           <h3 className="mb-3 text-sm font-bold text-ink-900 dark:text-white">Available Local Pros</h3>
@@ -100,7 +100,7 @@ export function WorkerHub({ workers, applications }: { workers: Worker[]; applic
           )}
         </div>
       </div>
-    </HubSection>
+    </div>
   );
 }
 
@@ -119,7 +119,7 @@ export function ComplaintsHub({
   const filtered = reports.filter((report) => filter === 'all' || report.target === filter);
 
   return (
-    <HubSection title="Complaints and reports" description="Separate reports by whether a worker or customer is the subject.">
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter reports">
           {(['all', 'worker', 'customer'] as const).map((option) => (
@@ -163,7 +163,7 @@ export function ComplaintsHub({
           ))}
         </div>
       )}
-    </HubSection>
+    </div>
   );
 }
 
@@ -191,7 +191,7 @@ export function ReviewsHub({
   const shown = reviews.filter((review) => filter === 'all' || review.approved === (filter === 'live'));
 
   return (
-    <HubSection title="Reviews of JobDrop" description="Members' reviews appear on the front page only after you approve them. Hide a review to take it down again.">
+    <div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter reviews">
         {REVIEW_FILTERS.map((option) => (
           <Pill key={option.id} size="sm" tone="accent" active={filter === option.id} onClick={() => setFilter(option.id)}>
@@ -272,21 +272,11 @@ export function ReviewsHub({
           ))}
         </div>
       )}
-    </HubSection>
+    </div>
   );
 }
 
 // Shared pieces
-
-function HubSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
-  return (
-    <div>
-      <h2 className="text-lg font-bold text-ink-900 dark:text-white">{title}</h2>
-      <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">{description}</p>
-      <div className="mt-5">{children}</div>
-    </div>
-  );
-}
 
 function HubRow({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
