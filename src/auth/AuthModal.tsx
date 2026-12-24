@@ -154,7 +154,7 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
     if (!fullName.trim()) return 'Add your full name.';
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return 'Add a valid email address.';
     if (phone.replace(/\D/g, '').length < 7) return 'Add a phone number so people you work with can call you.';
-    if (password.length < 6) return 'Use a password of at least 6 characters.';
+    if (password.length < MEMBER_MIN_PASSWORD) return `Use a password of at least ${MEMBER_MIN_PASSWORD} characters.`;
     return '';
   };
 
@@ -231,7 +231,7 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
       <Field label="Phone number" required>
         <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} autoComplete="tel" placeholder="e.g. 07700 900123" className={inputClass} />
       </Field>
-      <Field label="Password" required hint="at least 6 characters">
+      <Field label="Password" required hint={`at least ${MEMBER_MIN_PASSWORD} characters`}>
         <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" className={inputClass} />
       </Field>
       <AgreeCheckbox checked={acceptedTerms} onChange={setAcceptedTerms} error={termsError}>

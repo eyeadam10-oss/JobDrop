@@ -1,0 +1,11 @@
+# Security settings for the files Cloudflare serves without the JobDrop server: pages such as /chat,
+# the website's code and pictures. worker/securityHeaders.ts sends the same ones with everything the
+# server answers. Keep the two the same.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tgkklmgrgkanfupgoyws.supabase.co; font-src 'self' data:; connect-src 'self' https://tgkklmgrgkanfupgoyws.supabase.co wss://tgkklmgrgkanfupgoyws.supabase.co; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests

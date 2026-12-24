@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react';
 export const MIN_CODE_DIGITS = 6;
 export const MAX_CODE_DIGITS = 10;
 
-/** Supabase's own minimum for passwords, used for members. */
-export const MEMBER_MIN_PASSWORD = 6;
+/** For members' new passwords (sign-up, reset, change). Logging in never checks the length, so older,
+ *  shorter passwords keep working. Keep Supabase's "Minimum password length" setting the same. */
+export const MEMBER_MIN_PASSWORD = 8;
 /** Longer for staff: their accounts can see and change everything. */
 export const STAFF_MIN_PASSWORD = 10;
 

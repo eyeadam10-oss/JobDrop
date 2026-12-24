@@ -30,6 +30,7 @@
 import { seoResponse } from './seo';
 import { buildEmail, type QueuedEmail } from './emails';
 import { buildOrderEmail, buildRequestEmail, NEED_LABELS, type BuildRequestRow, type PaidBuildOrder } from './buildEmail';
+import { withSecurityHeaders } from './securityHeaders';
 
 interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
@@ -96,39 +97,45 @@ class HttpError extends Error {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 
+/** Every request to jobdrop.work that this server handles (see run_worker_first in wrangler.jsonc). */
+async function handleRequest(request: Request, env: Env): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (!pathname.startsWith('/api/')) {
+    // robots.txt, sitemap.xml and each public page's title, description and search data (worker/seo.ts).
+    // If anything goes wrong there, the page is still served as it is.
+    try {
+      const page = await seoResponse(request, env);
+      if (page) return page;
+    } catch (error) {
+      console.error('Filling in the page for search engines failed', error);
+    }
+    return env.ASSETS.fetch(request);
+  }
+
+  try {
+    if (pathname === '/api/health' && request.method === 'GET') return health(env);
+    if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
+    if (pathname === '/api/checkout') return await checkout(request, env);
+    if (pathname === '/api/confirm') return await confirm(request, env);
+    if (pathname === '/api/shop-checkout') return await shopCheckout(request, env);
+    if (pathname === '/api/shop-confirm') return await shopConfirm(request, env);
+    if (pathname === '/api/shop-cancel') return await shopCancel(request, env);
+    if (pathname === '/api/stripe-webhook') return await webhook(request, env);
+    if (pathname === '/api/build-request') return await buildRequest(request, env);
+    if (pathname === '/api/build-checkout') return await buildCheckout(request, env);
+    if (pathname === '/api/build-confirm') return await buildConfirm(request, env);
+    throw new HttpError(404, 'Not found.');
+  } catch (error) {
+    if (error instanceof HttpError) return json({ error: error.message }, error.status);
+    console.error(error);
+    return json({ error: 'Something went wrong on our side. Please try again in a minute.' }, 500);
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const { pathname } = new URL(request.url);
-    if (!pathname.startsWith('/api/')) {
-      // robots.txt, sitemap.xml and each public page's title, description and search data (worker/seo.ts).
-      // If anything goes wrong there, the page is still served as it is.
-      try {
-        const page = await seoResponse(request, env);
-        if (page) return page;
-      } catch (error) {
-        console.error('Filling in the page for search engines failed', error);
-      }
-      return env.ASSETS.fetch(request);
-    }
-
-    try {
-      if (pathname === '/api/health' && request.method === 'GET') return health(env);
-      if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
-      if (pathname === '/api/checkout') return await checkout(request, env);
-      if (pathname === '/api/confirm') return await confirm(request, env);
-      if (pathname === '/api/shop-checkout') return await shopCheckout(request, env);
-      if (pathname === '/api/shop-confirm') return await shopConfirm(request, env);
-      if (pathname === '/api/shop-cancel') return await shopCancel(request, env);
-      if (pathname === '/api/stripe-webhook') return await webhook(request, env);
-      if (pathname === '/api/build-request') return await buildRequest(request, env);
-      if (pathname === '/api/build-checkout') return await buildCheckout(request, env);
-      if (pathname === '/api/build-confirm') return await buildConfirm(request, env);
-      throw new HttpError(404, 'Not found.');
-    } catch (error) {
-      if (error instanceof HttpError) return json({ error: error.message }, error.status);
-      console.error(error);
-      return json({ error: 'Something went wrong on our side. Please try again in a minute.' }, 500);
-    }
+    // Security settings for browsers on everything sent (worker/securityHeaders.ts).
+    return withSecurityHeaders(await handleRequest(request, env), env.SUPABASE_URL);
   },
 
   /** Runs every 5 minutes (see wrangler.jsonc). */
