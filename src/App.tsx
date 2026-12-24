@@ -115,6 +115,7 @@ const PROFILE_BACK: Partial<Record<Page, string>> = {
   'my-adverts': 'Back to My Adverts',
   market: 'Back to the Market',
   'my-profile': 'Back to My profile',
+  admin: 'Back to Admin Control',
 };
 
 /** New accounts are sent to My profile once, if they open the site within this long of signing up. */
@@ -209,8 +210,11 @@ export default function App() {
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
   const [jobSearch, setJobSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  /** The Admin Control tab to open on, e.g. Shop products from the Shop page; the first tab otherwise. */
+  /** The Admin Control section to open on: the last one open (so Back from a profile returns to it), one picked
+   *  by a button elsewhere (Shop products from the Shop page), or Overview after choosing Admin Control in the menu. */
   const [adminTab, setAdminTab] = useState<AdminTab | undefined>(undefined);
+  /** Changes when a button elsewhere picks the Admin Control section (Shop → Add or edit products), to open it there. */
+  const [adminJump, setAdminJump] = useState(0);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   /** A post to draw attention to on My Quick Jobs / My Adverts, e.g. the one just paid for. */
   const [myPostHighlight, setMyPostHighlight] = useState<string | null>(null);
@@ -289,6 +293,7 @@ export default function App() {
   /** Shop → "Add or edit products" (JobDrop team): Admin Control on the Shop products tab. */
   const manageShop = () => {
     setAdminTab('shop-products');
+    setAdminJump((count) => count + 1);
     navigate('admin');
   };
 
@@ -785,8 +790,9 @@ export default function App() {
       case 'admin':
         return (
           <AdminControl
-            key={adminTab ?? 'admin'}
+            key={adminJump}
             initialTab={adminTab}
+            onTabChange={setAdminTab}
             requests={data.requests.filter(isPaid)}
             adverts={data.adverts.filter(isPaid)}
             workers={data.workers}
@@ -794,6 +800,7 @@ export default function App() {
             reports={data.reports}
             reviews={data.reviews}
             shop={shop}
+            members={members}
             marketListings={market.listings}
             marketLoaded={market.loaded}
             marketNotSetUp={market.notSetUp}

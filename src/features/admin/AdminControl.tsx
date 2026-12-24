@@ -8,11 +8,13 @@ import {
   Flag,
   LayoutDashboard,
   MessageSquare,
+  MessagesSquare,
   PackageSearch,
   ReceiptText,
   ShieldCheck,
   ShoppingBag,
   Store,
+  UserRound,
   Users,
   UsersRound,
   type LucideIcon,
@@ -23,14 +25,24 @@ import { STAFF_PATH } from '@/constants';
 import { isOnMarket } from '@/features/market/marketOptions';
 import { ShopOrdersHub, ShopProductsHub } from '@/features/shop/ShopAdmin';
 import { orderNeedsAction } from '@/features/shop/shopOptions';
+import type { MemberProfilesApi } from '@/hooks/useMemberProfiles';
 import type { ShopApi } from '@/hooks/useShop';
 import { cx, plural } from '@/lib/utils';
 import type { ComplaintReport, JobAdvert, JobApplication, MarketListing, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
+import { CommunityHub } from './CommunityAdmin';
 import { MarketHub } from './MarketAdmin';
+import { ProfilesHub } from './ProfilesAdmin';
 import { TeamHub } from './TeamHub';
 
-export type AdminTab = 'overview' | 'customers' | 'workers' | 'market-items' | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
+export type AdminTab =
+  | 'overview'
+  | 'profiles'
+  | 'customers'
+  | 'workers'
+  | 'community-posts'
+  | 'market-items'
+  | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
 
 interface Section {
   id: AdminTab;
@@ -50,6 +62,12 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
     label: 'People',
     sections: [
       {
+        id: 'profiles',
+        label: 'Profiles',
+        icon: UserRound,
+        description: "Every member's profile. Open one to look at it, or hide one that breaks the rules: only its owner and the JobDrop team can see it then.",
+      },
+      {
         id: 'customers',
         label: 'Customers and posters',
         icon: Users,
@@ -60,6 +78,17 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
         label: 'Workers and applicants',
         icon: BriefcaseBusiness,
         description: 'The list of available local pros, and who has applied to which job advert.',
+      },
+    ],
+  },
+  {
+    label: 'Community',
+    sections: [
+      {
+        id: 'community-posts',
+        label: 'Posts',
+        icon: MessagesSquare,
+        description: 'Posts and comments in the Community, newest first. Remove any that break the rules.',
       },
     ],
   },
@@ -112,6 +141,7 @@ interface Props {
   reports: ComplaintReport[];
   reviews: SiteReview[];
   shop: ShopApi;
+  members: MemberProfilesApi;
   /** Every Marketplace item, whatever its state (admins can see them all). */
   marketListings: MarketListing[];
   marketLoaded: boolean;
@@ -126,6 +156,8 @@ interface Props {
   onReport: (targetName: string) => void;
   /** The section to open on; Overview unless given. */
   initialTab?: AdminTab;
+  /** Told whenever another section is opened, so the same one can be shown again (e.g. after visiting a profile). */
+  onTabChange?: (tab: AdminTab) => void;
 }
 
 export default function AdminControl({
@@ -136,6 +168,7 @@ export default function AdminControl({
   reports,
   reviews,
   shop,
+  members,
   marketListings,
   marketLoaded,
   marketNotSetUp,
@@ -148,6 +181,7 @@ export default function AdminControl({
   onRemoveListing,
   onReport,
   initialTab = 'overview',
+  onTabChange,
 }: Props) {
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
   const active = SECTIONS.find((section) => section.id === activeTab) ?? SECTIONS[0];
@@ -161,6 +195,7 @@ export default function AdminControl({
 
   const open = (tab: AdminTab) => {
     setActiveTab(tab);
+    onTabChange?.(tab);
     window.scrollTo({ top: 0 });
   };
 
@@ -179,6 +214,10 @@ export default function AdminControl({
             onOpen={open}
           />
         );
+      case 'profiles':
+        return <ProfilesHub members={members} />;
+      case 'community-posts':
+        return <CommunityHub />;
       case 'customers':
         return <CustomerHub requests={requests} adverts={adverts} onReport={onReport} onRemoveRequest={onRemoveRequest} onRemoveAdvert={onRemoveAdvert} />;
       case 'workers':
