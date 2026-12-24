@@ -17,6 +17,7 @@ import JobAdverts from '@/features/jobs/JobAdverts';
 import ListingForm from '@/features/market/ListingForm';
 import MarketPage from '@/features/market/MarketPage';
 import { isOnMarket, SELL_DESCRIPTION, SELL_RULES, SELL_RULES_TITLE } from '@/features/market/marketOptions';
+import { NoCommissionNote } from '@/features/market/NoCommissionNote';
 import MyAdverts from '@/features/myposts/MyAdverts';
 import MyListings from '@/features/myposts/MyListings';
 import MyQuickJobs from '@/features/myposts/MyQuickJobs';
@@ -420,9 +421,17 @@ export default function App() {
     }
   };
 
+  // Quick jobs are free: they go live as soon as they are posted.
   const postRequest = async (input: NewServiceRequest) => {
-    const draft = await data.addRequest(input);
-    await payForNewPost('quick', draft.id);
+    const job = await data.addRequest(input);
+    if (isLive(job)) {
+      setInfo({ tone: 'green', message: 'Your quick job is live! Local workers can see it now and pick it up.' });
+      showOnBoard(job.id);
+    } else {
+      setMyPostHighlight(job.id);
+      setInfo({ tone: 'amber', message: "Your quick job is saved, but it isn't live yet. Press Publish below to put it on the dashboard." });
+      navigate('my-quick-jobs');
+    }
   };
 
   const postAdvert = async (input: NewJobAdvert) => {
@@ -499,7 +508,7 @@ export default function App() {
           <MyQuickJobs
             requests={myRequests}
             highlightId={myPostHighlight}
-            onPay={(id) => startCheckout('quick', id)}
+            onRenew={data.renewRequest}
             onUpdate={data.updateRequest}
             onRemove={removeRequest}
             onShowOnBoard={showOnBoard}
@@ -571,6 +580,7 @@ export default function App() {
         return (
           <div className="space-y-6">
             <PageHeader eyebrow="Marketplace" title="Sell an item" description={SELL_DESCRIPTION} />
+            <NoCommissionNote />
             <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={SELL_RULES} defaultOpen />
             {market.notSetUp ? (
               <p className={cx(cardClass, 'p-5 text-sm text-ink-600 dark:text-ink-300')}>

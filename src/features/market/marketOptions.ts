@@ -66,7 +66,7 @@ export const BUY_RULES = [
 ];
 
 export const SELL_DESCRIPTION =
-  'Sell your work vehicle, tools, workwear or equipment to local people. Add photos and the details, pay the £1 listing fee, and your item stays on the Market for 30 days.';
+  'Sell your work vehicle, tools, workwear or equipment to local people. Add photos and the details, pay the £1 listing fee, and your item stays on the Market for 30 days. JobDrop takes no commission when it sells.';
 
 export const SELL_RULES_TITLE = 'Rules for selling';
 

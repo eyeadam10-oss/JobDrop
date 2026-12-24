@@ -59,7 +59,7 @@ const MAIN_GROUPS: NavGroup[] = [
     items: [
       { page: 'local-board', label: 'Dashboard', hint: 'Find jobs to pick up', count: 'requests' },
       { page: 'local-post', label: 'Post a Quick Job', hint: 'Get help from local pros' },
-      { page: 'my-quick-jobs', label: 'My Quick Jobs', hint: 'Drafts, payments and edits' },
+      { page: 'my-quick-jobs', label: 'My Quick Jobs', hint: 'Your jobs and edits' },
       { page: 'workers', label: 'Find a worker', hint: 'Local pros and their work' },
     ],
   },
@@ -79,7 +79,7 @@ const MAIN_GROUPS: NavGroup[] = [
     icon: Store,
     items: [
       { page: 'market', label: 'Market', hint: 'Browse items for sale', count: 'listings' },
-      { page: 'market-sell', label: 'Sell an item', hint: '£1 per listing' },
+      { page: 'market-sell', label: 'Sell an item', hint: '£1 to list · no commission' },
       { page: 'my-listings', label: 'My Listings', hint: 'Drafts, edits and sold' },
     ],
   },

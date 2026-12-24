@@ -2,11 +2,15 @@
 // supabase/007_payments.sql, 008_marketplace.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
 import type { PaymentStatus, PostKind } from '@/types';
 
-export const POSTING_FEES: Record<PostKind, { price: string; days: number; duration: string }> = {
-  quick: { price: '£1', days: 14, duration: 'until someone picks it up, or 14 days' },
-  advert: { price: '£5', days: 30, duration: 'for 30 days' },
-  listing: { price: '£1', days: 30, duration: 'for 30 days, or until you mark it as sold' },
+export const POSTING_FEES: Record<PostKind, { price: string; free: boolean; days: number; duration: string }> = {
+  // Free since supabase/014_free_quick_jobs.sql.
+  quick: { price: 'Free', free: true, days: 14, duration: 'until someone picks it up, or 14 days' },
+  advert: { price: '£5', free: false, days: 30, duration: 'for 30 days' },
+  listing: { price: '£1', free: false, days: 30, duration: 'for 30 days, or until you mark it as sold' },
 };
+
+/** Said wherever Marketplace fees are explained. */
+export const NO_COMMISSION = 'JobDrop takes no commission when your item sells: the £1 listing fee is all you pay, and you keep the full price.';
 
 export type ListingState = 'draft' | 'live' | 'expired';
 
@@ -15,7 +19,7 @@ interface Listed {
   expiresAt: string | null;
 }
 
-/** Draft: not paid yet. Live: paid and not past its end date. Expired: paid, but its time is up. */
+/** Draft: not paid (or, for a free quick job, not published) yet. Live: published and not past its end date. Expired: its time is up. */
 export function listingState(post: Listed, now = Date.now()): ListingState {
   if (post.paymentStatus !== 'paid') return 'draft';
   // No end date means the database has not been updated for payments yet: treat it as live.

@@ -22,8 +22,8 @@ export interface BuiltEmail {
   text: string;
 }
 
-/** What each kind of post costs and how long paying adds. */
-export type Fees = Record<PostKind, { pence: number; days: number }>;
+/** What each kind of post costs and how long paying adds; `free` posts are renewed for nothing. */
+export type Fees = Record<PostKind, { pence: number; days: number; free?: boolean }>;
 
 const POSTS: Record<PostKind, { name: string; page: string; pageName: string }> = {
   quick: { name: 'quick job', page: 'my-quick-jobs', pageName: 'My Quick Jobs' },
@@ -130,7 +130,7 @@ function contentFor(item: QueuedEmail, site: string, fees: Fees): Content | null
       heading: `Your ${post.name} ends soon`,
       paragraphs: [
         `Your ${post.name} “${title}” comes off JobDrop on ${ends}.`,
-        `If you still need it, you can keep it up for another ${fee.days} days for ${priceText(fee.pence)} from ${post.pageName}. The extra days are added after the current end date. If you don't need it any more, there's nothing to do.`,
+        `If you still need it, you can keep it up for another ${fee.days} days ${fee.free ? 'for free' : `for ${priceText(fee.pence)}`} from ${post.pageName}. The extra days are added after the current end date. If you don't need it any more, there's nothing to do.`,
       ],
       button: { label: `Open ${post.pageName}`, url: `${site}/?go=${post.page}` },
     };

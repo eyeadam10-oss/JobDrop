@@ -1,6 +1,6 @@
 // Pieces shared by My Quick Jobs and My Adverts.
 import { useState, type ReactNode } from 'react';
-import { CheckCircle2, Clock3, CreditCard, FileClock, Loader2, Trash2 } from 'lucide-react';
+import { CheckCircle2, Clock3, CreditCard, FileClock, Loader2, Send, Trash2 } from 'lucide-react';
 import { FormError } from '@/components/ui/Field';
 import { dangerOutlineButtonClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { formatLongDate, type ListingState } from '@/lib/listing';
@@ -21,12 +21,14 @@ const BADGES: Record<ListingState, { classes: string; icon: typeof Clock3 }> = {
   },
 };
 
-/** "Draft · not paid yet", "Live until 1 January 2027" or "Ended 1 January 2027". */
-export function ListingBadge({ state, expiresAt }: { state: ListingState; expiresAt: string | null }) {
+/** "Draft · not paid yet" (or "not published yet", for free posts), "Live until 1 January 2027" or "Ended 1 January 2027". */
+export function ListingBadge({ state, expiresAt, free = false }: { state: ListingState; expiresAt: string | null; free?: boolean }) {
   const { classes, icon: Icon } = BADGES[state];
   const text =
     state === 'draft'
-      ? 'Draft · not paid yet'
+      ? free
+        ? 'Draft · not published yet'
+        : 'Draft · not paid yet'
       : state === 'live'
         ? expiresAt
           ? `Live until ${formatLongDate(expiresAt)}`
@@ -54,7 +56,7 @@ export function MyPostCard({ highlighted, children }: { highlighted?: boolean; c
 }
 
 /** Opens Stripe's payment page. The page changes on success, so this only ever has to show a failure. */
-export function PayButton({ label, onPay }: { label: string; onPay: () => Promise<void> }) {
+export function PayButton({ label, onPay, free = false }: { label: string; onPay: () => Promise<void>; free?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -72,8 +74,8 @@ export function PayButton({ label, onPay }: { label: string; onPay: () => Promis
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={() => void pay()} disabled={busy} className={cx(primaryButtonClass, 'px-3.5 py-2 text-xs disabled:opacity-60')}>
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <CreditCard className="h-3.5 w-3.5" />}
-        {busy ? 'Opening secure payment…' : label}
+        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : free ? <Send className="h-3.5 w-3.5" /> : <CreditCard className="h-3.5 w-3.5" />}
+        {busy ? (free ? 'Publishing…' : 'Opening secure payment…') : label}
       </button>
       <FormError message={error} />
     </div>

@@ -11,6 +11,7 @@ import type { MarketCategory, MarketListing, VehicleType } from '@/types';
 import ListingCard from './ListingCard';
 import ListingDetail from './ListingDetail';
 import { BUY_RULES, BUY_RULES_TITLE, MARKET_CATEGORIES, MARKET_DESCRIPTION, VEHICLE_TYPES } from './marketOptions';
+import { NoCommissionNote } from './NoCommissionNote';
 
 type Sort = 'newest' | 'price-low' | 'price-high';
 
@@ -63,7 +64,12 @@ export default function MarketPage({ listings, loaded, notSetUp, loadError, onCo
     setVehicleType('all');
   };
 
-  const header = <PageHeader eyebrow="Marketplace" eyebrowIcon={<Store />} title="Market" description={MARKET_DESCRIPTION} />;
+  const header = (
+    <>
+      <PageHeader eyebrow="Marketplace" eyebrowIcon={<Store />} title="Market" description={MARKET_DESCRIPTION} />
+      <NoCommissionNote />
+    </>
+  );
 
   if (notSetUp) {
     return (

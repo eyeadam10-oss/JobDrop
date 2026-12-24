@@ -128,6 +128,13 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     );
   }, []);
 
+  /** My Quick Jobs → Publish, Post again or Keep it up (free): see renew_quick_job() in supabase/014_free_quick_jobs.sql. */
+  const renewRequest = async (id: string) => {
+    const { error } = await supabase.rpc('renew_quick_job', { p_request: id });
+    if (error) throw new Error(error.message);
+    await refreshRequest(id);
+  };
+
   /** Changes what a quick job says. Only its poster can; the payment and status stay as they are. */
   const updateRequest = async (id: string, input: NewServiceRequest) => {
     const rows = rowsOf<ServiceRequestRow>(await supabase.from('service_requests').update(serviceRequestUpdate(input)).eq('id', id).select());
@@ -227,6 +234,7 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     reload: () => setReloadCount((count) => count + 1),
     addRequest,
     refreshRequest,
+    renewRequest,
     updateRequest,
     removeRequest,
     addWorker,

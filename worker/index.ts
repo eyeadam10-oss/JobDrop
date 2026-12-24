@@ -38,9 +38,14 @@ interface Env {
 
 type PostKind = 'quick' | 'advert' | 'listing';
 
-/** What each kind of post costs and how long it stays live. Keep in step with src/lib/listing.ts and the Terms. */
-const PRICES: Record<PostKind, { pence: number; days: number; table: string; name: string; columns: string }> = {
+/**
+ * What each kind of post costs and how long it stays live. Keep in step with src/lib/listing.ts and the Terms.
+ * Quick jobs are free since supabase/014_free_quick_jobs.sql: `free` stops new payments for them, and
+ * `pence` stays so a £1 payment started before then still confirms.
+ */
+const PRICES: Record<PostKind, { pence: number; days: number; free?: boolean; table: string; name: string; columns: string }> = {
   quick: {
+    free: true,
     pence: 100,
     days: 14,
     table: 'service_requests',
@@ -252,6 +257,7 @@ async function checkout(request: Request, env: Env): Promise<Response> {
   const kind = isPostKind(body.kind) ? body.kind : null;
   const id = typeof body.id === 'string' && UUID.test(body.id) ? body.id : null;
   if (!kind || !id) throw new HttpError(400, 'Choose a post to pay for.');
+  if (PRICES[kind].free) throw new HttpError(409, 'Quick jobs are free to post now: there is nothing to pay. Use Publish in My Quick Jobs.');
 
   const { stripeKey, supabaseKey } = requireSetup(env);
   const user = await currentUser(request, env);

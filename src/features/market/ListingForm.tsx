@@ -6,7 +6,7 @@ import { Field, FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
 import { AgreeCheckbox } from '@/components/ui/Rules';
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
-import { POSTING_FEES } from '@/lib/listing';
+import { NO_COMMISSION, POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage, formatPrice, parsePrice } from '@/lib/utils';
 import type { ItemCondition, ListingPhoto, MarketCategory, MarketListing, NewMarketListing, VehicleType } from '@/types';
 import ListingPhotosField from './ListingPhotosField';
@@ -263,7 +263,7 @@ export default function ListingForm({ onSubmit, phone, initial, onCancel }: Prop
           <FeeNote>
             Listing an item costs <strong>{fee.price}</strong> and it stays on the Market {fee.duration}. You pay by card on Stripe's secure page,
             and your item goes live as soon as the payment goes through. Editing it is free. If you don't finish paying, it's saved as a draft in
-            My Listings.
+            My Listings. {NO_COMMISSION}
           </FeeNote>
         </div>
       )}

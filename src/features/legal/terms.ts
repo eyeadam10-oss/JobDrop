@@ -4,8 +4,8 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.7';
-export const TERMS_LAST_UPDATED = '19 December 2026';
+export const TERMS_VERSION = '1.8';
+export const TERMS_LAST_UPDATED = '24 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
 /** A list item: plain text, or a bold label followed by its text (with an optional link). */
@@ -126,19 +126,23 @@ export const TERMS_SECTIONS: TermsSection[] = [
           p(
             'Payments for Quick Jobs are arranged directly between the customer and the worker, pay for Job Adverts is agreed between the employer and the person hired, and payment for Marketplace items is agreed between the buyer and seller. JobDrop does not collect, hold or transfer these payments.',
           ),
-          p('Browsing, applying for Job Adverts, picking up Quick Jobs and contacting Marketplace sellers is free. Posting costs:'),
+          p('Browsing, posting and picking up Quick Jobs, applying for Job Adverts and contacting Marketplace sellers are free. What it costs to post:'),
           table(
             ['What you post', 'Price', 'How long it stays live'],
-            ['Quick Job', '£1 per job', 'Until someone picks it up, or 14 days'],
+            ['Quick Job', 'Free', 'Until someone picks it up, or 14 days'],
             ['Job Advert', '£5 per advert', '30 days'],
             ['Marketplace item', '£1 per item', '30 days, or until you mark it as sold'],
           ),
           p(
             `${VAT_SENTENCE} You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.`,
           ),
-          p('Your advert goes live once payment is confirmed. You can edit a live advert for free, but a new job needs a new advert.'),
           p(
-            'In the last 3 days before a post ends, you can pay the same fee again to keep it up: the new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
+            'JobDrop takes no commission on Marketplace sales or on the price agreed for a Quick Job. For a Marketplace item, the £1 listing fee is the only charge, and the seller keeps the full price.',
+          ),
+          p('A Quick Job goes live as soon as you post it. To keep JobDrop free of spam, each account can post up to 10 Quick Jobs a day.'),
+          p('A paid post goes live once payment is confirmed. You can edit a live post for free, but a new job or item needs a new post.'),
+          p(
+            'In the last 3 days before a post ends, you can keep it up for longer: for free for a Quick Job, or by paying the same fee again for a Job Advert or Marketplace item. The new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
           ),
           p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
           p('Refunds of posting fees are covered in section 9.4.'),

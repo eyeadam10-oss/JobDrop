@@ -61,7 +61,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       {
         number: '2.4',
         title: 'Chats and Offers',
-        blocks: [p('The messages and price offers you send in Chat about a quick job or a Marketplace item, and the messages you send to a worker from their profile.')],
+        blocks: [p('The messages and price offers you send in Chat about a quick job or a Marketplace item, and the messages you send to someone from their profile.')],
       },
       {
         number: '2.5',

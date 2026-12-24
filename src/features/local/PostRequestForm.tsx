@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Banknote, CalendarDays, CreditCard, MapPin, MessageSquare, Save, Sparkles } from 'lucide-react';
+import { Banknote, CalendarDays, MapPin, MessageSquare, Save, Send, Sparkles } from 'lucide-react';
 import { FeeNote } from '@/components/ui/FeeNote';
 import { Field, FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
@@ -178,8 +178,8 @@ export default function PostRequestForm({ onSubmit, initial, onCancel }: Props) 
             I have read and agree to the {POSTING_RULES_TITLE.toLowerCase()} above.
           </AgreeCheckbox>
           <FeeNote>
-            Posting a quick job costs <strong>{fee.price}</strong>. You pay by card on Stripe's secure page, and your job goes live as soon as
-            the payment goes through. It stays live {fee.duration}. If you don't finish paying, it's saved as a draft in My Quick Jobs.
+            Posting a quick job is <strong>free</strong>. It goes live as soon as you post it and stays live {fee.duration}. JobDrop takes no
+            commission on the price you agree with the worker.
           </FeeNote>
         </>
       )}
@@ -200,7 +200,7 @@ export default function PostRequestForm({ onSubmit, initial, onCancel }: Props) 
             </>
           ) : (
             <>
-              <CreditCard className="h-4 w-4" /> {submitting ? 'Opening secure payment…' : `Continue to payment · ${fee.price}`}
+              <Send className="h-4 w-4" /> {submitting ? 'Posting your job…' : 'Post my quick job · Free'}
             </>
           )}
         </button>

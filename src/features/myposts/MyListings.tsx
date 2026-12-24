@@ -38,7 +38,7 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
         eyebrow="Marketplace"
         eyebrowIcon={<Store />}
         title="My Listings"
-        description={`Everything you're selling. A draft goes on the Market once its ${fee.price} fee is paid and stays there ${fee.duration}. Editing is free.`}
+        description={`Everything you're selling. A draft goes on the Market once its ${fee.price} fee is paid and stays there ${fee.duration}. Editing is free, and JobDrop takes no commission when it sells.`}
       />
 
       {notSetUp ? (

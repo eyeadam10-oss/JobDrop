@@ -14,9 +14,10 @@ import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostP
 interface Props {
   /** The logged-in customer's own quick jobs: drafts, live and ended. */
   requests: ServiceRequest[];
-  /** A job to draw attention to, e.g. the one just paid for. */
+  /** A job to draw attention to, e.g. the one just posted. */
   highlightId: string | null;
-  onPay: (id: string) => Promise<void>;
+  /** Publish a draft, post an ended job again, or keep a job up for longer: free. */
+  onRenew: (id: string) => Promise<void>;
   onUpdate: (id: string, input: NewServiceRequest) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   onShowOnBoard: (id: string) => void;
@@ -31,7 +32,7 @@ const toInput = (job: ServiceRequest): NewServiceRequest => ({
   price: job.price,
 });
 
-export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, onRemove, onShowOnBoard }: Props) {
+export default function MyQuickJobs({ requests, highlightId, onRenew, onUpdate, onRemove, onShowOnBoard }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const fee = POSTING_FEES.quick;
   const sorted = [...requests].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -42,7 +43,7 @@ export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, on
         eyebrow="Quick Jobs"
         eyebrowIcon={<Megaphone className="h-5 w-5" />}
         title="My Quick Jobs"
-        description={`Every quick job you've posted. A draft goes live once its ${fee.price} fee is paid, and stays live ${fee.duration}. You can edit a job until it has been given to a Worker.`}
+        description={`Every quick job you've posted. Posting is free, and a job stays live ${fee.duration}. You can edit a job until it has been given to a Worker.`}
       />
 
       {sorted.length === 0 ? (
@@ -60,7 +61,7 @@ export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, on
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <TradeBadge trade={job.trade} />
-                      <ListingBadge state={state} expiresAt={job.expiresAt} />
+                      <ListingBadge state={state} expiresAt={job.expiresAt} free />
                       {state !== 'draft' && (
                         <span className={cx('rounded-full px-2.5 py-1 text-xs font-semibold ring-1', STATUS_META[job.status].classes)}>{STATUS_META[job.status].label}</span>
                       )}
@@ -88,22 +89,22 @@ export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, on
                   <>
                     <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{job.details}</p>
                     {state === 'draft' && (
-                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this job until it's paid for.</p>
+                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this job until you publish it. Publishing is free.</p>
                     )}
                     {state === 'expired' && !matched && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This job is no longer on the dashboard. Pay {fee.price} to put it back up for another {fee.days} days.
+                        This job is no longer on the dashboard. Post it again for free to put it back up for another {fee.days} days.
                       </p>
                     )}
                     {ending && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This job ends soon. Pay {fee.price} to keep it up for another {fee.days} days, added after its current end date.
+                        This job ends soon. You can keep it up for another {fee.days} days for free, added after its current end date.
                       </p>
                     )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
-                      {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(job.id)} />}
-                      {state === 'expired' && !matched && <PayButton label={`Pay ${fee.price} to post again`} onPay={() => onPay(job.id)} />}
-                      {ending && <PayButton label={`Pay ${fee.price} to keep it up`} onPay={() => onPay(job.id)} />}
+                      {state === 'draft' && <PayButton free label="Publish for free" onPay={() => onRenew(job.id)} />}
+                      {state === 'expired' && !matched && <PayButton free label="Post again for free" onPay={() => onRenew(job.id)} />}
+                      {ending && <PayButton free label={`Keep it up for another ${fee.days} days`} onPay={() => onRenew(job.id)} />}
                       {state === 'live' && (
                         <button type="button" onClick={() => onShowOnBoard(job.id)} className={cx(secondaryButtonClass, 'px-3 py-2 text-xs')}>
                           <Eye className="h-3.5 w-3.5" /> View on dashboard
@@ -116,7 +117,7 @@ export default function MyQuickJobs({ requests, highlightId, onPay, onUpdate, on
                       )}
                       <RemovePostButton
                         what="quick job"
-                        note={state === 'live' ? 'Workers chatting with you about it will be told it was removed. Paid fees are not refunded automatically (see section 9.4 of the Terms).' : undefined}
+                        note={state === 'live' ? 'Workers chatting with you about it will be told it was removed.' : undefined}
                         onRemove={() => onRemove(job.id)}
                       />
                     </div>
