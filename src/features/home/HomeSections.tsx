@@ -1,12 +1,11 @@
 import { useState, type KeyboardEvent } from 'react';
 import {
   ArrowRight,
-  BadgeCheck,
   BriefcaseBusiness,
   Car,
   Check,
   ClipboardList,
-  CreditCard,
+  Layers,
   Flower2,
   Hammer,
   HandCoins,
@@ -20,7 +19,6 @@ import {
   Store,
   Tag,
   Trees,
-  Truck,
   UserRound,
   UserSearch,
   UsersRound,
@@ -38,43 +36,72 @@ import { PHOTOS, TRADE_PHOTOS } from './photos';
 
 // Ticker
 
-const CATEGORIES = [
-  'Cleaning',
-  'Car detailing',
-  'Landscaping',
-  'Building work',
-  'Gardening',
-  'Full-time roles',
-  'Part-time roles',
-  'Temporary work',
-  'Apprenticeships',
-  'Work vans & pickups',
-  'Tractors & plant',
-  'Tools',
-  'Workwear & PPE',
-];
+interface TickerItem {
+  label: string;
+  detail: string;
+  icon: LucideIcon;
+  open: () => void;
+}
 
-/** A slow, endless strip of the newest posts, or of what JobDrop covers while there are only a few. */
-export function HomeTicker({ requests, adverts }: { requests: ServiceRequest[]; adverts: JobAdvert[] }) {
-  const posts = [
-    ...requests.map((request) => ({ text: `${request.trade} needed · ${request.location}`, time: request.createdAt })),
-    ...adverts.map((advert) => ({ text: `${advert.title} · ${advert.location}`, time: advert.createdAt })),
+/** A slow, endless strip of everything on JobDrop, with the newest quick jobs and job adverts in between. Each one opens its page. */
+export function HomeTicker({ requests, adverts, actions }: { requests: ServiceRequest[]; adverts: JobAdvert[]; actions: HomeActions }) {
+  const parts: TickerItem[] = [
+    { label: 'Quick Jobs', detail: 'cleaners, builders, gardeners and more', icon: ClipboardList, open: actions.openBoard },
+    { label: 'Find a worker', detail: 'profiles and photos of their work', icon: UserSearch, open: actions.findWorker },
+    { label: 'Job Adverts', detail: 'full-time, part-time and apprenticeships', icon: BriefcaseBusiness, open: actions.findWork },
+    { label: 'Marketplace', detail: 'vans, tools and workwear from local sellers', icon: Store, open: actions.openMarket },
+    { label: 'JobDrop Shop', detail: 'new and used work gear', icon: ShoppingBag, open: actions.openShop },
+    { label: 'JobDrop Build', detail: 'websites, business tools and spreadsheets', icon: Hammer, open: actions.openBuild },
+    { label: 'Ready-made tools', detail: 'business tools you can buy today', icon: Layers, open: actions.openBuild },
+    { label: 'Chat', detail: 'message, agree a price, get it done', icon: MessageCircle, open: actions.openChat },
+    { label: 'Community', detail: 'posts, tips and group chats', icon: UsersRound, open: actions.openCommunity },
+  ];
+  const posts: (TickerItem & { time: string })[] = [
+    ...requests.map((request) => ({
+      label: 'New quick job',
+      detail: `${request.trade} needed · ${request.location}`,
+      icon: Sparkles,
+      open: actions.openBoard,
+      time: request.createdAt,
+    })),
+    ...adverts.map((advert) => ({
+      label: 'New job',
+      detail: `${advert.title} · ${advert.location}`,
+      icon: Sparkles,
+      open: actions.findWork,
+      time: advert.createdAt,
+    })),
   ]
     .sort((a, b) => b.time.localeCompare(a.time))
-    .slice(0, 12)
-    .map((post) => post.text);
-  const items = posts.length >= 4 ? posts : CATEGORIES;
+    .slice(0, parts.length);
+  // One part of the site, then one new post, and so on.
+  const items = parts.flatMap((part, index) => (posts[index] ? [part, posts[index]] : [part]));
 
   return (
-    <div className="group relative overflow-hidden border-y border-ink-200 bg-white/60 py-4 dark:border-ink-800 dark:bg-ink-900/40">
-      <p className="sr-only">{posts.length >= 4 ? 'Latest posts' : 'What you can find on JobDrop'}: {items.join(', ')}</p>
-      <div aria-hidden="true" className="flex w-max animate-marquee group-hover:[animation-play-state:paused]">
+    <nav
+      aria-label="Everything on JobDrop"
+      className="group relative overflow-hidden border-y border-ink-200 bg-white/60 py-3 dark:border-ink-800 dark:bg-ink-900/40 motion-reduce:overflow-x-auto"
+    >
+      {/* Two copies one after the other, so the strip loops without a gap. The second is only for show. */}
+      <div
+        className="flex w-max animate-marquee group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:animate-none"
+        style={{ animationDuration: `${items.length * 5}s` }}
+      >
         {[0, 1].map((copy) => (
-          <ul key={copy} className="flex shrink-0 items-center gap-10 pr-10">
+          <ul key={copy} aria-hidden={copy === 1 || undefined} className="flex shrink-0 items-center gap-3 pr-3">
             {items.map((item, index) => (
-              <li key={`${copy}-${index}`} className="flex items-center gap-10 whitespace-nowrap text-sm font-medium text-ink-600 dark:text-ink-300">
-                <span className="text-accent-600 dark:text-accent-400">✦</span>
-                {item}
+              <li key={`${copy}-${index}`} className="flex items-center gap-3">
+                <button
+                  type="button"
+                  tabIndex={copy === 1 ? -1 : undefined}
+                  onClick={item.open}
+                  className="flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-sm text-ink-600 transition hover:bg-accent-500/10 hover:text-ink-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500 dark:text-ink-300 dark:hover:text-white"
+                >
+                  <item.icon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent-600 dark:text-accent-400" />
+                  <span className="font-semibold text-ink-900 dark:text-white">{item.label}</span>
+                  <span>{item.detail}</span>
+                </button>
+                <span aria-hidden="true" className="text-accent-600/60 dark:text-accent-400/60">✦</span>
               </li>
             ))}
           </ul>
@@ -82,7 +109,7 @@ export function HomeTicker({ requests, adverts }: { requests: ServiceRequest[]; 
       </div>
       <div className="pointer-events-none absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-ink-50 to-transparent dark:from-ink-950" />
       <div className="pointer-events-none absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-ink-50 to-transparent dark:from-ink-950" />
-    </div>
+    </nav>
   );
 }
 
@@ -97,9 +124,11 @@ interface Service {
   icon: LucideIcon;
   open: () => void;
   openLabel: string;
-  photo?: PhotoInfo;
-  /** Shown instead of a photo: what you can find there. */
-  showcase?: { label: string; icon: LucideIcon }[];
+  photo: PhotoInfo;
+  /** The picture is a banner with its own title and logo: shown whole, without the name written over it. */
+  banner?: boolean;
+  /** Takes the whole row on wide screens, with the picture beside the text. */
+  wide?: boolean;
   badge?: string;
 }
 
@@ -144,15 +173,24 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       title: 'Work gear from JobDrop itself.',
       text: 'New and used tools, workwear and equipment, sold by JobDrop at fixed prices. Fill your basket, pay securely by card, then choose delivery or collection.',
       points: ['New and used items at fixed prices', 'Pay securely by card', '14 days to change your mind'],
-      showcase: [
-        { label: 'New & used', icon: Sparkles },
-        { label: 'Pay by card', icon: CreditCard },
-        { label: 'Delivery or collection', icon: Truck },
-        { label: 'Sold by JobDrop', icon: BadgeCheck },
-      ],
+      photo: PHOTOS.shop,
+      banner: true,
       icon: ShoppingBag,
       open: actions.openShop,
       openLabel: 'Visit the Shop',
+    },
+    {
+      name: 'JobDrop Build',
+      tag: 'For businesses',
+      title: 'Websites, tools and spreadsheets for your business.',
+      text: 'We built JobDrop, and we can build for you too: websites, HR tools, rotas, stock management, bookings, online shops and spreadsheets. Buy a ready-made tool today, or tell us what you need for a free quote.',
+      points: ['Ready-made tools and spreadsheets to buy now', 'Or made for your business, with a free quote', 'Training and free support with every project'],
+      photo: PHOTOS.build,
+      banner: true,
+      wide: true,
+      icon: Hammer,
+      open: actions.openBuild,
+      openLabel: 'See JobDrop Build',
     },
   ];
 
@@ -163,7 +201,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
           eyebrow="What we do"
           title={
             <>
-              Four ways to keep work <span className="italic text-accent-700 dark:text-accent-400">local.</span>
+              Five ways to keep work <span className="italic text-accent-700 dark:text-accent-400">local.</span>
             </>
           }
           text="JobDrop exists so that the cleaner down the road, the builder in the next town, the café that is hiring and the farmer selling an old tractor can all be found in one place. When local people find local work, money and trust stay in the community."
@@ -172,24 +210,29 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
 
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
         {services.map((service, index) => (
-          <Reveal key={service.name} delay={(index % 2) * 120}>
-            <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent-400/70 hover:shadow-xl dark:border-ink-800 dark:bg-ink-900 dark:hover:border-accent-500/50">
-              <div className="relative h-56 overflow-hidden sm:h-64">
-                {service.photo ? (
-                  <Photo photo={service.photo} fallbackIcon={service.icon} className="h-full w-full transition duration-700 group-hover:scale-105" />
-                ) : (
-                  <ServiceShowcase icon={service.icon} items={service.showcase ?? []} />
+          <Reveal key={service.name} delay={(index % 2) * 120} className={service.wide ? 'lg:col-span-2' : undefined}>
+            <article
+              className={cx(
+                'group flex h-full flex-col overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent-400/70 hover:shadow-xl dark:border-ink-800 dark:bg-ink-900 dark:hover:border-accent-500/50',
+                service.wide && 'lg:flex-row',
+              )}
+            >
+              <div className={cx('relative aspect-[16/9] shrink-0 overflow-hidden', service.wide && 'lg:w-[55%] lg:self-center')}>
+                <Photo photo={service.photo} fallbackIcon={service.icon} className="h-full w-full transition duration-700 group-hover:scale-105" />
+                {!service.banner && (
+                  <>
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/70 via-ink-950/10 to-transparent" />
+                    <div className="absolute bottom-4 left-5 flex items-center gap-2">
+                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-500 text-ink-950">
+                        <service.icon className="h-4 w-4" />
+                      </span>
+                      <span>
+                        <span className="block text-lg font-bold text-white">{service.name}</span>
+                        <span className="eyebrow block text-white/70">{service.tag}</span>
+                      </span>
+                    </div>
+                  </>
                 )}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink-950/70 via-ink-950/10 to-transparent" />
-                <div className="absolute bottom-4 left-5 flex items-center gap-2">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-500 text-ink-950">
-                    <service.icon className="h-4 w-4" />
-                  </span>
-                  <span>
-                    <span className="block text-lg font-bold text-white">{service.name}</span>
-                    <span className="eyebrow block text-white/70">{service.tag}</span>
-                  </span>
-                </div>
                 {service.badge && (
                   <span className="absolute bottom-5 right-5 rounded-full bg-accent-500 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-ink-950">
                     {service.badge}
@@ -197,6 +240,17 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
                 )}
               </div>
               <div className="flex flex-1 flex-col p-6 sm:p-7">
+                {service.banner && (
+                  <div className="mb-4 flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-500 text-ink-950">
+                      <service.icon className="h-4 w-4" />
+                    </span>
+                    <span>
+                      <span className="block text-lg font-bold leading-tight text-ink-900 dark:text-white">{service.name}</span>
+                      <span className="eyebrow block text-ink-500 dark:text-ink-400">{service.tag}</span>
+                    </span>
+                  </div>
+                )}
                 <h3 className="font-display text-2xl font-semibold text-ink-900 dark:text-white">{service.title}</h3>
                 <p className="mt-3 leading-relaxed text-ink-600 dark:text-ink-300">{service.text}</p>
                 <ul className="mt-5 space-y-2">
@@ -220,46 +274,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
         ))}
       </div>
 
-      <Reveal>
-        <div className="mt-6 flex flex-col gap-5 rounded-3xl bg-ink-900 p-6 text-white shadow-sm dark:bg-ink-900 dark:ring-1 dark:ring-ink-800 sm:flex-row sm:items-center sm:p-8">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-500 text-ink-950">
-            <Hammer className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="eyebrow text-accent-400">JobDrop Build · For businesses</p>
-            <h3 className="mt-1 font-display text-2xl font-semibold">Need a website or a tool for your business?</h3>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-300">
-              We built JobDrop, and we can build for you too: websites, HR tools, rotas, stock management, bookings, online shops and spreadsheets.
-              Buy a ready-made one, or tell us what you need for a free quote, with training and free support included.
-            </p>
-          </div>
-          <button type="button" onClick={actions.openBuild} className={cx(secondaryButtonClass, 'group/button shrink-0 rounded-xl px-4 py-2.5 text-sm')}>
-            See what we build <ArrowRight className="h-4 w-4 transition group-hover/button:translate-x-0.5" />
-          </button>
-        </div>
-      </Reveal>
     </section>
-  );
-}
-
-/** The picture area of a service without a photo: a dark gold panel listing what you can find there. */
-function ServiceShowcase({ icon: Icon, items }: { icon: LucideIcon; items: { label: string; icon: LucideIcon }[] }) {
-  return (
-    <div className="absolute inset-0 bg-gradient-to-br from-ink-800 via-ink-950 to-accent-950">
-      <div aria-hidden="true" className="absolute -right-16 -top-20 h-64 w-64 rounded-full bg-accent-500/25 blur-3xl transition duration-700 group-hover:bg-accent-500/35" />
-      <Icon aria-hidden="true" className="absolute -bottom-8 right-6 h-44 w-44 text-white/[0.06] transition duration-700 group-hover:scale-105" />
-      <ul className="relative flex flex-wrap gap-2 p-5 sm:p-6">
-        {items.map((item) => (
-          <li
-            key={item.label}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/85 backdrop-blur"
-          >
-            <item.icon aria-hidden="true" className="h-3.5 w-3.5 text-accent-300" />
-            {item.label}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

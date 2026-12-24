@@ -88,7 +88,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
 
       <main>
         <HomeHero requests={requests} adverts={adverts} stats={site.stats} loading={loading} actions={actions} />
-        <HomeTicker requests={requests} adverts={adverts} />
+        <HomeTicker requests={requests} adverts={adverts} actions={actions} />
         <WhatWeDo actions={actions} />
         <HowItWorks actions={actions} />
         <ChatAndCommunity actions={actions} />

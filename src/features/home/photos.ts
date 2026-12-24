@@ -15,6 +15,14 @@ export const PHOTOS = {
     alt: 'Illustration of tradespeople around a globe, an online shop selling a hard hat, drill and hi-vis vest, a toolbox, a van and a mini digger',
     position: 'center 62%',
   },
+  shop: {
+    src: '/images/shop.webp',
+    alt: 'JobDrop Shop: work gear from JobDrop. A hard hat, cordless drill, tape measure, safety boots and a hi-vis vest. New and used items at fixed prices, secure card payments, 14 days to change your mind.',
+  },
+  build: {
+    src: '/images/build.webp',
+    alt: 'JobDrop Build: business tools made simple. A laptop showing a business dashboard, with HR management, inventory management, task tools, website management, and spreadsheets and reports.',
+  },
   community: {
     src: '/images/community.jpg',
     alt: 'Local people at work: gardening, warehouse work, building, serving coffee, car cleaning, cleaning and bricklaying',
