@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Loader2, ShoppingBag, ShoppingBasket } from 'lucide-react';
+import { Loader2, PackagePlus, ShoppingBag, ShoppingBasket } from 'lucide-react';
 import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pill } from '@/components/ui/Pill';
 import { RulesCard } from '@/components/ui/Rules';
-import { compactSelectClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
+import { compactSelectClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { MARKET_CATEGORIES } from '@/features/market/marketOptions';
 import { cx, plural } from '@/lib/utils';
 import type { BasketLine, MarketCategory, ShopProduct } from '@/types';
 import ProductCard from './ProductCard';
 import ProductDetail from './ProductDetail';
-import { ShopWorkInProgressNotice } from './ShopNotice';
 import { formatPence, SHOP_DESCRIPTION, SHOP_RULES, SHOP_RULES_TITLE, summariseBasket } from './shopOptions';
 
 type Sort = 'newest' | 'price-low' | 'price-high';
@@ -30,10 +29,12 @@ interface Props {
   loadError: string;
   onAdd: (productId: string, quantity: number) => void;
   onOpenBasket: () => void;
+  /** JobDrop team only: opens Admin Control → Shop products. */
+  onManage?: () => void;
 }
 
 /** JobDrop Shop → Shop: everything JobDrop sells, with sections, search and sorting. */
-export default function ShopPage({ products, basket, loaded, notSetUp, loadError, onAdd, onOpenBasket }: Props) {
+export default function ShopPage({ products, basket, loaded, notSetUp, loadError, onAdd, onOpenBasket, onManage }: Props) {
   const [category, setCategory] = useState<MarketCategory | 'all'>('all');
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<Sort>('newest');
@@ -58,10 +59,19 @@ export default function ShopPage({ products, basket, loaded, notSetUp, loadError
   }, [products, category, search, sort]);
 
   const header = (
-    <>
-      <PageHeader eyebrow="JobDrop Shop" eyebrowIcon={<ShoppingBag />} title="Shop" description={SHOP_DESCRIPTION} />
-      <ShopWorkInProgressNotice />
-    </>
+    <PageHeader
+      eyebrow="JobDrop Shop"
+      eyebrowIcon={<ShoppingBag />}
+      title="Shop"
+      description={SHOP_DESCRIPTION}
+      actions={
+        onManage && (
+          <button type="button" onClick={onManage} className={cx(secondaryButtonClass, 'whitespace-nowrap px-4 py-2 text-sm')}>
+            <PackagePlus className="h-4 w-4" /> Add or edit products
+          </button>
+        )
+      }
+    />
   );
 
   if (notSetUp) {

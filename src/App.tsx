@@ -7,7 +7,7 @@ import AppSidebar from '@/components/layout/AppSidebar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RulesCard } from '@/components/ui/Rules';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
-import AdminControl from '@/features/admin/AdminControl';
+import AdminControl, { type AdminTab } from '@/features/admin/AdminControl';
 import StaffLogin from '@/features/admin/StaffLogin';
 import ChatPage from '@/features/chat/ChatPage';
 import CommunityPage from '@/features/community/CommunityPage';
@@ -161,6 +161,8 @@ export default function App() {
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
   const [jobSearch, setJobSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  /** The Admin Control tab to open on, e.g. Shop products from the Shop page; the first tab otherwise. */
+  const [adminTab, setAdminTab] = useState<AdminTab | undefined>(undefined);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   /** A post to draw attention to on My Quick Jobs / My Adverts, e.g. the one just paid for. */
   const [myPostHighlight, setMyPostHighlight] = useState<string | null>(null);
@@ -224,7 +226,14 @@ export default function App() {
     setBoardTrade('All');
     setJobSearch('');
     setChatTarget(null);
+    setAdminTab(undefined);
     navigate(next);
+  };
+
+  /** Shop → "Add or edit products" (JobDrop team): Admin Control on the Shop products tab. */
+  const manageShop = () => {
+    setAdminTab('shop-products');
+    navigate('admin');
   };
 
   const openChat = (conversationId: string) => {
@@ -600,6 +609,7 @@ export default function App() {
             loadError={shop.loadError}
             onAdd={shop.addToBasket}
             onOpenBasket={() => navigateFromMenu('shop-basket')}
+            onManage={auth.profile?.isAdmin ? manageShop : undefined}
           />
         );
 
@@ -691,6 +701,8 @@ export default function App() {
       case 'admin':
         return (
           <AdminControl
+            key={adminTab ?? 'admin'}
+            initialTab={adminTab}
             requests={data.requests.filter(isPaid)}
             adverts={data.adverts.filter(isPaid)}
             workers={data.workers}

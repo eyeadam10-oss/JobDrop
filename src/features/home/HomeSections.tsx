@@ -150,7 +150,6 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
         { label: 'Delivery or collection', icon: Truck },
         { label: 'Sold by JobDrop', icon: BadgeCheck },
       ],
-      badge: 'Work in progress',
       icon: ShoppingBag,
       open: actions.openShop,
       openLabel: 'Visit the Shop',

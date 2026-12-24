@@ -22,7 +22,7 @@ import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, ServiceR
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
 import { TeamHub } from './TeamHub';
 
-type AdminTab = 'customers' | 'workers' | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
+export type AdminTab = 'customers' | 'workers' | 'shop-orders' | 'shop-products' | 'complaints' | 'reviews' | 'team';
 
 const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: 'customers', label: 'Customer Hub', icon: Users },
@@ -47,6 +47,8 @@ interface Props {
   onSetReviewApproved: (id: string, approved: boolean) => void;
   onRemoveReview: (id: string) => void;
   onReport: (targetName: string) => void;
+  /** The tab to open on; Customer Hub unless given. */
+  initialTab?: AdminTab;
 }
 
 export default function AdminControl({
@@ -61,8 +63,9 @@ export default function AdminControl({
   onSetReviewApproved,
   onRemoveReview,
   onReport,
+  initialTab = 'customers',
 }: Props) {
-  const [activeTab, setActiveTab] = useState<AdminTab>('customers');
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
 
   const completedJobs = requests.filter((request) => request.status === 'matched').length;
   const openReports = reports.filter((report) => report.status !== 'Resolved').length;
