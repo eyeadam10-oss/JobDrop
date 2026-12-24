@@ -5,7 +5,7 @@
 import { BUSINESS, businessName } from './business';
 import { list, p, table, type TermsSection } from './terms';
 
-export const PRIVACY_LAST_UPDATED = '19 December 2026';
+export const PRIVACY_LAST_UPDATED = '24 December 2026';
 
 const whoWeAre = [businessName(), BUSINESS.address].filter(Boolean).join(', ');
 
@@ -139,7 +139,10 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
           text: 'quick jobs, job adverts and Marketplace items, and the details shown on them, such as the area and a business name; and the profiles of workers and businesses who have chosen to show them to everyone (never their phone number or email address).',
         },
         { label: 'Logged-in members', text: 'your profile, Community posts and group chats, workers\' availability, and your phone number on a Marketplace item if you chose to show it.' },
-        { label: 'The other person in a chat', text: 'your messages and offers. Only the two people in a chat can read it; JobDrop staff cannot.' },
+        {
+          label: 'The other person in a chat',
+          text: 'your messages and offers. Only the two people in a chat can read it; JobDrop staff cannot. If you delete a chat, it goes from your own list only: the other person keeps their copy.',
+        },
         { label: 'Employers you apply to', text: 'your application, CV and cover letter.' },
         {
           label: 'JobDrop staff',
@@ -182,7 +185,8 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
       table(
         ['Information', 'How long we keep it'],
         ['Your account', 'Until you delete your account'],
-        ['Posts, profiles, applications, chats, Community posts, group chat messages, reviews and reports', 'Until you remove them or delete your account. Deleting your account removes them straight away'],
+        ['Posts, profiles, applications, Community posts, group chat messages, reviews and reports', 'Until you remove them or delete your account. Deleting your account removes them straight away'],
+        ['Chats', 'Until either person in the chat deletes their account. Deleting a chat hides it from your own list; the other person keeps their copy'],
         ['CV and cover letter files', 'Until you delete your account. Once an advert or application is removed, the employer can no longer open them'],
         ['Payment records for posting fees', '6 years, for tax and accounting, even if you delete your account'],
         ['JobDrop Shop orders', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],

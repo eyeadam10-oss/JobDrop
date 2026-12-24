@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowLeft, CheckCircle2, Flag, HandCoins, Loader2, LogOut, Send, Tag, UserRound, X } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Flag, HandCoins, Loader2, LogOut, Send, Tag, Trash2, UserRound, X } from 'lucide-react';
 import { Avatar } from '@/components/ui/Avatar';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { MAX_PRICE } from '@/constants';
 import { MAX_LISTING_PRICE } from '@/features/market/marketOptions';
-import { isUnread, type ChatsApi } from '@/hooks/useChats';
+import { clearedAt, isUnread, type ChatsApi } from '@/hooks/useChats';
 import { cx, errorMessage, formatDay, formatPrice, parsePrice } from '@/lib/utils';
 import type { ChatMessage, Conversation, MarketListing, ServiceRequest } from '@/types';
 import { CHAT_STATUS_META, closedText, eventText, otherPerson } from './chatText';
@@ -39,9 +39,14 @@ function leaveTexts(item: boolean, iAmResponder: boolean, otherName: string) {
 
 /** One chat: the messages, the current offer and the message box. */
 export default function ChatThread({ conversation, userId, request, listing, chats, onBack, onReport, onJobChanged }: Props) {
-  const { messages, loading, error: loadError, refresh } = useChatMessages(conversation.id);
+  /** When I deleted this chat: only newer messages are shown. */
+  const myClearedAt = clearedAt(conversation, userId);
+  const { messages, loading, error: loadError, refresh } = useChatMessages(conversation.id, myClearedAt);
   const [actionError, setActionError] = useState('');
-  const [confirmLeave, setConfirmLeave] = useState(false);
+  /** The confirm bar under the header: leave (withdraw / not go ahead) or delete from my list. */
+  const [confirming, setConfirming] = useState<'leave' | 'delete' | null>(null);
+  const confirmLeave = confirming === 'leave';
+  const [deleting, setDeleting] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const other = otherPerson(conversation, userId);
   const { profileOf, open: openProfile } = useProfileLinks();
@@ -83,7 +88,20 @@ export default function ChatThread({ conversation, userId, request, listing, cha
   };
 
   const leave = async () => {
-    if (await run(() => chats.leaveChat(conversation.id), true)) setConfirmLeave(false);
+    if (await run(() => chats.leaveChat(conversation.id), true)) setConfirming(null);
+  };
+
+  /** Delete from my list only, then go back to the list (the chat has gone from it). */
+  const deleteChat = async () => {
+    setActionError('');
+    setDeleting(true);
+    try {
+      await chats.deleteChat(conversation.id);
+      onBack();
+    } catch (caught) {
+      setActionError(errorMessage(caught));
+      setDeleting(false);
+    }
   };
 
   const latestOfferId = [...messages].reverse().find((message) => message.kind === 'offer')?.id;
@@ -119,7 +137,7 @@ export default function ChatThread({ conversation, userId, request, listing, cha
           {conversation.status === 'open' && !direct && (
             <button
               type="button"
-              onClick={() => setConfirmLeave(!confirmLeave)}
+              onClick={() => setConfirming(confirmLeave ? null : 'leave')}
               aria-expanded={confirmLeave}
               title={leaveText.title}
               className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white"
@@ -128,6 +146,16 @@ export default function ChatThread({ conversation, userId, request, listing, cha
               <span className="sr-only">{leaveText.title}</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setConfirming(confirming === 'delete' ? null : 'delete')}
+            aria-expanded={confirming === 'delete'}
+            title="Delete this chat"
+            className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-100 hover:text-ink-900 dark:text-ink-400 dark:hover:bg-ink-800 dark:hover:text-white"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span className="sr-only">Delete this chat</span>
+          </button>
           <button
             type="button"
             onClick={() => onReport(other.name)}
@@ -146,9 +174,32 @@ export default function ChatThread({ conversation, userId, request, listing, cha
           <button type="button" onClick={() => void leave()} className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700">
             {leaveText.confirm}
           </button>
-          <button type="button" onClick={() => setConfirmLeave(false)} className={cx(secondaryButtonClass, 'px-3 py-1.5 text-xs')}>
+          <button type="button" onClick={() => setConfirming(null)} className={cx(secondaryButtonClass, 'px-3 py-1.5 text-xs')}>
             Cancel
           </button>
+        </div>
+      )}
+
+      {confirming === 'delete' && (
+        <div className="space-y-2 border-b border-red-200 bg-red-50 px-4 py-3 text-sm dark:border-red-500/30 dark:bg-red-500/10">
+          <p className="font-semibold text-red-700 dark:text-red-300">Delete this chat from your chats?</p>
+          <p className="text-xs leading-relaxed text-ink-700 dark:text-ink-200">
+            It only disappears for you: {other.name} keeps their copy. If either of you writes again, the chat comes back with just the new messages.
+            {conversation.status === 'open' && !direct && ` Deleting doesn't tell ${other.name} anything: to stop, use “${leaveText.title}” first.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void deleteChat()}
+              disabled={deleting}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-700 disabled:opacity-60"
+            >
+              {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} {deleting ? 'Deleting…' : 'Yes, delete it'}
+            </button>
+            <button type="button" onClick={() => setConfirming(null)} disabled={deleting} className={cx(secondaryButtonClass, 'px-3 py-1.5 text-xs')}>
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
@@ -166,6 +217,9 @@ export default function ChatThread({ conversation, userId, request, listing, cha
               <MessageItem message={message} conversation={conversation} userId={userId} isLatestOffer={message.id === latestOfferId} />
             </div>
           ))
+        )}
+        {myClearedAt && !loading && messages.length === 0 && (
+          <p className="py-10 text-center text-xs text-ink-500 dark:text-ink-400">You deleted the earlier messages in this chat. New messages will appear here.</p>
         )}
         {loadError && <p className="text-center text-xs font-medium text-red-600 dark:text-red-400">{loadError}</p>}
       </div>

@@ -30,7 +30,9 @@ export default function ChatPage({ chats, requests, listings, initialConversatio
   const { profile } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId);
   const userId = profile?.id ?? '';
+  // A chat I deleted can still be opened, e.g. from a quick job I picked up; it then shows only newer messages.
   const selected = chats.conversations.find((conversation) => conversation.id === selectedId) ?? null;
+  const listed = selected && !chats.shownConversations.includes(selected) ? [selected, ...chats.shownConversations] : chats.shownConversations;
 
   const header = (
     <PageHeader
@@ -61,7 +63,7 @@ export default function ChatPage({ chats, requests, listings, initialConversatio
     );
   }
 
-  if (chats.conversations.length === 0) {
+  if (listed.length === 0) {
     return (
       <div className="space-y-6">
         {header}
@@ -92,7 +94,7 @@ export default function ChatPage({ chats, requests, listings, initialConversatio
           aria-label="Your chats"
           className={cx('min-h-0 overflow-y-auto border-ink-200 dark:border-ink-800 lg:block lg:border-r', selected ? 'hidden' : 'block')}
         >
-          {chats.conversations.map((conversation) => (
+          {listed.map((conversation) => (
             <ChatListItem
               key={conversation.id}
               conversation={conversation}

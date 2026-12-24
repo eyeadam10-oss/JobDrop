@@ -22,6 +22,7 @@
 --   012_worker_profiles.sql Worker profiles, Find a worker and direct messages (needs 004 and 008 first)
 --   013_member_profiles.sql A profile for every account, workers and businesses (needs 012 first)
 --   014_free_quick_jobs.sql Quick Jobs are free to post (needs 007 first)
+--   015_delete_chats.sql   Delete a chat from your own list (needs 004 first)
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003, run

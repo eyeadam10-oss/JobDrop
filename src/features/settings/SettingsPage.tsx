@@ -96,7 +96,7 @@ export default function SettingsPage({ onReport, onSignOut }: Props) {
         <div className="rounded-xl bg-ink-50 p-4 text-sm leading-relaxed text-ink-600 dark:bg-ink-800 dark:text-ink-300">
           Your account, posts, applications and reports are stored securely online so the people you work with can see them. Your phone number is not shown
           on public posts or in Chat, unless you tick &quot;Show my phone number&quot; on a Marketplace item: then logged-in members can see it on that item
-          while it is for sale. Chats can only be read by the two people in them. Community posts, group chat messages and their pictures can be seen by logged-in members, and
+          while it is for sale. Chats can only be read by the two people in them, and deleting a chat hides it for you only. Community posts, group chat messages and their pictures can be seen by logged-in members, and
           Marketplace photos by anyone viewing the item. Your profile can be seen by logged-in members; if you are a worker or a business and tick
           &quot;Show my profile to everyone&quot;, anyone can see it and its photos. Your phone number and email are never on it. Appearance and posting defaults stay on this device; your email choices are saved with your account. Notification emails are sent through our email provider and never include what people wrote. CV and cover letter files are stored privately: only you, the employer you applied to and
           the JobDrop team can open them. Posting fees and JobDrop Shop orders are paid on Stripe's secure page; JobDrop never sees your card details. The

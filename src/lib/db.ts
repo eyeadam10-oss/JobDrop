@@ -175,6 +175,9 @@ export interface ConversationRow {
   last_preview: string;
   customer_read_at: string | null;
   worker_read_at: string | null;
+  // Added by supabase/015_delete_chats.sql; missing until it has been run.
+  customer_cleared_at?: string | null;
+  worker_cleared_at?: string | null;
   created_at: string;
 }
 
@@ -197,6 +200,8 @@ export const toConversation = (row: ConversationRow): Conversation => ({
   lastPreview: row.last_preview,
   customerReadAt: row.customer_read_at,
   workerReadAt: row.worker_read_at,
+  customerClearedAt: row.customer_cleared_at ?? null,
+  workerClearedAt: row.worker_cleared_at ?? null,
   createdAt: row.created_at,
 });
 

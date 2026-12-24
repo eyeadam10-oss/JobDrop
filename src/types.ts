@@ -357,6 +357,9 @@ export interface Conversation {
   lastPreview: string;
   customerReadAt: string | null;
   workerReadAt: string | null;
+  /** When each person last deleted the chat from their list (supabase/015_delete_chats.sql); null if never. */
+  customerClearedAt: string | null;
+  workerClearedAt: string | null;
   createdAt: string;
 }
 

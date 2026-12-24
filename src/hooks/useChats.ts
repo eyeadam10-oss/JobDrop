@@ -14,6 +14,16 @@ export function isUnread(conversation: Conversation, userId: string): boolean {
   return !readAt || new Date(readAt).getTime() < new Date(conversation.lastMessageAt).getTime();
 }
 
+/** When the logged-in person last deleted this chat from their list, or null. */
+export const clearedAt = (conversation: Conversation, userId: string) =>
+  userId === conversation.customerId ? conversation.customerClearedAt : conversation.workerClearedAt;
+
+/** Deleted from my list, and nothing new has been said since: hidden from my chats. */
+export function isDeleted(conversation: Conversation, userId: string): boolean {
+  const cleared = clearedAt(conversation, userId);
+  return cleared !== null && new Date(cleared).getTime() >= new Date(conversation.lastMessageAt).getTime();
+}
+
 /** Calls a database function and throws its error message if it fails. */
 async function callFunction<Result = unknown>(name: string, args: Record<string, unknown>): Promise<Result> {
   const { data, error } = await supabase.rpc(name, args);
@@ -88,7 +98,15 @@ export function useChats(profile: Profile | null) {
     };
   }, [userId, refresh]);
 
-  const unreadCount = useMemo(() => (userId ? conversations.filter((conversation) => isUnread(conversation, userId)).length : 0), [conversations, userId]);
+  /** The chats in my list: all of them, minus the ones I deleted (they come back when someone writes again). */
+  const shownConversations = useMemo(
+    () => (userId ? conversations.filter((conversation) => !isDeleted(conversation, userId)) : []),
+    [conversations, userId],
+  );
+  const unreadCount = useMemo(
+    () => (userId ? shownConversations.filter((conversation) => isUnread(conversation, userId)).length : 0),
+    [shownConversations, userId],
+  );
 
   /** A Worker picks up a quick job, at the customer's price or with their own offer. Returns the new chat's id. */
   const pickUpJob = async (requestId: string, amount: number | null, note: string): Promise<string> => {
@@ -133,6 +151,12 @@ export function useChats(profile: Profile | null) {
     await refresh();
   };
 
+  /** Removes a chat from my list only; the other person keeps their copy (supabase/015_delete_chats.sql). */
+  const deleteChat = async (conversationId: string) => {
+    await callFunction('delete_chat', { p_conversation: conversationId });
+    await refresh();
+  };
+
   const markRead = useCallback(
     async (conversationId: string) => {
       if (!userId) return;
@@ -151,7 +175,24 @@ export function useChats(profile: Profile | null) {
     [userId],
   );
 
-  return { conversations, loaded, notSetUp, loadError, unreadCount, refresh, pickUpJob, contactSeller, contactMember, sendMessage, makeOffer, answerOffer, leaveChat, markRead };
+  return {
+    conversations,
+    shownConversations,
+    loaded,
+    notSetUp,
+    loadError,
+    unreadCount,
+    refresh,
+    pickUpJob,
+    contactSeller,
+    contactMember,
+    sendMessage,
+    makeOffer,
+    answerOffer,
+    leaveChat,
+    deleteChat,
+    markRead,
+  };
 }
 
 export type ChatsApi = ReturnType<typeof useChats>;

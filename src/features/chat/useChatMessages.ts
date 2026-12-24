@@ -9,8 +9,8 @@ const MESSAGE_LIMIT = 500;
 /** Fallback check for new messages, in case live updates (Supabase Realtime) are unavailable. */
 const POLL_MS = 15_000;
 
-/** The messages of one chat, oldest first, kept up to date live. */
-export function useChatMessages(conversationId: string | null) {
+/** The messages of one chat, oldest first, kept up to date live; only those after `after` (when I deleted the chat), if given. */
+export function useChatMessages(conversationId: string | null, after: string | null = null) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -19,12 +19,9 @@ export function useChatMessages(conversationId: string | null) {
 
   const refresh = useCallback(async () => {
     if (!conversationId) return;
-    const result = await supabase
-      .from('messages')
-      .select('*')
-      .eq('conversation_id', conversationId)
-      .order('created_at', { ascending: false })
-      .limit(MESSAGE_LIMIT);
+    let query = supabase.from('messages').select('*').eq('conversation_id', conversationId);
+    if (after) query = query.gt('created_at', after);
+    const result = await query.order('created_at', { ascending: false }).limit(MESSAGE_LIMIT);
     if (activeId.current !== conversationId) return;
     try {
       setMessages(rowsOf<ChatMessageRow>(result).map(toChatMessage).reverse());
@@ -32,7 +29,7 @@ export function useChatMessages(conversationId: string | null) {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'The messages could not be loaded.');
     }
-  }, [conversationId]);
+  }, [conversationId, after]);
 
   useEffect(() => {
     activeId.current = conversationId;
