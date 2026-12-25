@@ -20,7 +20,8 @@ interface Props {
   onRenew: (id: string) => Promise<void>;
   onUpdate: (id: string, input: NewServiceRequest) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
-  onShowOnBoard: (id: string) => void;
+  /** Missing while Quick Jobs is hidden from everyone (Admin Control → Site sections). */
+  onShowOnBoard?: (id: string) => void;
 }
 
 const toInput = (job: ServiceRequest): NewServiceRequest => ({
@@ -105,7 +106,7 @@ export default function MyQuickJobs({ requests, highlightId, onRenew, onUpdate, 
                       {state === 'draft' && <PayButton free label="Publish for free" onPay={() => onRenew(job.id)} />}
                       {state === 'expired' && !matched && <PayButton free label="Post again for free" onPay={() => onRenew(job.id)} />}
                       {ending && <PayButton free label={`Keep it up for another ${fee.days} days`} onPay={() => onRenew(job.id)} />}
-                      {state === 'live' && (
+                      {state === 'live' && onShowOnBoard && (
                         <button type="button" onClick={() => onShowOnBoard(job.id)} className={cx(secondaryButtonClass, 'px-3 py-2 text-xs')}>
                           <Eye className="h-3.5 w-3.5" /> View on dashboard
                         </button>

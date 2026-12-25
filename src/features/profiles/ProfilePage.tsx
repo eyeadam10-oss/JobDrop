@@ -42,7 +42,8 @@ interface Props {
   /** Sends the first message and opens the chat. */
   onMessage: (memberId: string, note: string) => Promise<void>;
   onEdit: () => void;
-  onPostJob: () => void;
+  /** Missing while Quick Jobs is hidden from everyone (Admin Control → Site sections). */
+  onPostJob?: () => void;
   onOpenAdvert: (advert: JobAdvert) => void;
   onReport: (targetName: string) => void;
   /** JobDrop team only. */
@@ -118,7 +119,7 @@ export default function ProfilePage({ profile, loaded, adverts, backLabel, onBac
                 </button>
               ) : (
                 <>
-                  {isWorker && canPost(viewer) && (
+                  {isWorker && canPost(viewer) && onPostJob && (
                     <button type="button" onClick={onPostJob} className={cx(secondaryButtonClass, 'px-4 py-2.5 text-sm')}>
                       Post a quick job
                     </button>

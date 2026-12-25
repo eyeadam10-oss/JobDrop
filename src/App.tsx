@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react
 import AuthModal from '@/auth/AuthModal';
 import { useAuth } from '@/auth/authContext';
 import { canViewPage } from '@/auth/permissions';
+import { SiteSectionsContext, sectionOfPage, useSiteSectionsData, type SiteSection } from '@/features/sections/siteSections';
 import AppSidebar from '@/components/layout/AppSidebar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RulesCard } from '@/components/ui/Rules';
@@ -75,7 +76,7 @@ import {
   readShopReturn,
   startCheckout,
 } from '@/lib/payments';
-import { cx, errorMessage } from '@/lib/utils';
+import { cx, errorMessage, joinWithAnd } from '@/lib/utils';
 import type { BuildProduct, ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
 
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
@@ -135,10 +136,22 @@ const PAGE_TITLES: Record<Page, string> = {
   terms: 'Terms and Conditions',
   privacy: 'Privacy Policy',
 };
+/** The parts of JobDrop named in the footer; a part the team has hidden is left out. */
+const SITE_PARTS: { name: string; section?: SiteSection }[] = [
+  { name: 'Quick Jobs', section: 'quick' },
+  { name: 'Job Adverts' },
+  { name: 'a Marketplace for work gear' },
+  { name: 'the JobDrop Shop' },
+  { name: 'JobDrop Build', section: 'build' },
+];
+/** The front page's title; the second while Quick Jobs is hidden (worker/seo.ts gives Google the same). */
 const HOME_TITLE = 'JobDrop: local help and local jobs, all in one place';
+const HOME_TITLE_WITHOUT_QUICK_JOBS = 'JobDrop: local jobs and work gear, all in one place';
 
-/** The "Back to …" link on a profile, by the page it was opened from. Anything else goes back to Find a worker. */
+/** The "Back to …" link on a profile, by the page it was opened from. Anything else goes back to Find a worker
+ *  (or to the front page while Find a worker is hidden, see siteSections.ts). */
 const PROFILE_BACK: Partial<Record<Page, string>> = {
+  home: 'Back to the front page',
   workers: 'Back to Find a worker',
   chat: 'Back to Chat',
   community: 'Back to Community',
@@ -213,6 +226,8 @@ export default function App() {
   const shop = useShop(auth.profile, auth.ready);
   const members = useMemberProfiles(auth.profile, auth.ready);
   const buildProducts = useBuildProducts(auth.profile, auth.ready);
+  /** Parts of the site the team has hidden (Quick Jobs, JobDrop Build): Admin Control → Site sections. */
+  const sections = useSiteSectionsData();
   /** The job advert shown on its own (/jobs/<id>), and the Marketplace item open (/market/<id>). */
   const [advertTarget, setAdvertTarget] = useState<string | null>(() => idFromAddress(JOBS_PATH));
   const [listingTarget, setListingTarget] = useState<string | null>(() => idFromAddress(MARKET_PATH));
@@ -280,8 +295,13 @@ export default function App() {
   const wanted = requestedPage ?? automaticPage;
   /** Admin Control was asked for by someone without staff access: show the staff login instead. */
   const staffGate = wanted === 'admin' && !auth.profile?.isAdmin;
-  // A page the visitor may not open (e.g. after logging out) falls back to the automatic one.
-  const page = canViewPage(wanted, auth.profile) ? wanted : automaticPage;
+  /** Whether this visitor may open a page: logged in or not, their role, and the parts of the site the team has hidden. */
+  const canOpen = (target: Page) => canViewPage(target, auth.profile, sections.isPublic);
+  // A page the visitor may not open (e.g. after logging out, or a hidden part of the site) falls back to the automatic one.
+  const page = canOpen(wanted) ? wanted : automaticPage;
+  /** A hidden part of the site was asked for: wait for the switches (and, for the team, the login) before deciding. */
+  const wantedSection = sectionOfPage(wanted);
+  const sectionPending = wantedSection !== null && !sections.isPublic(wantedSection) && (!sections.loaded || !auth.ready);
   const atStaffAddress = staffGate || page === 'admin';
 
   // Keep the address bar in step, so pages can be shared and found on Google: /admin for the staff pages,
@@ -301,8 +321,9 @@ export default function App() {
               ? `${BUILD_OFFER_PATH}/${offerTarget}`
               : (PAGE_PATHS[page] ?? '/');
   useEffect(() => {
+    if (sectionPending) return; // Keep the address until it is known whether that page can be shown.
     if (window.location.pathname !== address) window.history.replaceState(null, '', address + window.location.search);
-  }, [address]);
+  }, [address, sectionPending]);
 
   const navigate = (next: Page) => {
     setRequestedPage(next);
@@ -382,7 +403,7 @@ export default function App() {
     navigate('profile');
   };
 
-  const profileBack = profileReturn && PROFILE_BACK[profileReturn] ? profileReturn : 'workers';
+  const profileBack = profileReturn && PROFILE_BACK[profileReturn] ? profileReturn : canOpen('workers') ? 'workers' : 'home';
   const closeProfile = () => (profileBack === 'workers' ? navigateFromMenu('workers') : navigate(profileBack));
 
   const messageMember = async (memberId: string, note: string) => {
@@ -592,7 +613,9 @@ export default function App() {
     page === 'build-ready' && buildProductTarget ? buildProducts.products.find((product) => product.id === buildProductTarget && product.published) : undefined;
   const pageTitle =
     page === 'home'
-      ? HOME_TITLE
+      ? sections.isPublic('quick')
+        ? HOME_TITLE
+        : HOME_TITLE_WITHOUT_QUICK_JOBS
       : focusedAdvert
         ? `${focusedAdvert.title} at ${focusedAdvert.employer} | JobDrop`
         : openListing
@@ -650,7 +673,7 @@ export default function App() {
             onRenew={data.renewRequest}
             onUpdate={data.updateRequest}
             onRemove={removeRequest}
-            onShowOnBoard={showOnBoard}
+            onShowOnBoard={canOpen('local-board') ? showOnBoard : undefined}
           />
         );
 
@@ -794,7 +817,7 @@ export default function App() {
         );
 
       case 'build':
-        return <BuildPage onContact={() => navigateFromMenu('build-contact')} onNavigate={navigateFromMenu} />;
+        return <BuildPage onContact={() => navigateFromMenu('build-contact')} onNavigate={navigateFromMenu} canOpen={canOpen} />;
 
       case 'build-ready':
         return (
@@ -840,7 +863,8 @@ export default function App() {
             requests={data.requests}
             listings={market.listings}
             initialConversationId={chatTarget}
-            onOpenBoard={() => navigateFromMenu('local-board')}
+            onOpenBoard={canOpen('local-board') ? () => navigateFromMenu('local-board') : undefined}
+            onOpenMarket={() => navigateFromMenu('market')}
             onReport={openReport}
             onJobChanged={(requestId) => void data.refreshRequest(requestId)}
           />
@@ -869,7 +893,7 @@ export default function App() {
             onBack={closeProfile}
             onMessage={messageMember}
             onEdit={() => navigateFromMenu('my-profile')}
-            onPostJob={() => navigateFromMenu('local-post')}
+            onPostJob={canOpen('local-post') ? () => navigateFromMenu('local-post') : undefined}
             onOpenAdvert={(advert) => openAdvert(advert.id)}
             onReport={openReport}
             onSetHidden={members.setHidden}
@@ -963,7 +987,7 @@ export default function App() {
   );
 
   // Returning members should not see the front page (or the staff login) flash before their page.
-  if (!auth.ready && (requestedPage === null || staffGate)) {
+  if ((!auth.ready && (requestedPage === null || staffGate)) || sectionPending) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-ink-50 dark:bg-ink-950">
         <Loader2 className="h-6 w-6 animate-spin text-accent-600 dark:text-accent-400" aria-label="Loading JobDrop" />
@@ -984,11 +1008,13 @@ export default function App() {
 
   if (page === 'home') {
     return (
+      <SiteSectionsContext.Provider value={sections}>
       <ProfileLinksContext.Provider value={profileLinks}>
       <div className="min-h-screen bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100">
         <HomePage
           requests={liveRequests}
           adverts={liveAdverts}
+          listings={marketListings}
           loading={!auth.ready || data.loading}
           onNavigate={navigateFromMenu}
           onOpenTrade={openTrade}
@@ -998,10 +1024,12 @@ export default function App() {
         {modals}
       </div>
       </ProfileLinksContext.Provider>
+      </SiteSectionsContext.Provider>
     );
   }
 
   return (
+    <SiteSectionsContext.Provider value={sections}>
     <ProfileLinksContext.Provider value={profileLinks}>
     <FeedbackButtonContext.Provider value={changeFeedbackHiders}>
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
@@ -1042,7 +1070,7 @@ export default function App() {
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
-          · Quick Jobs, Job Adverts, a Marketplace for work gear, the JobDrop Shop and JobDrop Build ·{' '}
+          · {joinWithAnd(SITE_PARTS.filter((part) => !part.section || sections.isPublic(part.section)).map((part) => part.name))} ·{' '}
           <button type="button" onClick={() => navigateFromMenu('terms')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Terms and Conditions
           </button>
@@ -1062,6 +1090,7 @@ export default function App() {
     </div>
     </FeedbackButtonContext.Provider>
     </ProfileLinksContext.Provider>
+    </SiteSectionsContext.Provider>
   );
 }
 

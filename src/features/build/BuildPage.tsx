@@ -80,10 +80,12 @@ const STEPS: { title: string; text: string }[] = [
 interface Props {
   onContact: () => void;
   onNavigate: (page: Page) => void;
+  /** Whether the visitor may open a page (a part of the site may be hidden, see siteSections.ts). */
+  canOpen: (page: Page) => boolean;
 }
 
 /** JobDrop Build: what the team can make for a business, and how to ask for it. */
-export default function BuildPage({ onContact, onNavigate }: Props) {
+export default function BuildPage({ onContact, onNavigate, canOpen }: Props) {
   const contactButton = (
     <button type="button" onClick={onContact} className={cx(primaryButtonClass, 'whitespace-nowrap px-4 py-2.5 text-sm')}>
       <Mail className="h-4 w-4" /> Message the team
@@ -156,7 +158,7 @@ export default function BuildPage({ onContact, onNavigate }: Props) {
               <span className="flex flex-col">
                 <h3 className="font-semibold text-ink-900 dark:text-white">{item.title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-400">{item.text}</p>
-                {item.page && (
+                {item.page && canOpen(item.page) && (
                   <button
                     type="button"
                     onClick={() => item.page && onNavigate(item.page)}

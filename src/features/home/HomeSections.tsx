@@ -29,8 +29,9 @@ import { Photo, type PhotoInfo } from '@/components/ui/Photo';
 import { Reveal } from '@/components/ui/Reveal';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { HOME_TRADES, TRADE_STYLES, TRADES, type HomeTrade } from '@/constants';
-import { cx } from '@/lib/utils';
-import type { JobAdvert, ServiceRequest, Trade } from '@/types';
+import { useSiteSections, type SiteSection } from '@/features/sections/siteSections';
+import { cx, formatPrice } from '@/lib/utils';
+import type { JobAdvert, MarketListing, ServiceRequest, Trade } from '@/types';
 import { SectionHeading, sectionClass, type HomeActions } from './homeUi';
 import { PHOTOS, TRADE_PHOTOS } from './photos';
 
@@ -41,23 +42,37 @@ interface TickerItem {
   detail: string;
   icon: LucideIcon;
   open: () => void;
+  /** Left out while the team has this part of the site hidden (Admin Control → Site sections). */
+  section?: SiteSection;
 }
 
-/** A slow, endless strip of everything on JobDrop, with the newest quick jobs and job adverts in between. Each one opens its page. */
-export function HomeTicker({ requests, adverts, actions }: { requests: ServiceRequest[]; adverts: JobAdvert[]; actions: HomeActions }) {
-  const parts: TickerItem[] = [
-    { label: 'Quick Jobs', detail: 'cleaners, builders, gardeners and more', icon: ClipboardList, open: actions.openBoard },
-    { label: 'Find a worker', detail: 'profiles and photos of their work', icon: UserSearch, open: actions.findWorker },
+/** A slow, endless strip of everything on JobDrop, with the newest quick jobs, job adverts and Market items in between. Each one opens its page. */
+export function HomeTicker({
+  requests,
+  adverts,
+  listings,
+  actions,
+}: {
+  requests: ServiceRequest[];
+  adverts: JobAdvert[];
+  listings: MarketListing[];
+  actions: HomeActions;
+}) {
+  const { isPublic } = useSiteSections();
+  const allParts: TickerItem[] = [
+    { label: 'Quick Jobs', detail: 'cleaners, builders, gardeners and more', icon: ClipboardList, open: actions.openBoard, section: 'quick' },
+    { label: 'Find a worker', detail: 'profiles and photos of their work', icon: UserSearch, open: actions.findWorker, section: 'quick' },
     { label: 'Job Adverts', detail: 'full-time, part-time and apprenticeships', icon: BriefcaseBusiness, open: actions.findWork },
     { label: 'Marketplace', detail: 'vans, tools and workwear from local sellers', icon: Store, open: actions.openMarket },
     { label: 'JobDrop Shop', detail: 'new and used work gear', icon: ShoppingBag, open: actions.openShop },
-    { label: 'JobDrop Build', detail: 'websites, business tools and spreadsheets', icon: Hammer, open: actions.openBuild },
-    { label: 'Ready-made tools', detail: 'business tools you can buy today', icon: Layers, open: actions.openBuild },
+    { label: 'JobDrop Build', detail: 'websites, business tools and spreadsheets', icon: Hammer, open: actions.openBuild, section: 'build' },
+    { label: 'Ready-made tools', detail: 'business tools you can buy today', icon: Layers, open: actions.openBuild, section: 'build' },
     { label: 'Chat', detail: 'message, agree a price, get it done', icon: MessageCircle, open: actions.openChat },
     { label: 'Community', detail: 'posts, tips and group chats', icon: UsersRound, open: actions.openCommunity },
   ];
+  const parts = allParts.filter((part) => !part.section || isPublic(part.section));
   const posts: (TickerItem & { time: string })[] = [
-    ...requests.map((request) => ({
+    ...(isPublic('quick') ? requests : []).map((request) => ({
       label: 'New quick job',
       detail: `${request.trade} needed · ${request.location}`,
       icon: Sparkles,
@@ -70,6 +85,13 @@ export function HomeTicker({ requests, adverts, actions }: { requests: ServiceRe
       icon: Sparkles,
       open: actions.findWork,
       time: advert.createdAt,
+    })),
+    ...listings.map((listing) => ({
+      label: 'For sale',
+      detail: `${listing.title} · ${formatPrice(listing.price)}`,
+      icon: Tag,
+      open: actions.openMarket,
+      time: listing.createdAt,
     })),
   ]
     .sort((a, b) => b.time.localeCompare(a.time))
@@ -127,13 +149,17 @@ interface Service {
   photo: PhotoInfo;
   /** The picture is a banner with its own title and logo: shown whole, without the name written over it. */
   banner?: boolean;
-  /** Takes the whole row on wide screens, with the picture beside the text. */
-  wide?: boolean;
   badge?: string;
+  /** Left out while the team has this part of the site hidden (Admin Control → Site sections). */
+  section?: SiteSection;
 }
 
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+
 export function WhatWeDo({ actions }: { actions: HomeActions }) {
-  const services: Service[] = [
+  const { isPublic } = useSiteSections();
+  const quick = isPublic('quick');
+  const allServices: Service[] = [
     {
       name: 'Quick Jobs',
       tag: 'Around the home',
@@ -144,6 +170,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       icon: ClipboardList,
       open: actions.openBoard,
       openLabel: 'Open Quick Jobs',
+      section: 'quick',
     },
     {
       name: 'Job Adverts',
@@ -187,12 +214,15 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       points: ['Ready-made tools and spreadsheets to buy now', 'Or made for your business, with a free quote', 'Training and free support with every project'],
       photo: PHOTOS.build,
       banner: true,
-      wide: true,
       icon: Hammer,
       open: actions.openBuild,
       openLabel: 'See JobDrop Build',
+      section: 'build',
     },
   ];
+  const services = allServices.filter((service) => !service.section || isPublic(service.section));
+  // Two to a row on wide screens; an odd one out at the end takes the whole row, with its picture beside the text.
+  const isWide = (index: number) => services.length % 2 === 1 && index === services.length - 1;
 
   return (
     <section id="what" className={cx(sectionClass, 'scroll-mt-20 py-20 sm:py-24')}>
@@ -201,23 +231,27 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
           eyebrow="What we do"
           title={
             <>
-              Five ways to keep work <span className="italic text-accent-700 dark:text-accent-400">local.</span>
+              {COUNT_WORDS[services.length] ?? services.length} ways to keep work <span className="italic text-accent-700 dark:text-accent-400">local.</span>
             </>
           }
-          text="JobDrop exists so that the cleaner down the road, the builder in the next town, the café that is hiring and the farmer selling an old tractor can all be found in one place. When local people find local work, money and trust stay in the community."
+          text={
+            quick
+              ? 'JobDrop exists so that the cleaner down the road, the builder in the next town, the café that is hiring and the farmer selling an old tractor can all be found in one place. When local people find local work, money and trust stay in the community.'
+              : 'JobDrop exists so that the café that is hiring, the person looking for their next job and the farmer selling an old tractor can all be found in one place. When local people find local work, money and trust stay in the community.'
+          }
         />
       </Reveal>
 
       <div className="mt-12 grid gap-6 lg:grid-cols-2">
         {services.map((service, index) => (
-          <Reveal key={service.name} delay={(index % 2) * 120} className={service.wide ? 'lg:col-span-2' : undefined}>
+          <Reveal key={service.name} delay={(index % 2) * 120} className={isWide(index) ? 'lg:col-span-2' : undefined}>
             <article
               className={cx(
                 'group flex h-full flex-col overflow-hidden rounded-3xl border border-ink-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent-400/70 hover:shadow-xl dark:border-ink-800 dark:bg-ink-900 dark:hover:border-accent-500/50',
-                service.wide && 'lg:flex-row',
+                isWide(index) && 'lg:flex-row',
               )}
             >
-              <div className={cx('relative aspect-[16/9] shrink-0 overflow-hidden', service.wide && 'lg:w-[55%] lg:self-center')}>
+              <div className={cx('relative aspect-[16/9] shrink-0 overflow-hidden', isWide(index) && 'lg:w-[55%] lg:self-center')}>
                 <Photo photo={service.photo} fallbackIcon={service.icon} className="h-full w-full transition duration-700 group-hover:scale-105" />
                 {!service.banner && (
                   <>
@@ -337,15 +371,28 @@ const AUDIENCES: Audience[] = [
   },
 ];
 
+/** "I want work" while Quick Jobs is hidden: Job Adverts only. */
+const WORK_WITHOUT_QUICK_JOBS: Audience['steps'] = [
+  { title: 'Create a free account', text: 'Choose Worker / Job seeker when you sign up.' },
+  { title: 'Browse Job Adverts', text: 'Find full-time, part-time and temporary roles and apprenticeships with local employers.' },
+  { title: 'Apply in a few clicks', text: 'Apply straight from the advert, with a CV or cover letter when one is asked for. Fill in your profile so employers can see your work.' },
+];
+
 export function HowItWorks({ actions }: { actions: HomeActions }) {
-  const [active, setActive] = useState<AudienceId>('help');
-  const audience = AUDIENCES.find((option) => option.id === active) ?? AUDIENCES[0];
+  // While Quick Jobs is hidden (Admin Control → Site sections), "I need a hand" goes and "I want work" is about Job Adverts only.
+  const quick = useSiteSections().isPublic('quick');
+  const audiences = quick
+    ? AUDIENCES
+    : AUDIENCES.filter((option) => option.id !== 'help').map((option) => (option.id === 'work' ? { ...option, steps: WORK_WITHOUT_QUICK_JOBS } : option));
+  const [chosen, setActive] = useState<AudienceId | null>(null);
+  const audience = audiences.find((option) => option.id === chosen) ?? audiences[0];
+  const active = audience.id;
   const runCta = { help: actions.getHelp, hire: actions.hire, work: actions.joinAsWorker, trade: actions.openMarket }[active];
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    const index = AUDIENCES.findIndex((option) => option.id === active);
-    const next = AUDIENCES[(index + (event.key === 'ArrowRight' ? 1 : AUDIENCES.length - 1)) % AUDIENCES.length];
+    const index = audiences.findIndex((option) => option.id === active);
+    const next = audiences[(index + (event.key === 'ArrowRight' ? 1 : audiences.length - 1)) % audiences.length];
     setActive(next.id);
     document.getElementById(`how-tab-${next.id}`)?.focus();
   };
@@ -363,7 +410,7 @@ export function HowItWorks({ actions }: { actions: HomeActions }) {
           onKeyDown={onKeyDown}
           className="mx-auto mt-10 flex w-fit flex-wrap justify-center gap-1 rounded-2xl border border-ink-200 bg-white p-1.5 shadow-sm dark:border-ink-800 dark:bg-ink-900"
         >
-          {AUDIENCES.map((option) => (
+          {audiences.map((option) => (
             <button
               key={option.id}
               id={`how-tab-${option.id}`}
@@ -418,15 +465,21 @@ export function HowItWorks({ actions }: { actions: HomeActions }) {
 
 export function ChatAndCommunity({ actions }: { actions: HomeActions }) {
   const { signedIn } = useAuth();
+  // While Quick Jobs is hidden (Admin Control → Site sections), Chat is described with Marketplace items and profiles only.
+  const quick = useSiteSections().isPublic('quick');
 
   const features = [
     {
       icon: MessagesSquare,
       name: 'Chat',
       tag: 'Private messages',
-      text: 'Every quick job and Marketplace item comes with its own private chat. Only the two people in a chat can read it.',
-      points: ['Workers who pick up your quick job message you here', 'Make, accept or turn down offers on price', 'Ask sellers about Marketplace items', 'Your phone number stays private'],
-      preview: <ChatPreview />,
+      text: quick
+        ? 'Every quick job and Marketplace item comes with its own private chat. Only the two people in a chat can read it.'
+        : 'Every Marketplace item comes with its own private chat, and you can message any member from their profile. Only the two people in a chat can read it.',
+      points: quick
+        ? ['Workers who pick up your quick job message you here', 'Make, accept or turn down offers on price', 'Ask sellers about Marketplace items', 'Your phone number stays private']
+        : ['Ask sellers about Marketplace items', 'Make, accept or turn down offers on price', 'Message members from their profile', 'Your phone number stays private'],
+      preview: quick ? <ChatPreview /> : <MarketChatPreview />,
       button: signedIn ? 'Open Chat' : 'Log in to chat',
       action: actions.openChat,
     },
@@ -507,6 +560,26 @@ function ChatPreview() {
         </p>
         <p className="ml-auto flex w-fit max-w-[85%] items-center gap-2 rounded-2xl rounded-br-md bg-accent-500/15 px-3.5 py-2 font-semibold text-accent-800 dark:text-accent-300">
           <HandCoins className="h-4 w-4 shrink-0" /> Offer: £40
+        </p>
+        <p className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-600 shadow-sm dark:bg-ink-800 dark:text-ink-300">
+          <Check className="h-3.5 w-3.5 text-accent-600 dark:text-accent-400" strokeWidth={3} /> Offer accepted. The price is agreed.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** An example conversation about a Marketplace item, to show what Chat looks like. Not real messages. */
+function MarketChatPreview() {
+  return (
+    <div aria-hidden="true" className={previewBoxClass}>
+      <p className="eyebrow text-ink-400 dark:text-ink-500">Example · Work van for sale</p>
+      <div className="mt-3 space-y-2 text-sm">
+        <p className="w-fit max-w-[85%] rounded-2xl rounded-bl-md bg-white px-3.5 py-2 text-ink-700 shadow-sm dark:bg-ink-800 dark:text-ink-200">
+          Hi, is the van still for sale? Could I see it on Saturday?
+        </p>
+        <p className="ml-auto flex w-fit max-w-[85%] items-center gap-2 rounded-2xl rounded-br-md bg-accent-500/15 px-3.5 py-2 font-semibold text-accent-800 dark:text-accent-300">
+          <HandCoins className="h-4 w-4 shrink-0" /> Offer: £4,500
         </p>
         <p className="mx-auto flex w-fit items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-ink-600 shadow-sm dark:bg-ink-800 dark:text-ink-300">
           <Check className="h-3.5 w-3.5 text-accent-600 dark:text-accent-400" strokeWidth={3} /> Offer accepted. The price is agreed.
@@ -627,19 +700,31 @@ export function TradesGallery({ actions }: { actions: HomeActions }) {
 
 export function JoinSection({ actions }: { actions: HomeActions }) {
   const { signedIn } = useAuth();
+  // While Quick Jobs is hidden (Admin Control → Site sections), the first path is about hiring only.
+  const quick = useSiteSections().isPublic('quick');
 
   const paths = [
-    {
-      icon: HandHelping,
-      title: 'I need help or I am hiring',
-      text: 'Post quick jobs for local pros and advertise roles at your business.',
-      button: signedIn ? 'Post a quick job' : 'Join as a Customer / Employer',
-      action: actions.getHelp,
-    },
+    quick
+      ? {
+          icon: HandHelping,
+          title: 'I need help or I am hiring',
+          text: 'Post quick jobs for local pros and advertise roles at your business.',
+          button: signedIn ? 'Post a quick job' : 'Join as a Customer / Employer',
+          action: actions.getHelp,
+        }
+      : {
+          icon: BriefcaseBusiness,
+          title: 'I am hiring',
+          text: 'Advertise roles at your business and receive applications from local people.',
+          button: signedIn ? 'Advertise a job' : 'Join as a Customer / Employer',
+          action: actions.hire,
+        },
     {
       icon: UserRound,
       title: 'I am looking for work',
-      text: 'Find quick jobs near you, apply for local roles and show when you are free.',
+      text: quick
+        ? 'Find quick jobs near you, apply for local roles and show when you are free.'
+        : 'Apply for local roles and show employers your work on your profile.',
       button: signedIn ? 'Browse jobs' : 'Join as a Worker / Job seeker',
       action: signedIn ? actions.findWork : actions.joinAsWorker,
     },

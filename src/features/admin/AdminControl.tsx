@@ -18,6 +18,7 @@ import {
   ShoppingCart,
   ShoppingBag,
   Store,
+  ToggleLeft,
   UserRound,
   Users,
   UsersRound,
@@ -44,6 +45,7 @@ import { CommunityHub } from './CommunityAdmin';
 import { FeedbackHub } from './FeedbackAdmin';
 import { MarketHub } from './MarketAdmin';
 import { ProfilesHub } from './ProfilesAdmin';
+import { SiteSectionsHub } from './SiteSectionsAdmin';
 import { TeamHub } from './TeamHub';
 import { useFeedback } from './useFeedback';
 
@@ -62,7 +64,8 @@ export type AdminTab =
   | 'complaints'
   | 'feedback'
   | 'reviews'
-  | 'team';
+  | 'team'
+  | 'site-sections';
 
 interface Section {
   id: AdminTab;
@@ -175,6 +178,12 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
         label: 'Team',
         icon: UsersRound,
         description: `People who can use Admin Control. Invite a team member with their work email; they choose their own password at ${STAFF_PATH}.`,
+      },
+      {
+        id: 'site-sections',
+        label: 'Site sections',
+        icon: ToggleLeft,
+        description: 'Show Quick Jobs or JobDrop Build to everyone, or hide them until JobDrop has customers for them. Only the team sees a hidden part.',
       },
     ],
   },
@@ -300,6 +309,8 @@ export default function AdminControl({
         return <ReviewsHub reviews={reviews} onSetApproved={onSetReviewApproved} onRemoveReview={onRemoveReview} />;
       case 'team':
         return <TeamHub />;
+      case 'site-sections':
+        return <SiteSectionsHub />;
     }
   };
 

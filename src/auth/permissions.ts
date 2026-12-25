@@ -1,9 +1,16 @@
 // Who can see and do what. The database enforces the same rules (supabase/schema.sql);
 // these only decide which pages and buttons to show.
+import { sectionOfPage, type SiteSection } from '@/features/sections/siteSections';
 import type { Page, Profile } from '@/types';
 
-/** Visitors who are not logged in see only the front page, the two dashboards, Find a worker and public profiles, the Market, the Shop (and their basket), the Terms and Conditions and the Privacy Policy. */
-export function canViewPage(page: Page, profile: Profile | null): boolean {
+/**
+ * Visitors who are not logged in see only the front page, the two dashboards, Find a worker and public profiles, the Market,
+ * the Shop (and their basket), JobDrop Build, the Terms and Conditions and the Privacy Policy.
+ * A part of the site the team has hidden (isPublic false, see siteSections.ts) is open to the team only.
+ */
+export function canViewPage(page: Page, profile: Profile | null, isPublic: (section: SiteSection) => boolean = () => true): boolean {
+  const section = sectionOfPage(page);
+  if (section && !isPublic(section) && !profile?.isAdmin) return false;
   switch (page) {
     case 'home':
     case 'terms':

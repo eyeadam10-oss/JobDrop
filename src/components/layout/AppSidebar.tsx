@@ -21,6 +21,7 @@ import { useAuth } from '@/auth/authContext';
 import { canViewPage } from '@/auth/permissions';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { ROLE_LABELS } from '@/constants';
+import { useSiteSections, type SiteSection } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
 import type { Page, Profile } from '@/types';
@@ -50,6 +51,8 @@ interface NavGroup {
   title: string;
   icon: LucideIcon;
   items: SubItem[];
+  /** The part of the site the team can hide (Admin Control → Site sections): then only the team sees this group. */
+  section?: SiteSection;
 }
 
 const MAIN_GROUPS: NavGroup[] = [
@@ -57,6 +60,7 @@ const MAIN_GROUPS: NavGroup[] = [
     id: 'quick-jobs',
     title: 'Quick Jobs',
     icon: Megaphone,
+    section: 'quick',
     items: [
       { page: 'local-board', label: 'Dashboard', hint: 'Find jobs to pick up', count: 'requests' },
       { page: 'local-post', label: 'Post a Quick Job', hint: 'Get help from local pros' },
@@ -98,6 +102,7 @@ const MAIN_GROUPS: NavGroup[] = [
     id: 'build',
     title: 'JobDrop Build',
     icon: Hammer,
+    section: 'build',
     items: [
       { page: 'build', label: 'What we build', hint: 'Websites, tools and spreadsheets' },
       { page: 'build-ready', label: 'Ready-made', hint: 'Products you can buy now' },
@@ -228,9 +233,15 @@ interface GroupToggle {
 
 function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpenAuth, onSignOut }: PanelProps) {
   const [toggles, setToggles] = useState<Record<string, GroupToggle>>({});
-  const groups = MAIN_GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => canViewPage(item.page, profile)) })).filter(
-    (group) => group.items.length > 0,
-  );
+  const { isPublic } = useSiteSections();
+  // A hidden part of the site leaves the menu for everyone but the team, who see it marked "Hidden".
+  const groups = MAIN_GROUPS.filter((group) => !group.section || isPublic(group.section) || profile?.isAdmin)
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => canViewPage(item.page, profile, isPublic)),
+      hidden: group.section !== undefined && !isPublic(group.section),
+    }))
+    .filter((group) => group.items.length > 0);
   const systemItems = SYSTEM_ITEMS.filter((item) => canViewPage(item.page, profile));
 
   // A group opens by itself when you go to one of its pages, unless you closed it while on that page.
@@ -260,6 +271,7 @@ function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpen
                 group={group}
                 page={page}
                 counts={counts}
+                hidden={group.hidden}
                 open={isOpen(group)}
                 onToggle={() => toggleGroup(group)}
                 onSelect={onSelect}
@@ -343,13 +355,15 @@ interface GroupProps {
   group: NavGroup;
   page: Page;
   counts: Record<CountKey, number>;
+  /** Hidden from everyone but the team (Admin Control → Site sections). */
+  hidden: boolean;
   open: boolean;
   onToggle: () => void;
   onSelect: (page: Page) => void;
 }
 
 /** A main category: a header that opens or closes its list of pages, which hang off a thin guide line. */
-function NavGroupSection({ group, page, counts, open, onToggle, onSelect }: GroupProps) {
+function NavGroupSection({ group, page, counts, hidden, open, onToggle, onSelect }: GroupProps) {
   const holdsPage = group.items.some((item) => item.page === page);
   const listId = `sidebar-group-${group.id}`;
   // While closed, still show alerts (such as unread messages) on the header so nothing is missed.
@@ -367,6 +381,14 @@ function NavGroupSection({ group, page, counts, open, onToggle, onSelect }: Grou
       >
         <group.icon className={cx('h-4 w-4 shrink-0', holdsPage ? 'text-accent-700 dark:text-accent-400' : 'text-ink-400 dark:text-ink-500')} />
         <span className={cx('flex-1 truncate', holdsPage && 'font-semibold')}>{group.title}</span>
+        {hidden && (
+          <span
+            className="rounded-full bg-ink-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500 dark:bg-ink-800 dark:text-ink-400"
+            title="Only the JobDrop team sees this. Show it to everyone in Admin Control → Site sections."
+          >
+            Hidden
+          </span>
+        )}
         {hiddenAlerts > 0 && <CountBadge count={hiddenAlerts} label={`${hiddenAlerts} ${alertLabel}`} />}
         <ChevronRight
           aria-hidden="true"

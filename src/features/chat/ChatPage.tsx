@@ -20,14 +20,16 @@ interface Props {
   listings: MarketListing[];
   /** Chat to open straight away, e.g. after picking up a job. */
   initialConversationId: string | null;
-  onOpenBoard: () => void;
+  /** Missing while Quick Jobs is hidden from everyone (Admin Control → Site sections). */
+  onOpenBoard?: () => void;
+  onOpenMarket: () => void;
   onReport: (targetName: string) => void;
   /** A quick job's status may have changed (offer accepted, Worker withdrew…). */
   onJobChanged: (requestId: string) => void;
 }
 
 /** Communication → Chat: every conversation about quick jobs and Marketplace items (with offers), and messages sent from profiles. */
-export default function ChatPage({ chats, requests, listings, initialConversationId, onOpenBoard, onReport, onJobChanged }: Props) {
+export default function ChatPage({ chats, requests, listings, initialConversationId, onOpenBoard, onOpenMarket, onReport, onJobChanged }: Props) {
   const { profile } = useAuth();
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId);
   const userId = profile?.id ?? '';
@@ -40,7 +42,11 @@ export default function ChatPage({ chats, requests, listings, initialConversatio
       eyebrow="Communication"
       eyebrowIcon={<MessagesSquare />}
       title="Chat"
-      description="Messages and offers about quick jobs and Marketplace items. Phone numbers are never shared here."
+      description={
+        onOpenBoard
+          ? 'Messages and offers about quick jobs and Marketplace items. Phone numbers are never shared here.'
+          : 'Messages and offers about Marketplace items, and messages sent from profiles. Phone numbers are never shared here.'
+      }
     />
   );
 
@@ -73,13 +79,15 @@ export default function ChatPage({ chats, requests, listings, initialConversatio
           icon={MessageCircle}
           title="No chats yet"
           text={
-            canTakeWork(profile)
-              ? 'Pick up a quick job on the Quick Jobs dashboard, or message a seller on the Marketplace, and your chat starts here.'
-              : 'When a Worker picks up one of your quick jobs, or a buyer messages you about an item, their message appears here.'
+            !onOpenBoard
+              ? 'Message a seller on the Marketplace, or a member from their profile, and your chat starts here. When someone messages you, it appears here too.'
+              : canTakeWork(profile)
+                ? 'Pick up a quick job on the Quick Jobs dashboard, or message a seller on the Marketplace, and your chat starts here.'
+                : 'When a Worker picks up one of your quick jobs, or a buyer messages you about an item, their message appears here.'
           }
           action={
-            <button type="button" onClick={onOpenBoard} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
-              Open Quick Jobs
+            <button type="button" onClick={onOpenBoard ?? onOpenMarket} className={cx(primaryButtonClass, 'px-5 py-2.5 text-sm')}>
+              {onOpenBoard ? 'Open Quick Jobs' : 'Open the Market'}
             </button>
           }
         />

@@ -82,6 +82,34 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
 /** Pages search engines should never list. */
 const PRIVATE_PATHS = new Set(['/admin', '/build/purchases']);
 
+/**
+ * The pages of each part of the site the team can hide (supabase/020_site_sections.sql, src/features/sections/siteSections.ts).
+ * While a part is hidden, its pages are left out of the sitemap and kept out of search results.
+ */
+const SECTION_PATHS: { section: string; pattern: RegExp }[] = [
+  { section: 'quick', pattern: /^\/(quick-jobs|workers)$/ },
+  { section: 'build', pattern: new RegExp(`^/build(/ready(/${UUID})?|/contact)?$`) },
+];
+
+/** The front page while Quick Jobs is hidden: no promise of local help around the home. */
+const HOME_WITHOUT_QUICK_JOBS = {
+  title: 'JobDrop: local jobs and work gear, all in one place',
+  description:
+    'JobDrop connects local businesses with people looking for work, and tradespeople with the vans, tools and workwear they need. Job adverts, a Marketplace for work gear with no commission, and the JobDrop Shop.',
+};
+
+const sectionOfPath = (path: string) => SECTION_PATHS.find(({ pattern }) => pattern.test(path))?.section ?? null;
+
+/** The parts of the site the team has hidden. If the switches cannot be read (e.g. not set up yet), everything counts as shown. */
+async function hiddenSections(env: SeoEnv): Promise<Set<string>> {
+  try {
+    const rows = await readPublic<{ id: string; visible: boolean }>(env, 'site_sections?select=id,visible');
+    return new Set(rows.filter((row) => !row.visible).map((row) => row.id));
+  } catch {
+    return new Set();
+  }
+}
+
 // ---------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------
@@ -97,6 +125,12 @@ export async function seoResponse(request: Request, env: SeoEnv): Promise<Respon
 
   const info = await pageInfo(path, env);
   if (!info) return null;
+  const section = sectionOfPath(path);
+  if ((section && !info.noindex) || path === '/') {
+    const hidden = await hiddenSections(env);
+    if (section && hidden.has(section)) info.noindex = true;
+    if (path === '/' && hidden.has('quick')) Object.assign(info, HOME_WITHOUT_QUICK_JOBS);
+  }
   return renderPage(request, env, info);
 }
 
@@ -456,21 +490,27 @@ async function sitemap(env: SeoEnv): Promise<Response> {
       return [];
     }
   };
-  const [adverts, items, profiles, buildProducts] = await Promise.all([
+  const [adverts, items, profiles, buildProducts, hidden] = await Promise.all([
     safely<{ id: string; paid_at: string | null; created_at: string }>('job_adverts?select=id,paid_at,created_at&order=created_at.desc&limit=1000'),
     safely<{ id: string; paid_at: string | null; created_at: string }>('marketplace_listings?select=id,paid_at,created_at&order=created_at.desc&limit=1000'),
     safely<{ user_id: string; updated_at: string }>('member_profiles?select=user_id,updated_at&order=updated_at.desc&limit=1000'),
     safely<{ id: string; updated_at: string }>('build_products?published=eq.true&select=id,updated_at&order=updated_at.desc&limit=500'),
+    hiddenSections(env),
   ]);
   for (const product of buildProducts) urls.push({ path: `/build/ready/${product.id}`, lastmod: product.updated_at });
   for (const advert of adverts) urls.push({ path: `/jobs/${advert.id}`, lastmod: advert.paid_at ?? advert.created_at });
   for (const item of items) urls.push({ path: `/market/${item.id}`, lastmod: item.paid_at ?? item.created_at });
   for (const profile of profiles) urls.push({ path: `/profile/${profile.user_id}`, lastmod: profile.updated_at });
+  // Parts of the site the team has hidden are left out.
+  const listed = urls.filter(({ path }) => {
+    const section = sectionOfPath(path);
+    return !section || !hidden.has(section);
+  });
 
   const body = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...urls.map(
+    ...listed.map(
       ({ path, lastmod }) =>
         `  <url><loc>${escapeHtml(`${env.SITE_URL}${path}`)}</loc>${lastmod ? `<lastmod>${new Date(lastmod).toISOString().slice(0, 10)}</lastmod>` : ''}</url>`,
     ),

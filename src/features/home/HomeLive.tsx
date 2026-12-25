@@ -5,9 +5,10 @@ import { DailyChart } from '@/components/charts/DailyChart';
 import { StatTile } from '@/components/charts/StatTile';
 import { Reveal } from '@/components/ui/Reveal';
 import { SHOW_STATS_FROM, TRADE_STYLES, TRADES } from '@/constants';
+import { useSiteSections } from '@/features/sections/siteSections';
 import { useInView } from '@/hooks/useInView';
-import { cx, timeAgo } from '@/lib/utils';
-import type { JobAdvert, ServiceRequest, SiteStats } from '@/types';
+import { cx, formatPrice, timeAgo } from '@/lib/utils';
+import type { JobAdvert, MarketListing, ServiceRequest, SiteStats } from '@/types';
 import { LivePill, SectionHeading, sectionClass, type HomeActions } from './homeUi';
 
 interface Props {
@@ -15,11 +16,15 @@ interface Props {
   statsLoaded: boolean;
   requests: ServiceRequest[];
   adverts: JobAdvert[];
+  /** Items on the Market now, newest first. */
+  listings: MarketListing[];
   actions: HomeActions;
 }
 
 /** Real totals and charts from the database. Each one stays hidden until it passes its SHOW_STATS_FROM milestone. */
-export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Props) {
+export function HomeLive({ stats, statsLoaded, requests, adverts, listings, actions }: Props) {
+  // While Quick Jobs is hidden (Admin Control → Site sections), its tile, its trade chart and its posts are left out.
+  const quick = useSiteSections().isPublic('quick');
   const [tilesRef, tilesInView] = useInView<HTMLDivElement>();
   const [chartsRef, chartsInView] = useInView<HTMLDivElement>();
   const loading = !statsLoaded;
@@ -41,7 +46,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Pro
         />
       </Reveal>
 
-      <div ref={tilesRef} className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div ref={tilesRef} className={cx('mt-10 grid gap-4 sm:grid-cols-2', quick ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
         <StatTile
           label="Members"
           icon={Users}
@@ -56,20 +61,22 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Pro
           play={tilesInView}
           loading={loading}
         />
-        <StatTile
-          label="Quick jobs posted"
-          icon={ClipboardList}
-          value={stats?.quickJobs ?? null}
-          showFrom={SHOW_STATS_FROM.quickJobs}
-          invitation="The first quick jobs are going up now"
-          action={
-            <button type="button" onClick={actions.getHelp} className={linkClass}>
-              Post a quick job →
-            </button>
-          }
-          play={tilesInView}
-          loading={loading}
-        />
+        {quick && (
+          <StatTile
+            label="Quick jobs posted"
+            icon={ClipboardList}
+            value={stats?.quickJobs ?? null}
+            showFrom={SHOW_STATS_FROM.quickJobs}
+            invitation="The first quick jobs are going up now"
+            action={
+              <button type="button" onClick={actions.getHelp} className={linkClass}>
+                Post a quick job →
+              </button>
+            }
+            play={tilesInView}
+            loading={loading}
+          />
+        )}
         <StatTile
           label="Jobs advertised"
           icon={BriefcaseBusiness}
@@ -108,7 +115,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Pro
           </div>
 
           <div className="grid lg:grid-cols-3">
-            <Panel title="Visits per day" className="lg:col-span-2 lg:border-r">
+            <Panel title="Visits per day" className={quick ? 'lg:col-span-2 lg:border-r' : 'lg:col-span-3'}>
               {showVisits && stats ? (
                 <DailyChart
                   variant="area"
@@ -122,6 +129,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Pro
               )}
             </Panel>
 
+            {quick && (
             <Panel title="Quick jobs by trade" className="border-t lg:border-t-0">
               {showTrades && stats ? (
                 <BarList
@@ -147,13 +155,14 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Pro
                 <ChartLocked icon={BarChart3} loading={loading} text={`Trade totals appear once ${SHOW_STATS_FROM.quickJobs} quick jobs have been posted.`} />
               )}
             </Panel>
+            )}
 
             <Panel title="New posts per day" className="border-t lg:col-span-2 lg:border-r">
               {showPosts && stats ? (
                 <DailyChart
                   variant="column"
                   unit="new posts"
-                  title="Quick jobs and job adverts posted per day, last 14 days"
+                  title={quick ? 'Quick jobs and job adverts posted per day, last 14 days' : 'Jobs posted per day, last 14 days'}
                   points={stats.daily.map((day) => ({ day: day.day, value: day.posts }))}
                   play={chartsInView}
                 />
@@ -163,7 +172,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, actions }: Pro
             </Panel>
 
             <Panel title="Latest activity" className="border-t">
-              <ActivityFeed requests={requests} adverts={adverts} actions={actions} />
+              <ActivityFeed requests={quick ? requests : []} adverts={adverts} listings={listings} actions={actions} />
             </Panel>
           </div>
         </div>
@@ -195,7 +204,7 @@ function ChartLocked({ icon: Icon, text, loading }: { icon: typeof LineChart; te
   );
 }
 
-function ActivityFeed({ requests, adverts, actions }: { requests: ServiceRequest[]; adverts: JobAdvert[]; actions: HomeActions }) {
+function ActivityFeed({ requests, adverts, listings, actions }: { requests: ServiceRequest[]; adverts: JobAdvert[]; listings: MarketListing[]; actions: HomeActions }) {
   const items = [
     ...requests.map((request) => ({
       id: request.id,
@@ -215,6 +224,15 @@ function ActivityFeed({ requests, adverts, actions }: { requests: ServiceRequest
       time: advert.createdAt,
       open: actions.findWork,
     })),
+    ...listings.map((listing) => ({
+      id: listing.id,
+      kind: 'For sale',
+      icon: '🏷️',
+      title: listing.title,
+      detail: `${formatPrice(listing.price)} · ${listing.location}`,
+      time: listing.createdAt,
+      open: actions.openMarket,
+    })),
   ]
     .sort((a, b) => b.time.localeCompare(a.time))
     .slice(0, 5);
@@ -223,7 +241,7 @@ function ActivityFeed({ requests, adverts, actions }: { requests: ServiceRequest
     return (
       <div className="flex h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-ink-300 px-6 text-center dark:border-ink-700">
         <p className="text-sm font-semibold text-ink-700 dark:text-ink-200">Nothing posted yet</p>
-        <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">The first jobs will show up here the moment they are posted.</p>
+        <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">The first jobs and items for sale will show up here the moment they are posted.</p>
       </div>
     );
   }

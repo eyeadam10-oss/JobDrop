@@ -3,10 +3,11 @@ import { LayoutDashboard, LogIn, UserPlus, Wrench } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { canPost } from '@/auth/permissions';
 import { primaryButtonClass } from '@/components/ui/styles';
+import { useSiteSections } from '@/features/sections/siteSections';
 import { useSiteContent } from '@/hooks/useSiteContent';
-import { cx, scrollToId } from '@/lib/utils';
+import { cx, joinWithAnd, scrollToId } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
-import type { JobAdvert, Page, ServiceRequest, Trade } from '@/types';
+import type { JobAdvert, MarketListing, Page, ServiceRequest, Trade } from '@/types';
 import { HomeHero } from './HomeHero';
 import { HomeLive } from './HomeLive';
 import { HomeReviews } from './HomeReviews';
@@ -21,6 +22,7 @@ const NAV_LINKS = [
   { id: 'how', label: 'How it works' },
   { id: 'connect', label: 'Chat & Community' },
   { id: 'live', label: 'Live stats' },
+  // Trades are for Quick Jobs, so this link goes while Quick Jobs is hidden.
   { id: 'trades', label: 'Trades' },
   { id: 'reviews', label: 'Reviews' },
 ];
@@ -28,6 +30,8 @@ const NAV_LINKS = [
 interface Props {
   requests: ServiceRequest[];
   adverts: JobAdvert[];
+  /** Items on the Market now, newest first. */
+  listings: MarketListing[];
   loading: boolean;
   onNavigate: (page: Page) => void;
   onOpenTrade: (trade: Trade) => void;
@@ -35,8 +39,10 @@ interface Props {
 }
 
 /** The front page everyone sees first: what JobDrop is, live totals, trades, reviews and ways to join. */
-export default function HomePage({ requests, adverts, loading, onNavigate, onOpenTrade, onSearchJobs }: Props) {
+export default function HomePage({ requests, adverts, listings, loading, onNavigate, onOpenTrade, onSearchJobs }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
+  // Parts the team has hidden (Admin Control → Site sections) are left off the front page, for the team too, so they see what visitors see.
+  const quick = useSiteSections().isPublic('quick');
   const site = useSiteContent(profile?.id ?? null);
   const [reviewOpen, setReviewOpen] = useState(false);
 
@@ -54,7 +60,7 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
       else openAuth('signup', 'Create a free Customer / Employer account to advertise a job.', 'customer');
     },
     joinAsWorker: () => {
-      if (signedIn) onNavigate('local-board');
+      if (signedIn) onNavigate(quick ? 'local-board' : 'jobs-dashboard');
       else openAuth('signup', 'Create a free Worker account to apply for jobs and show when you are available.', 'worker');
     },
     openMarket: () => onNavigate('market'),
@@ -84,16 +90,16 @@ export default function HomePage({ requests, adverts, loading, onNavigate, onOpe
   return (
     <div className="app-backdrop min-h-screen">
       <WorkInProgressNotice />
-      <HomeNav signedIn={signedIn} onOpenDashboard={() => onNavigate('jobs-dashboard')} />
+      <HomeNav signedIn={signedIn} quick={quick} onOpenDashboard={() => onNavigate('jobs-dashboard')} />
 
       <main>
-        <HomeHero requests={requests} adverts={adverts} stats={site.stats} loading={loading} actions={actions} />
-        <HomeTicker requests={requests} adverts={adverts} actions={actions} />
+        <HomeHero requests={requests} adverts={adverts} listings={listings} stats={site.stats} loading={loading} actions={actions} />
+        <HomeTicker requests={requests} adverts={adverts} listings={listings} actions={actions} />
         <WhatWeDo actions={actions} />
         <HowItWorks actions={actions} />
         <ChatAndCommunity actions={actions} />
-        <HomeLive stats={site.stats} statsLoaded={site.loaded} requests={requests} adverts={adverts} actions={actions} />
-        <TradesGallery actions={actions} />
+        <HomeLive stats={site.stats} statsLoaded={site.loaded} requests={requests} adverts={adverts} listings={listings} actions={actions} />
+        {quick && <TradesGallery actions={actions} />}
         <HomeReviews stats={site.stats} reviews={site.reviews} myReview={site.myReview} onLeaveReview={actions.leaveReview} />
         <JoinSection actions={actions} />
       </main>
@@ -126,7 +132,7 @@ function WorkInProgressNotice() {
   );
 }
 
-function HomeNav({ signedIn, onOpenDashboard }: { signedIn: boolean; onOpenDashboard: () => void }) {
+function HomeNav({ signedIn, quick, onOpenDashboard }: { signedIn: boolean; quick: boolean; onOpenDashboard: () => void }) {
   const { ready, openAuth } = useAuth();
   const [scrolled, setScrolled] = useState(false);
 
@@ -151,7 +157,7 @@ function HomeNav({ signedIn, onOpenDashboard }: { signedIn: boolean; onOpenDashb
         </button>
 
         <ul className="hidden items-center gap-1 lg:flex">
-          {NAV_LINKS.map((link) => (
+          {NAV_LINKS.filter((link) => quick || link.id !== 'trades').map((link) => (
             <li key={link.id}>
               <button
                 type="button"
@@ -201,6 +207,14 @@ interface FooterProps {
 
 function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivacy }: FooterProps) {
   const { openAuth, profile } = useAuth();
+  const { isPublic } = useSiteSections();
+  const parts = [
+    isPublic('quick') && 'Quick Jobs for help around the home',
+    'Job Adverts for jobs with local employers',
+    'a Marketplace for buying and selling work gear',
+    'the JobDrop Shop',
+    isPublic('build') && 'JobDrop Build for business websites, tools and spreadsheets',
+  ].filter((part): part is string => typeof part === 'string');
   const linkClass = 'text-sm text-ink-600 transition hover:text-accent-700 dark:text-ink-300 dark:hover:text-accent-400';
 
   return (
@@ -212,18 +226,19 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
             <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">
-            Quick Jobs for help around the home, Job Adverts for jobs with local employers, a Marketplace for buying and selling work gear, the
-            JobDrop Shop, and JobDrop Build for business websites, tools and spreadsheets. Chat and the Community keep everyone in touch.
+            {joinWithAnd(parts)}. Chat and the Community keep everyone in touch.
           </p>
         </div>
         <div>
           <p className="eyebrow text-ink-500 dark:text-ink-400">Explore</p>
           <ul className="mt-3 space-y-2">
-            <li>
-              <button type="button" onClick={actions.openBoard} className={linkClass}>
-                Quick Jobs
-              </button>
-            </li>
+            {isPublic('quick') && (
+              <li>
+                <button type="button" onClick={actions.openBoard} className={linkClass}>
+                  Quick Jobs
+                </button>
+              </li>
+            )}
             <li>
               <button type="button" onClick={actions.findWork} className={linkClass}>
                 Job Adverts
@@ -239,11 +254,13 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
                 JobDrop Shop
               </button>
             </li>
-            <li>
-              <button type="button" onClick={actions.openBuild} className={linkClass}>
-                JobDrop Build
-              </button>
-            </li>
+            {isPublic('build') && (
+              <li>
+                <button type="button" onClick={actions.openBuild} className={linkClass}>
+                  JobDrop Build
+                </button>
+              </li>
+            )}
             <li>
               <button type="button" onClick={actions.openCommunity} className={linkClass}>
                 Community

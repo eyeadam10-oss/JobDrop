@@ -15,7 +15,7 @@ export const FEEDBACK_KINDS: { id: FeedbackKind; label: string; question: string
     id: 'idea',
     label: 'An idea',
     question: "What's your idea?",
-    placeholder: 'e.g. It would help if I could save quick jobs to look at later.',
+    placeholder: 'e.g. It would help if I could save Marketplace items to look at later.',
   },
   {
     id: 'problem',
@@ -27,7 +27,7 @@ export const FEEDBACK_KINDS: { id: FeedbackKind; label: string; question: string
     id: 'praise',
     label: 'Something I like',
     question: 'What do you like?',
-    placeholder: 'e.g. Posting a quick job was really easy.',
+    placeholder: 'e.g. Listing my van on the Marketplace was really easy.',
   },
   {
     id: 'other',
