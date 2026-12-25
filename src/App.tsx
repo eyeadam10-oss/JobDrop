@@ -38,6 +38,7 @@ import SettingsPage from '@/features/settings/SettingsPage';
 import BasketPage from '@/features/shop/BasketPage';
 import MyOrders from '@/features/shop/MyOrders';
 import ShopPage from '@/features/shop/ShopPage';
+import GuidePage from '@/features/guide/GuidePage';
 import PrivacyPage from '@/features/legal/PrivacyPage';
 import TermsPage from '@/features/legal/TermsPage';
 import MyProfile from '@/features/profiles/MyProfile';
@@ -50,6 +51,7 @@ import {
   BUILD_PATH,
   BUILD_PURCHASES_PATH,
   BUILD_READY_PATH,
+  GUIDE_PATH,
   JOBS_PATH,
   MARKET_PATH,
   PRIVACY_PATH,
@@ -105,6 +107,7 @@ const PAGE_PATHS: Partial<Record<Page, string>> = {
   workers: WORKERS_PATH,
   terms: TERMS_PATH,
   privacy: PRIVACY_PATH,
+  guide: GUIDE_PATH,
 };
 
 /** The browser tab's title on each page: "Job Adverts | JobDrop". */
@@ -136,6 +139,7 @@ const PAGE_TITLES: Record<Page, string> = {
   admin: 'Admin Control',
   terms: 'Terms and Conditions',
   privacy: 'Privacy Policy',
+  guide: 'How to use JobDrop',
 };
 /** The parts of JobDrop named in the footer; a part the team has hidden is left out. */
 const SITE_PARTS: { name: string; section?: SiteSection }[] = [
@@ -174,6 +178,7 @@ function pageFromAddress(): Page | null {
   if (openedAt(STAFF_PATH)) return 'admin';
   if (openedAt(TERMS_PATH)) return 'terms';
   if (openedAt(PRIVACY_PATH)) return 'privacy';
+  if (openedAt(GUIDE_PATH)) return 'guide';
   if (profileFromAddress()) return 'profile';
   if (idFromAddress(JOBS_PATH)) return 'jobs-dashboard';
   if (idFromAddress(MARKET_PATH)) return 'market';
@@ -963,6 +968,9 @@ export default function App() {
       case 'privacy':
         return <PrivacyPage />;
 
+      case 'guide':
+        return <GuidePage />;
+
       case 'home':
         return null; // Rendered full-width below, without the sidebar.
     }
@@ -1062,7 +1070,7 @@ export default function App() {
         onSignOut={signOut}
       />
 
-      <div className="min-w-0 lg:pl-64">
+      <div className="min-w-0 lg:pl-64 print:pl-0">
         <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
           {auth.profileError && <Banner tone="amber" message={auth.profileError} />}
           {notice && <Banner tone="red" message={notice} onDismiss={() => setNotice('')} />}
@@ -1077,11 +1085,15 @@ export default function App() {
           )}
           {renderPage()}
         </main>
-        <footer className="border-t border-ink-200 pb-20 pt-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500">
+        <footer className="border-t border-ink-200 pb-20 pt-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500 print:hidden">
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
           · {joinWithAnd(SITE_PARTS.filter((part) => !part.section || sections.isPublic(part.section)).map((part) => part.name))} ·{' '}
+          <button type="button" onClick={() => navigateFromMenu('guide')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
+            Quick guide
+          </button>
+          {' · '}
           <button type="button" onClick={() => navigateFromMenu('terms')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Terms and Conditions
           </button>

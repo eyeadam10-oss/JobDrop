@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import {
   ArrowRight,
-  BriefcaseBusiness,
+  BookOpen,
   Check,
   FileText,
   LifeBuoy,
@@ -16,24 +16,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { MEMBER_MIN_PASSWORD } from '@/auth/codeHelpers';
-import { canViewPage } from '@/auth/permissions';
-import { HOME_ITEM, menuFor } from '@/components/layout/menu';
 import { Reveal } from '@/components/ui/Reveal';
-import { primaryButtonClass } from '@/components/ui/styles';
+import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { ROLE_LABELS } from '@/constants';
+import { CAN_DO, GUIDE_ROLES, type MemberRole } from '@/features/guide/guideData';
+import { RoleMenu } from '@/features/guide/RoleMenu';
 import { BUSINESS } from '@/features/legal/business';
-import { useSiteSections, type SiteSection } from '@/features/sections/siteSections';
-import { POSTING_FEES } from '@/lib/listing';
+import { useSiteSections } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
-import type { Page } from '@/types';
 import { SectionHeading, sectionClass, type HomeActions } from './homeUi';
-
-type MemberRole = 'customer' | 'worker';
-
-const ROLES: { id: MemberRole; icon: LucideIcon; wants: string; short: string }[] = [
-  { id: 'customer', icon: BriefcaseBusiness, wants: 'You want to hire people', short: 'employers' },
-  { id: 'worker', icon: UserRound, wants: 'You want to find work', short: 'job seekers' },
-];
 
 const SIGN_UP_STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: UserPlus, title: 'Press Join free', text: 'It’s at the top of this page. Already have an account? Press Log in instead.' },
@@ -55,37 +46,13 @@ const SIGN_UP_STEPS: { icon: LucideIcon; title: string; text: string }[] = [
   },
 ];
 
-/** What each account type can do. A line tied to a part of the site the team has hidden is left out with it. */
-const CAN_DO: { text: string; customer: boolean; worker: boolean; section?: SiteSection }[] = [
-  { text: `Advertise a job (${POSTING_FEES.advert.price} ${POSTING_FEES.advert.duration})`, customer: true, worker: false },
-  { text: 'See who applied to your adverts and open their CVs', customer: true, worker: false },
-  { text: 'Post quick jobs for free', customer: true, worker: false, section: 'quick' },
-  { text: 'Show your business name, logo and photos on your profile', customer: true, worker: false },
-  { text: 'Apply for jobs, with a CV or cover letter if the employer asks', customer: false, worker: true },
-  { text: 'Pick up quick jobs', customer: false, worker: true, section: 'quick' },
-  { text: 'Show your trades, working days and photos of your work', customer: false, worker: true },
-  { text: `Buy and sell work gear (${POSTING_FEES.listing.price} to list an item, no commission)`, customer: true, worker: true },
-  { text: 'Buy from the JobDrop Shop', customer: true, worker: true },
-  { text: 'Use Chat, the Community and group chats', customer: true, worker: true },
-];
-
-type PageNote = { text: string; quiet?: boolean };
-
-/** Notes beside pages that both account types see but use differently. */
-const SHARED_PAGE_NOTES: Record<MemberRole, Partial<Record<Page, PageNote>>> = {
-  customer: { 'jobs-dashboard': { text: 'Look only, no Apply button', quiet: true }, 'local-board': { text: 'Look only', quiet: true } },
-  worker: { 'jobs-dashboard': { text: 'You can apply for jobs' }, 'local-board': { text: 'You can pick up jobs' } },
-};
-
-const asRole = (role: MemberRole) => ({ role, isAdmin: false });
-
 /** Front page: how to create an account, which account type to pick, and what each one sees. */
 export function QuickGuide({ actions }: { actions: HomeActions }) {
   const { signedIn } = useAuth();
   const { isPublic } = useSiteSections();
   const [active, setActive] = useState<MemberRole>('customer');
-  const role = ROLES.find((option) => option.id === active) ?? ROLES[0];
-  const other = ROLES.find((option) => option.id !== active) ?? ROLES[1];
+  const role = GUIDE_ROLES.find((option) => option.id === active) ?? GUIDE_ROLES[0];
+  const other = GUIDE_ROLES.find((option) => option.id !== active) ?? GUIDE_ROLES[1];
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
@@ -96,13 +63,6 @@ export function QuickGuide({ actions }: { actions: HomeActions }) {
   const abilities = CAN_DO.filter((line) => !line.section || isPublic(line.section));
   const can = abilities.filter((line) => line[role.id]);
   const cannot = abilities.filter((line) => !line[role.id]);
-
-  // The real menu for this account type, as the site would draw it.
-  const menu = menuFor(asRole(role.id), isPublic);
-  const noteFor = (page: Page): PageNote | undefined => {
-    if (!canViewPage(page, asRole(other.id), isPublic)) return { text: `Only ${role.short} see this` };
-    return SHARED_PAGE_NOTES[role.id][page];
-  };
 
   return (
     <section id="guide" className="scroll-mt-20 border-y border-ink-200 bg-white/50 py-20 dark:border-ink-800 dark:bg-ink-900/30 sm:py-24">
@@ -149,7 +109,7 @@ export function QuickGuide({ actions }: { actions: HomeActions }) {
           onKeyDown={onKeyDown}
           className="mx-auto mt-6 flex w-fit flex-wrap justify-center gap-1 rounded-2xl border border-ink-200 bg-white p-1.5 shadow-sm dark:border-ink-800 dark:bg-ink-900"
         >
-          {ROLES.map((option) => (
+          {GUIDE_ROLES.map((option) => (
             <button
               key={option.id}
               id={`guide-tab-${option.id}`}
@@ -208,45 +168,8 @@ export function QuickGuide({ actions }: { actions: HomeActions }) {
             <p className="mt-2 text-sm leading-relaxed text-ink-600 dark:text-ink-300">
               What you will see in the menu once you log in. On the website, press a section name to open it.
             </p>
-            <div className="mt-4 rounded-2xl border border-ink-200 bg-ink-50 p-3 dark:border-ink-700 dark:bg-ink-950/60">
-              <MenuRow label={HOME_ITEM.label} icon={HOME_ITEM.icon} />
-              {menu.groups.map((group) => (
-                <div key={group.id} className="mt-2">
-                  <MenuRow label={group.title} icon={group.icon} />
-                  <ul className="ml-6 border-l border-ink-200 pl-2 dark:border-ink-700">
-                    {group.items.map((item) => {
-                      const note = noteFor(item.page);
-                      const highlight = note !== undefined && !note.quiet;
-                      return (
-                        <li
-                          key={item.page}
-                          className={cx(
-                            'my-0.5 flex flex-wrap items-center justify-between gap-x-3 rounded-lg px-2.5 py-1.5',
-                            highlight && 'bg-accent-500/10 ring-1 ring-accent-500/50',
-                          )}
-                        >
-                          <span>
-                            <span className={cx('block text-sm font-semibold', highlight ? 'text-accent-800 dark:text-accent-300' : 'text-ink-800 dark:text-ink-100')}>
-                              {item.label}
-                            </span>
-                            <span className="block text-xs text-ink-500 dark:text-ink-400">{item.hint}</span>
-                          </span>
-                          {note && (
-                            <span className={cx('text-xs', highlight ? 'font-bold text-accent-800 dark:text-accent-300' : 'font-semibold text-ink-500 dark:text-ink-400')}>
-                              {note.text}
-                            </span>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-              {menu.systemItems.map((item) => (
-                <div key={item.page} className="mt-2">
-                  <MenuRow label={item.label} icon={item.icon} />
-                </div>
-              ))}
+            <div className="mt-4">
+              <RoleMenu role={active} />
             </div>
           </div>
         </div>
@@ -258,17 +181,17 @@ export function QuickGuide({ actions }: { actions: HomeActions }) {
           <Tip icon={Smartphone} title="On a phone" text="Press the menu button (three lines) at the top of the screen, then choose a page." />
           <Tip icon={LifeBuoy} title="Stuck?" text={`Press Feedback in the corner of any page, or email ${BUSINESS.email}. We will help.`} />
         </ul>
+
+        <div className="mt-10 flex flex-col items-center gap-3 text-center">
+          <p className="text-sm text-ink-600 dark:text-ink-300">Every step with pictures, plus help if something goes wrong.</p>
+          <button type="button" onClick={actions.openGuide} className={cx(secondaryButtonClass, 'group rounded-xl px-5 py-3 text-sm')}>
+            <BookOpen className="h-4 w-4" aria-hidden="true" />
+            Read the full guide
+            <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </section>
-  );
-}
-
-function MenuRow({ label, icon: Icon }: { label: string; icon: LucideIcon }) {
-  return (
-    <p className="flex items-center gap-2 px-2.5 py-1.5 text-sm font-bold text-ink-900 dark:text-white">
-      <Icon className="h-4 w-4 text-ink-500 dark:text-ink-400" aria-hidden="true" />
-      {label}
-    </p>
   );
 }
 

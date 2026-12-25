@@ -23,6 +23,8 @@ export interface HomeActions {
   sell: () => void;
   /** Open the JobDrop Shop. */
   openShop: () => void;
+  /** Open the full guide page (/guide). */
+  openGuide: () => void;
   /** Open JobDrop Build (websites and tools for businesses). */
   openBuild: () => void;
   /** Open Chat, or log in first. */

@@ -55,7 +55,8 @@ export type Page =
   | 'settings'
   | 'admin'
   | 'terms'
-  | 'privacy';
+  | 'privacy'
+  | 'guide';
 export type JobView = 'dashboard' | 'advertise';
 
 /** quick: a quick job (free); advert: a job advert (£5); listing: a Marketplace item (£1). See src/lib/listing.ts. */

@@ -18,6 +18,7 @@ export function canViewPage(page: Page, profile: Viewer, isPublic: (section: Sit
     case 'home':
     case 'terms':
     case 'privacy':
+    case 'guide':
     case 'jobs-dashboard':
     case 'local-board':
     case 'market':

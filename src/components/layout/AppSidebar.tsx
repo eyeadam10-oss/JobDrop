@@ -17,6 +17,7 @@ const PAGE_LABELS = new Map<Page, string>([
   ...SYSTEM_ITEMS.map((item): [Page, string] => [item.page, item.label]),
   ['terms', 'Terms and Conditions'],
   ['privacy', 'Privacy Policy'],
+  ['guide', 'Quick guide'],
   ['profile', 'Profile'],
 ]);
 
@@ -38,7 +39,7 @@ export default function AppSidebar({ page, counts, mobileOpen, onNavigate, onMob
 
   return (
     <>
-      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-ink-200 bg-white/90 px-4 py-3 backdrop-blur-lg dark:border-ink-800 dark:bg-ink-900/90 lg:hidden">
+      <div className="sticky top-0 z-20 flex items-center justify-between border-b border-ink-200 bg-white/90 px-4 py-3 backdrop-blur-lg dark:border-ink-800 dark:bg-ink-900/90 lg:hidden print:hidden">
         <button type="button" onClick={() => onNavigate('home')} aria-label="JobDrop home">
           <Brand compact />
         </button>
@@ -65,7 +66,7 @@ export default function AppSidebar({ page, counts, mobileOpen, onNavigate, onMob
         </div>
       </div>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-ink-200 bg-white dark:border-ink-800 dark:bg-ink-900 lg:flex print:hidden">
         <SidebarPanel {...panelProps} onSelect={onNavigate} />
       </aside>
 

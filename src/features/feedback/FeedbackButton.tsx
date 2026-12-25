@@ -16,7 +16,7 @@ export function FeedbackFloatingButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       aria-label="Send feedback about the website"
       className={cx(
-        'fixed bottom-4 right-4 z-20 inline-flex h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold shadow-lg transition sm:bottom-6 sm:right-6 sm:px-4',
+        'fixed bottom-4 right-4 z-20 inline-flex h-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold shadow-lg transition sm:bottom-6 sm:right-6 sm:px-4 print:hidden',
         'bg-ink-900 text-white shadow-ink-900/20 ring-1 ring-white/10 hover:bg-ink-800 active:scale-[0.97]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-50',
         'dark:bg-ink-100 dark:text-ink-900 dark:ring-ink-900/10 dark:hover:bg-white dark:focus-visible:ring-offset-ink-950',

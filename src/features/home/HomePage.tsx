@@ -22,6 +22,7 @@ const NAV_LINKS = [
   { id: 'what', label: 'What we do' },
   { id: 'how', label: 'How it works' },
   { id: 'connect', label: 'Chat & Community' },
+  // Opens the full guide page instead of scrolling (see HomeNav).
   { id: 'guide', label: 'Quick guide' },
   { id: 'live', label: 'Live stats' },
   // Trades are for Quick Jobs, so this link goes while Quick Jobs is hidden.
@@ -76,6 +77,7 @@ export default function HomePage({ requests, adverts, listings, loading, onNavig
     },
     openShop: () => onNavigate('shop'),
     openBuild: () => onNavigate('build'),
+    openGuide: () => onNavigate('guide'),
     openChat: () => {
       if (signedIn) onNavigate('chat');
       else openAuth('login', 'Log in or create a free account to chat with customers, workers and sellers.');
@@ -96,7 +98,7 @@ export default function HomePage({ requests, adverts, listings, loading, onNavig
   return (
     <div className="app-backdrop min-h-screen">
       <WorkInProgressNotice />
-      <HomeNav signedIn={signedIn} quick={quick} onOpenDashboard={() => onNavigate('jobs-dashboard')} />
+      <HomeNav signedIn={signedIn} quick={quick} onOpenDashboard={() => onNavigate('jobs-dashboard')} onOpenGuide={actions.openGuide} />
 
       <main>
         <HomeHero requests={requests} adverts={adverts} listings={listings} stats={site.stats} loading={loading} actions={actions} />
@@ -139,7 +141,17 @@ function WorkInProgressNotice() {
   );
 }
 
-function HomeNav({ signedIn, quick, onOpenDashboard }: { signedIn: boolean; quick: boolean; onOpenDashboard: () => void }) {
+function HomeNav({
+  signedIn,
+  quick,
+  onOpenDashboard,
+  onOpenGuide,
+}: {
+  signedIn: boolean;
+  quick: boolean;
+  onOpenDashboard: () => void;
+  onOpenGuide: () => void;
+}) {
   const { ready, openAuth } = useAuth();
   const [scrolled, setScrolled] = useState(false);
 
@@ -168,7 +180,7 @@ function HomeNav({ signedIn, quick, onOpenDashboard }: { signedIn: boolean; quic
             <li key={link.id}>
               <button
                 type="button"
-                onClick={() => scrollToId(link.id)}
+                onClick={() => (link.id === 'guide' ? onOpenGuide() : scrollToId(link.id))}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-ink-100 hover:text-ink-900 dark:text-ink-300 dark:hover:bg-ink-800/70 dark:hover:text-white"
               >
                 {link.label}
@@ -276,6 +288,11 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
             <li>
               <button type="button" onClick={() => scrollToId('reviews')} className={linkClass}>
                 Reviews
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={actions.openGuide} className={linkClass}>
+                Quick guide
               </button>
             </li>
             <li>

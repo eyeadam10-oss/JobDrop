@@ -53,6 +53,9 @@ export const TERMS_PATH = '/terms';
 /** The address of the Privacy Policy page: jobdrop.work/privacy. */
 export const PRIVACY_PATH = '/privacy';
 
+/** The address of the full how-to guide: jobdrop.work/guide. */
+export const GUIDE_PATH = '/guide';
+
 export const TRADES: Trade[] = [
   'Cleaner',
   'Car Detailer',

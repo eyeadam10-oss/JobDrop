@@ -76,6 +76,11 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
     title: 'Terms and Conditions | JobDrop',
     description: 'The rules for using JobDrop: Quick Jobs, Job Adverts, the Marketplace, the JobDrop Shop and JobDrop Build.',
   },
+  '/guide': {
+    title: 'How to use JobDrop: quick guide | JobDrop',
+    description:
+      'Step by step, with pictures: how to create your free JobDrop account, which account type to choose, what you see after you log in, and how to set up your profile.',
+  },
   '/privacy': { title: 'Privacy Policy | JobDrop', description: 'What information JobDrop keeps, why, for how long, and your rights under UK GDPR.' },
 };
 
