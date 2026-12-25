@@ -4,7 +4,7 @@ import { HOME_ITEM, menuFor } from '@/components/layout/menu';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
 import type { Page } from '@/types';
-import { asRole, GUIDE_ROLES, otherRole, SHARED_PAGE_NOTES, type MemberRole, type PageNote } from './guideData';
+import { asRole, otherRole, ROLE_SHORT_NAMES, SHARED_PAGE_NOTES, type MemberRole, type PageNote } from './guideData';
 
 /**
  * A drawing of the menu an account type sees once logged in, built from the real menu (components/layout/menu.ts),
@@ -13,10 +13,9 @@ import { asRole, GUIDE_ROLES, otherRole, SHARED_PAGE_NOTES, type MemberRole, typ
 export function RoleMenu({ role }: { role: MemberRole }) {
   const { isPublic } = useSiteSections();
   const menu = menuFor(asRole(role), isPublic);
-  const short = GUIDE_ROLES.find((option) => option.id === role)?.short ?? '';
 
   const noteFor = (page: Page): PageNote | undefined => {
-    if (!canViewPage(page, asRole(otherRole(role)), isPublic)) return { text: `Only ${short} see this` };
+    if (!canViewPage(page, asRole(otherRole(role)), isPublic)) return { text: `Only ${ROLE_SHORT_NAMES[role]} see this` };
     return SHARED_PAGE_NOTES[role][page];
   };
 

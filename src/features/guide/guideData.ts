@@ -1,16 +1,12 @@
-// What the quick guide says about the two account types. Shared by the front page's Quick guide
-// section and the full guide page (/guide), so both always say the same thing.
-import { BriefcaseBusiness, UserRound, type LucideIcon } from 'lucide-react';
+// What the guide page (/guide) says about the two account types.
 import type { SiteSection } from '@/features/sections/siteSections';
 import { POSTING_FEES } from '@/lib/listing';
 import type { Page } from '@/types';
 
 export type MemberRole = 'customer' | 'worker';
 
-export const GUIDE_ROLES: { id: MemberRole; icon: LucideIcon; wants: string; short: string }[] = [
-  { id: 'customer', icon: BriefcaseBusiness, wants: 'You want to hire people', short: 'employers' },
-  { id: 'worker', icon: UserRound, wants: 'You want to find work', short: 'job seekers' },
-];
+/** A short name for the people with each account type: "Only employers see this". */
+export const ROLE_SHORT_NAMES: Record<MemberRole, string> = { customer: 'employers', worker: 'job seekers' };
 
 export const otherRole = (role: MemberRole): MemberRole => (role === 'customer' ? 'worker' : 'customer');
 
