@@ -10,6 +10,7 @@ import {
   Inbox,
   LayoutDashboard,
   Layers,
+  LineChart,
   MessageSquare,
   MessagesSquare,
   PackageSearch,
@@ -47,6 +48,7 @@ import { MarketHub } from './MarketAdmin';
 import { ProfilesHub } from './ProfilesAdmin';
 import { SiteSectionsHub } from './SiteSectionsAdmin';
 import { TeamHub } from './TeamHub';
+import { VisitsHub } from './VisitsAdmin';
 import { useFeedback } from './useFeedback';
 
 export type AdminTab =
@@ -65,7 +67,8 @@ export type AdminTab =
   | 'feedback'
   | 'reviews'
   | 'team'
-  | 'site-sections';
+  | 'site-sections'
+  | 'visits';
 
 interface Section {
   id: AdminTab;
@@ -184,6 +187,12 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
         label: 'Site sections',
         icon: ToggleLeft,
         description: 'Show Quick Jobs or JobDrop Build to everyone, or hide them until JobDrop has customers for them. Only the team sees a hidden part.',
+      },
+      {
+        id: 'visits',
+        label: 'Visits',
+        icon: LineChart,
+        description: 'The visits JobDrop has counted, shown in the Visits per day chart on the front page. Reset them to start counting again from 0.',
       },
     ],
   },
@@ -311,6 +320,8 @@ export default function AdminControl({
         return <TeamHub />;
       case 'site-sections':
         return <SiteSectionsHub />;
+      case 'visits':
+        return <VisitsHub />;
     }
   };
 

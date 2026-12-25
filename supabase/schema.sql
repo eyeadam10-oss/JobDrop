@@ -28,6 +28,7 @@
 --   018_feedback.sql       Feedback about the website, from the Feedback button on every page
 --   019_market_until_sold.sql Marketplace items stay up until they sell (needs 008 first; run it again after 008)
 --   020_site_sections.sql  Switches to show or hide Quick Jobs and JobDrop Build (both start hidden)
+--   021_reset_visits.sql   Lets the team reset the visit count (Admin Control → Staff → Visits)
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003, run
