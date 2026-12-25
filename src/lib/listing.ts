@@ -1,12 +1,13 @@
 // Posting fees and how long posts stay live. Keep in step with worker/index.ts,
-// supabase/007_payments.sql, 008_marketplace.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
+// supabase/007_payments.sql, 008_marketplace.sql, 019_market_until_sold.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
 import type { PaymentStatus, PostKind } from '@/types';
 
 export const POSTING_FEES: Record<PostKind, { price: string; free: boolean; days: number; duration: string }> = {
   // Free since supabase/014_free_quick_jobs.sql.
   quick: { price: 'Free', free: true, days: 14, duration: 'until someone picks it up, or 14 days' },
   advert: { price: '£5', free: false, days: 30, duration: 'for 30 days' },
-  listing: { price: '£1', free: false, days: 30, duration: 'for 30 days, or until you mark it as sold' },
+  // No end date since supabase/019_market_until_sold.sql: an item stays up until it sells or the seller removes it.
+  listing: { price: '£1', free: false, days: 0, duration: 'until it sells or you remove it' },
 };
 
 /** Said wherever Marketplace fees are explained. */
@@ -22,7 +23,7 @@ interface Listed {
 /** Draft: not paid (or, for a free quick job, not published) yet. Live: published and not past its end date. Expired: its time is up. */
 export function listingState(post: Listed, now = Date.now()): ListingState {
   if (post.paymentStatus !== 'paid') return 'draft';
-  // No end date means the database has not been updated for payments yet: treat it as live.
+  // No end date: a paid Marketplace item stays up until it sells or the seller removes it.
   if (post.expiresAt === null) return 'live';
   return new Date(post.expiresAt).getTime() > now ? 'live' : 'expired';
 }

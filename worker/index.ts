@@ -69,9 +69,10 @@ const PRICES: Record<PostKind, { pence: number; days: number; free?: boolean; ta
   },
   listing: {
     pence: 100,
-    days: 30,
+    // No end date: an item stays up until it sells or the seller removes it (supabase/019_market_until_sold.sql).
+    days: 0,
     table: 'marketplace_listings',
-    name: 'Marketplace listing (30 days)',
+    name: 'Marketplace listing (until it sells)',
     // The seller is called poster_id here, like on the other posts.
     columns: 'id,poster_id:seller_id,payment_status,expires_at,status,title,location',
   },
@@ -305,6 +306,9 @@ async function checkout(request: Request, env: Env): Promise<Response> {
   // A live post can be paid for again in its last few days: the new time goes on after its current end.
   const endsAt = post.expires_at === null ? null : new Date(post.expires_at).getTime();
   const live = post.payment_status === 'paid' && (endsAt === null || endsAt > Date.now());
+  if (live && kind === 'listing') {
+    throw new HttpError(409, 'This item is already on the Market. It stays there until it sells or you remove it.');
+  }
   if (live && (endsAt === null || endsAt - Date.now() > EXTEND_WINDOW_MS)) {
     throw new HttpError(409, `This post is already live. You can keep it up for longer in its last ${EXTEND_WINDOW_DAYS} days.`);
   }

@@ -8,7 +8,7 @@ import { secondaryButtonClass } from '@/components/ui/styles';
 import ListingForm from '@/features/market/ListingForm';
 import { categoryIcon, CONDITION_LABELS, kindLabel } from '@/features/market/marketOptions';
 import { listingPhotoUrl } from '@/features/market/marketPhotos';
-import { endsSoon, formatLongDate, listingState, POSTING_FEES } from '@/lib/listing';
+import { formatLongDate, listingState, POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage, formatPrice, timeAgo } from '@/lib/utils';
 import type { ListingPhoto, MarketListing, NewMarketListing } from '@/types';
 import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
@@ -50,7 +50,6 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
           {sorted.map((listing) => {
             const state = listingState(listing);
             const sold = listing.status === 'sold';
-            const ending = !sold && endsSoon(listing);
             const editing = editingId === listing.id;
             return (
               <MyPostCard key={listing.id} highlighted={listing.id === highlightId}>
@@ -60,7 +59,7 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      {sold ? <SoldBadge soldAt={listing.soldAt} /> : <ListingBadge state={state} expiresAt={listing.expiresAt} />}
+                      {sold ? <SoldBadge soldAt={listing.soldAt} /> : <ListingBadge state={state} expiresAt={listing.expiresAt} untilSold />}
                       <span className="rounded-full bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700 dark:bg-ink-800 dark:text-ink-300">{kindLabel(listing)}</span>
                     </div>
                     <h2 className="mt-2 truncate text-base font-bold text-ink-900 dark:text-white">{listing.title}</h2>
@@ -88,12 +87,7 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                     {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this item until it's paid for.</p>}
                     {state === 'expired' && !sold && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This item is no longer on the Market. Pay {fee.price} to put it back up for another {fee.days} days.
-                      </p>
-                    )}
-                    {ending && (
-                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This item ends soon. Pay {fee.price} to keep it up for another {fee.days} days, added after its current end date.
+                        This item is no longer on the Market. Pay {fee.price} to put it back up {fee.duration}.
                       </p>
                     )}
                     {sold && (
@@ -104,7 +98,6 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                     <div className="mt-4 flex flex-wrap items-start gap-2">
                       {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(listing.id)} />}
                       {state === 'expired' && !sold && <PayButton label={`Pay ${fee.price} to list again`} onPay={() => onPay(listing.id)} />}
-                      {ending && <PayButton label={`Pay ${fee.price} to keep it up`} onPay={() => onPay(listing.id)} />}
                       {state === 'live' && !sold && (
                         <button type="button" onClick={onViewMarket} className={cx(secondaryButtonClass, 'px-3 py-2 text-xs')}>
                           <Eye className="h-3.5 w-3.5" /> View on Market

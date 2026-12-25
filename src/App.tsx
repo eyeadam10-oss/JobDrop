@@ -193,7 +193,7 @@ function readEmailLink(): { page: Page; chat: string | null } | null {
 const MY_POSTS: Record<PostKind, { page: Page; name: string; liveOn: string }> = {
   quick: { page: 'my-quick-jobs', name: 'quick job', liveOn: 'is now live' },
   advert: { page: 'my-adverts', name: 'job advert', liveOn: 'is now live' },
-  listing: { page: 'my-listings', name: 'item', liveOn: 'is now on the Market' },
+  listing: { page: 'my-listings', name: 'item', liveOn: 'is now on the Market, and it stays there until it sells or you remove it' },
 };
 
 type InfoMessage = { tone: 'green' | 'amber' | 'red'; message: string };

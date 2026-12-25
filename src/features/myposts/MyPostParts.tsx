@@ -21,8 +21,11 @@ const BADGES: Record<ListingState, { classes: string; icon: typeof Clock3 }> = {
   },
 };
 
-/** "Draft · not paid yet" (or "not published yet", for free posts), "Live until 1 January 2027" or "Ended 1 January 2027". */
-export function ListingBadge({ state, expiresAt, free = false }: { state: ListingState; expiresAt: string | null; free?: boolean }) {
+/**
+ * "Draft · not paid yet" (or "not published yet", for free posts), "Live until 1 January 2027" or "Ended 1 January 2027".
+ * `untilSold`: a Marketplace item, which has no end date: "Live until it sells".
+ */
+export function ListingBadge({ state, expiresAt, free = false, untilSold = false }: { state: ListingState; expiresAt: string | null; free?: boolean; untilSold?: boolean }) {
   const { classes, icon: Icon } = BADGES[state];
   const text =
     state === 'draft'
@@ -32,7 +35,9 @@ export function ListingBadge({ state, expiresAt, free = false }: { state: Listin
       : state === 'live'
         ? expiresAt
           ? `Live until ${formatLongDate(expiresAt)}`
-          : 'Live'
+          : untilSold
+            ? 'Live until it sells'
+            : 'Live'
         : `Ended ${expiresAt ? formatLongDate(expiresAt) : ''}`;
   return (
     <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1', classes)}>

@@ -66,7 +66,7 @@ export const BUY_RULES = [
 ];
 
 export const SELL_DESCRIPTION =
-  'Sell your work vehicle, tools, workwear or equipment to local people. Add photos and the details, pay the £1 listing fee, and your item stays on the Market for 30 days. JobDrop takes no commission when it sells.';
+  'Sell your work vehicle, tools, workwear or equipment to local people. Add photos and the details, pay the £1 listing fee, and your item stays on the Market until it sells or you remove it. JobDrop takes no commission when it sells.';
 
 export const SELL_RULES_TITLE = 'Rules for selling';
 
@@ -79,6 +79,6 @@ export const SELL_RULES = [
   'No illegal, counterfeit, unsafe or recalled items, and no safety equipment (such as harnesses or hard hats) that is damaged or past its use-by date.',
   "One item, or one set sold together, per listing. Don't list the same item more than once.",
   'Be respectful, and keep your messages and offers in JobDrop Chat.',
-  'Mark the item as sold as soon as it has gone.',
+  'Mark the item as sold, or remove it, as soon as it has gone: it stays on the Market until you do.',
   'JobDrop may remove any listing or account that breaks these rules. Listing fees are not refunded for listings removed for breaking the rules.',
 ];

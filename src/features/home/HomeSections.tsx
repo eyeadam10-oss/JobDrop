@@ -161,7 +161,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       tag: 'Buy & sell work gear',
       title: 'Buy and sell what you use for work.',
       text: 'Sell the van, tractor, tools or workwear you no longer need, or find what you are after from local people and businesses. Message the seller, make an offer and arrange the sale together.',
-      points: ['£1 to list an item for 30 days', 'No commission: you keep the full price', 'Browsing and messaging sellers is free'],
+      points: ['£1 to list an item until it sells', 'No commission: you keep the full price', 'Browsing and messaging sellers is free'],
       photo: PHOTOS.marketplace,
       icon: Store,
       open: actions.openMarket,
@@ -330,7 +330,7 @@ const AUDIENCES: Audience[] = [
     icon: Tag,
     steps: [
       { title: 'Create a free account', text: 'Any account can buy and sell on the Marketplace, whether you joined as a Customer or a Worker.' },
-      { title: 'List or browse', text: 'List a van, tractor, tools or workwear for £1 with up to 6 photos, live for 30 days. No commission when it sells, and browsing is free.' },
+      { title: 'List or browse', text: 'List a van, tractor, tools or workwear for £1 with up to 6 photos. It stays up until it sells, with no commission, and browsing is free.' },
       { title: 'Chat and agree', text: 'Message the seller in Chat, make an offer and arrange to see the item. You agree payment and collection together.' },
     ],
     cta: 'Open the Marketplace',

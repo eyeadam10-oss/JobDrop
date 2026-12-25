@@ -4,8 +4,8 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.10';
-export const TERMS_LAST_UPDATED = '24 December 2026';
+export const TERMS_VERSION = '1.11';
+export const TERMS_LAST_UPDATED = '25 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
 /** A list item: plain text, or a bold label followed by its text (with an optional link). */
@@ -135,7 +135,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
             ['What you post', 'Price', 'How long it stays live'],
             ['Quick Job', 'Free', 'Until someone picks it up, or 14 days'],
             ['Job Advert', '£5 per advert', '30 days'],
-            ['Marketplace item', '£1 per item', '30 days, or until you mark it as sold'],
+            ['Marketplace item', '£1 per item', 'Until it sells or you remove it'],
           ),
           p(
             `${VAT_SENTENCE} You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.`,
@@ -146,7 +146,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
           p('A Quick Job goes live as soon as you post it. To keep JobDrop free of spam, each account can post up to 10 Quick Jobs a day.'),
           p('A paid post goes live once payment is confirmed. You can edit a live post for free, but a new job or item needs a new post.'),
           p(
-            'In the last 3 days before a post ends, you can keep it up for longer: for free for a Quick Job, or by paying the same fee again for a Job Advert or Marketplace item. The new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
+            'A Marketplace item has no end date: it stays on the Marketplace until you mark it as sold or remove it, with nothing more to pay. In the last 3 days before a Quick Job or Job Advert ends, you can keep it up for longer: for free for a Quick Job, or by paying the same fee again for a Job Advert. The new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
           ),
           p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
           p('Refunds of posting fees are covered in section 9.4.'),

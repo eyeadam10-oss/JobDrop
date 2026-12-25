@@ -23,7 +23,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All items' },
 ];
 
-/** Where an item is: for sale now, sold, ended (its 30 days are up) or never paid for. */
+/** Where an item is: for sale now, sold, ended (only items listed with an end date, before supabase/019_market_until_sold.sql) or never paid for. */
 function itemState(listing: MarketListing): ItemState {
   const state = listingState(listing);
   if (state === 'draft') return 'draft';
