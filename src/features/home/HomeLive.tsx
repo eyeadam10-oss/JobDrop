@@ -23,8 +23,13 @@ interface Props {
 
 /** Real totals and charts from the database. Each one stays hidden until it passes its SHOW_STATS_FROM milestone. */
 export function HomeLive({ stats, statsLoaded, requests, adverts, listings, actions }: Props) {
-  // While Quick Jobs is hidden (Admin Control → Site sections), its tile, its trade chart and its posts are left out.
-  const quick = useSiteSections().isPublic('quick');
+  // While Quick Jobs is hidden (Admin Control → Site sections), its tile, its trade chart and its posts are left out;
+  // likewise the job adverts tile and posts while Job Adverts is hidden, and Market items while the Marketplace is.
+  const { isPublic } = useSiteSections();
+  const quick = isPublic('quick');
+  const jobs = isPublic('jobs');
+  const market = isPublic('market');
+  const tileCount = 2 + (quick ? 1 : 0) + (jobs ? 1 : 0);
   const [tilesRef, tilesInView] = useInView<HTMLDivElement>();
   const [chartsRef, chartsInView] = useInView<HTMLDivElement>();
   const loading = !statsLoaded;
@@ -46,7 +51,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, listings, acti
         />
       </Reveal>
 
-      <div ref={tilesRef} className={cx('mt-10 grid gap-4 sm:grid-cols-2', quick ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
+      <div ref={tilesRef} className={cx('mt-10 grid gap-4 sm:grid-cols-2', { 2: 'lg:grid-cols-2', 3: 'lg:grid-cols-3', 4: 'lg:grid-cols-4' }[tileCount])}>
         <StatTile
           label="Members"
           icon={Users}
@@ -77,6 +82,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, listings, acti
             loading={loading}
           />
         )}
+        {jobs && (
         <StatTile
           label="Jobs advertised"
           icon={BriefcaseBusiness}
@@ -91,6 +97,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, listings, acti
           play={tilesInView}
           loading={loading}
         />
+        )}
         <StatTile
           label="Visits"
           icon={Eye}
@@ -172,7 +179,7 @@ export function HomeLive({ stats, statsLoaded, requests, adverts, listings, acti
             </Panel>
 
             <Panel title="Latest activity" className="border-t">
-              <ActivityFeed requests={quick ? requests : []} adverts={adverts} listings={listings} actions={actions} />
+              <ActivityFeed requests={quick ? requests : []} adverts={jobs ? adverts : []} listings={market ? listings : []} actions={actions} />
             </Panel>
           </div>
         </div>

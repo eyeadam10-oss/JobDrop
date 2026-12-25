@@ -97,7 +97,9 @@ type SectionId = (typeof SECTIONS)[number]['id'];
 export default function GuidePage() {
   const { signedIn, openAuth } = useAuth();
   const { isPublic } = useSiteSections();
+  // A part the team has hidden (Admin Control → Site sections) is left out of the guide with it.
   const quick = isPublic('quick');
+  const jobs = isPublic('jobs');
   const [preparingPrint, setPreparingPrint] = useState(false);
   usePrintInLightColours();
 
@@ -262,15 +264,19 @@ export default function GuidePage() {
           <RoleColumn role="customer">
             <Bullets
               items={[
-                <>
-                  <Name>Advertise a Job</Name>: write your advert and pay {POSTING_FEES.advert.price}. It stays live {POSTING_FEES.advert.duration}.
-                </>,
-                <>
-                  <Name>My Adverts</Name>: see who applied, open their CVs and edit your advert for free.
-                </>,
-                <>
-                  <Name>Dashboard</Name> (under Job Adverts): look at live job adverts. You will not see an Apply Now button.
-                </>,
+                ...(jobs
+                  ? [
+                      <>
+                        <Name>Advertise a Job</Name>: write your advert and pay {POSTING_FEES.advert.price}. It stays live {POSTING_FEES.advert.duration}.
+                      </>,
+                      <>
+                        <Name>My Adverts</Name>: see who applied, open their CVs and edit your advert for free.
+                      </>,
+                      <>
+                        <Name>Dashboard</Name> (under Job Adverts): look at live job adverts. You will not see an Apply Now button.
+                      </>,
+                    ]
+                  : []),
                 ...(quick
                   ? [
                       <>
@@ -287,10 +293,14 @@ export default function GuidePage() {
           <RoleColumn role="worker">
             <Bullets
               items={[
-                <>
-                  <Name>Dashboard</Name> (under Job Adverts): open a job and press <Name>Apply Now</Name>. Add a CV or cover letter if the employer asks
-                  for one.
-                </>,
+                ...(jobs
+                  ? [
+                      <>
+                        <Name>Dashboard</Name> (under Job Adverts): open a job and press <Name>Apply Now</Name>. Add a CV or cover letter if the employer
+                        asks for one.
+                      </>,
+                    ]
+                  : []),
                 ...(quick
                   ? [
                       <>
@@ -301,9 +311,13 @@ export default function GuidePage() {
                 <>
                   <Name>My profile</Name>: show your trades, working days and photos of your work.
                 </>,
-                <>
-                  You will not see <Name>Advertise a Job</Name> or <Name>My Adverts</Name>.
-                </>,
+                ...(jobs
+                  ? [
+                      <>
+                        You will not see <Name>Advertise a Job</Name> or <Name>My Adverts</Name>.
+                      </>,
+                    ]
+                  : []),
               ]}
             />
           </RoleColumn>
@@ -347,6 +361,8 @@ export default function GuidePage() {
           />
         </PictureBeside>
 
+        {isPublic('market') && (
+          <>
         <SubHeading>Marketplace</SubHeading>
         <Picture image={IMAGES.market} />
         <Steps columns items={['Pick a type of item', 'Search or sort the list']} />
@@ -354,7 +370,11 @@ export default function GuidePage() {
           To sell, log in and open <Name>Marketplace</Name>, then <Name>Sell an item</Name>. It costs {POSTING_FEES.listing.price} to list an item, with
           no commission when it sells.
         </Note>
+          </>
+        )}
 
+        {isPublic('shop') && (
+          <>
         <SubHeading>JobDrop Shop</SubHeading>
         <Picture image={IMAGES.shop} />
         <Steps
@@ -366,6 +386,8 @@ export default function GuidePage() {
             </>,
           ]}
         />
+          </>
+        )}
       </Section>
 
       <Section id="guide-profile" number={7}>

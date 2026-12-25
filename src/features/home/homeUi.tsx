@@ -21,6 +21,8 @@ export interface HomeActions {
   sell: () => void;
   /** Open the JobDrop Shop. */
   openShop: () => void;
+  /** Open the first main page this visitor may open (Job Adverts, unless the team has hidden it). */
+  openDashboard: () => void;
   /** Open the full guide page (/guide). */
   openGuide: () => void;
   /** Open JobDrop Build (websites and tools for businesses). */

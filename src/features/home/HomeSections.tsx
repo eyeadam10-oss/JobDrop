@@ -62,13 +62,13 @@ export function HomeTicker({
   const allParts: TickerItem[] = [
     { label: 'Quick Jobs', detail: 'cleaners, builders, gardeners and more', icon: ClipboardList, open: actions.openBoard, section: 'quick' },
     { label: 'Find a worker', detail: 'profiles and photos of their work', icon: UserSearch, open: actions.findWorker, section: 'quick' },
-    { label: 'Job Adverts', detail: 'full-time, part-time and apprenticeships', icon: BriefcaseBusiness, open: actions.findWork },
-    { label: 'Marketplace', detail: 'vans, tools and workwear from local sellers', icon: Store, open: actions.openMarket },
-    { label: 'JobDrop Shop', detail: 'new and used work gear', icon: ShoppingBag, open: actions.openShop },
+    { label: 'Job Adverts', detail: 'full-time, part-time and apprenticeships', icon: BriefcaseBusiness, open: actions.findWork, section: 'jobs' },
+    { label: 'Marketplace', detail: 'vans, tools and workwear from local sellers', icon: Store, open: actions.openMarket, section: 'market' },
+    { label: 'JobDrop Shop', detail: 'new and used work gear', icon: ShoppingBag, open: actions.openShop, section: 'shop' },
     { label: 'JobDrop Build', detail: 'websites, business tools and spreadsheets', icon: Hammer, open: actions.openBuild, section: 'build' },
     { label: 'Ready-made tools', detail: 'business tools you can buy today', icon: Layers, open: actions.openBuild, section: 'build' },
-    { label: 'Chat', detail: 'message, agree a price, get it done', icon: MessageCircle, open: actions.openChat },
-    { label: 'Community', detail: 'posts, tips and group chats', icon: UsersRound, open: actions.openCommunity },
+    { label: 'Chat', detail: 'message, agree a price, get it done', icon: MessageCircle, open: actions.openChat, section: 'chat' },
+    { label: 'Community', detail: 'posts, tips and group chats', icon: UsersRound, open: actions.openCommunity, section: 'community' },
   ];
   const parts = allParts.filter((part) => !part.section || isPublic(part.section));
   const posts: (TickerItem & { time: string })[] = [
@@ -79,14 +79,14 @@ export function HomeTicker({
       open: actions.openBoard,
       time: request.createdAt,
     })),
-    ...adverts.map((advert) => ({
+    ...(isPublic('jobs') ? adverts : []).map((advert) => ({
       label: 'New job',
       detail: `${advert.title} · ${advert.location}`,
       icon: Sparkles,
       open: actions.findWork,
       time: advert.createdAt,
     })),
-    ...listings.map((listing) => ({
+    ...(isPublic('market') ? listings : []).map((listing) => ({
       label: 'For sale',
       detail: `${listing.title} · ${formatPrice(listing.price)}`,
       icon: Tag,
@@ -98,6 +98,7 @@ export function HomeTicker({
     .slice(0, parts.length);
   // One part of the site, then one new post, and so on.
   const items = parts.flatMap((part, index) => (posts[index] ? [part, posts[index]] : [part]));
+  if (items.length === 0) return null;
 
   return (
     <nav
@@ -182,6 +183,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       icon: BriefcaseBusiness,
       open: actions.findWork,
       openLabel: 'Open Job Adverts',
+      section: 'jobs',
     },
     {
       name: 'Marketplace',
@@ -193,6 +195,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       icon: Store,
       open: actions.openMarket,
       openLabel: 'Open the Marketplace',
+      section: 'market',
     },
     {
       name: 'JobDrop Shop',
@@ -205,6 +208,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       icon: ShoppingBag,
       open: actions.openShop,
       openLabel: 'Visit the Shop',
+      section: 'shop',
     },
     {
       name: 'JobDrop Build',
@@ -223,6 +227,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
   const services = allServices.filter((service) => !service.section || isPublic(service.section));
   // Two to a row on wide screens; an odd one out at the end takes the whole row, with its picture beside the text.
   const isWide = (index: number) => services.length % 2 === 1 && index === services.length - 1;
+  if (services.length === 0) return null;
 
   return (
     <section id="what" className={cx(sectionClass, 'scroll-mt-20 py-20 sm:py-24')}>
@@ -380,12 +385,16 @@ const WORK_WITHOUT_QUICK_JOBS: Audience['steps'] = [
 
 export function HowItWorks({ actions }: { actions: HomeActions }) {
   // While Quick Jobs is hidden (Admin Control → Site sections), "I need a hand" goes and "I want work" is about Job Adverts only.
-  const quick = useSiteSections().isPublic('quick');
-  const audiences = quick
-    ? AUDIENCES
-    : AUDIENCES.filter((option) => option.id !== 'help').map((option) => (option.id === 'work' ? { ...option, steps: WORK_WITHOUT_QUICK_JOBS } : option));
+  // A hidden Job Adverts takes "I am hiring" and "I want work" with it; a hidden Marketplace takes "Buying & selling".
+  const { isPublic } = useSiteSections();
+  const quick = isPublic('quick');
+  const shownFor: Record<AudienceId, boolean> = { help: quick, hire: isPublic('jobs'), work: isPublic('jobs'), trade: isPublic('market') };
+  const audiences = AUDIENCES.filter((option) => shownFor[option.id]).map((option) =>
+    option.id === 'work' && !quick ? { ...option, steps: WORK_WITHOUT_QUICK_JOBS } : option,
+  );
   const [chosen, setActive] = useState<AudienceId | null>(null);
-  const audience = audiences.find((option) => option.id === chosen) ?? audiences[0];
+  const audience = audiences.find((option) => option.id === chosen) ?? (audiences[0] as Audience | undefined);
+  if (!audience) return null;
   const active = audience.id;
   const runCta = { help: actions.getHelp, hire: actions.hire, work: actions.joinAsWorker, trade: actions.openMarket }[active];
 
@@ -466,12 +475,17 @@ export function HowItWorks({ actions }: { actions: HomeActions }) {
 export function ChatAndCommunity({ actions }: { actions: HomeActions }) {
   const { signedIn } = useAuth();
   // While Quick Jobs is hidden (Admin Control → Site sections), Chat is described with Marketplace items and profiles only.
-  const quick = useSiteSections().isPublic('quick');
+  // A hidden Chat or Community takes its card with it.
+  const { isPublic } = useSiteSections();
+  const quick = isPublic('quick');
+  const chat = isPublic('chat');
+  const community = isPublic('community');
 
-  const features = [
+  const allFeatures = [
     {
       icon: MessagesSquare,
       name: 'Chat',
+      shown: chat,
       tag: 'Private messages',
       text: quick
         ? 'Every quick job and Marketplace item comes with its own private chat. Only the two people in a chat can read it.'
@@ -486,6 +500,7 @@ export function ChatAndCommunity({ actions }: { actions: HomeActions }) {
     {
       icon: UsersRound,
       name: 'Community',
+      shown: community,
       tag: 'For JobDrop members',
       text: 'A friendly place for JobDrop members to show their work, swap tips and have a laugh together.',
       points: ['Share photos of your work, tips and news', 'Post memes and have a laugh', "Comment on and like other members' posts", 'Posts appear straight away, so keep it friendly'],
@@ -494,6 +509,14 @@ export function ChatAndCommunity({ actions }: { actions: HomeActions }) {
       action: actions.openCommunity,
     },
   ];
+  const features = allFeatures.filter((feature) => feature.shown);
+  if (features.length === 0) return null;
+  const intro =
+    chat && community
+      ? 'No need to swap numbers with strangers. Agree prices and details in Chat, and meet other local workers and businesses in the Community.'
+      : chat
+        ? 'No need to swap numbers with strangers. Agree prices and details in Chat, right here on JobDrop.'
+        : 'Meet other local workers and businesses in the Community: show your work, swap tips and have a laugh together.';
 
   return (
     <section id="connect" className={cx(sectionClass, 'scroll-mt-20 py-20 sm:py-24')}>
@@ -505,11 +528,11 @@ export function ChatAndCommunity({ actions }: { actions: HomeActions }) {
               Talk it through, <span className="italic text-accent-700 dark:text-accent-400">right here.</span>
             </>
           }
-          text="No need to swap numbers with strangers. Agree prices and details in Chat, and meet other local workers and businesses in the Community."
+          text={intro}
         />
       </Reveal>
 
-      <div className="mt-12 grid gap-6 lg:grid-cols-2">
+      <div className={cx('mt-12 grid gap-6', features.length > 1 && 'lg:grid-cols-2')}>
         {features.map((feature, index) => (
           <Reveal key={feature.name} delay={index * 120}>
             <article className="group flex h-full flex-col rounded-3xl border border-ink-200 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-accent-400/70 hover:shadow-xl dark:border-ink-800 dark:bg-ink-900 dark:hover:border-accent-500/50 sm:p-7">
@@ -700,10 +723,13 @@ export function TradesGallery({ actions }: { actions: HomeActions }) {
 
 export function JoinSection({ actions }: { actions: HomeActions }) {
   const { signedIn } = useAuth();
-  // While Quick Jobs is hidden (Admin Control → Site sections), the first path is about hiring only.
-  const quick = useSiteSections().isPublic('quick');
+  // While Quick Jobs is hidden (Admin Control → Site sections), the first path is about hiring only;
+  // a hidden Job Adverts (with Quick Jobs) takes the first two paths, and a hidden Marketplace the third.
+  const { isPublic } = useSiteSections();
+  const quick = isPublic('quick');
+  const work = quick || isPublic('jobs');
 
-  const paths = [
+  const allPaths = [
     quick
       ? {
           icon: HandHelping,
@@ -726,7 +752,7 @@ export function JoinSection({ actions }: { actions: HomeActions }) {
         ? 'Find quick jobs near you, apply for local roles and show when you are free.'
         : 'Apply for local roles and show employers your work on your profile.',
       button: signedIn ? 'Browse jobs' : 'Join as a Worker / Job seeker',
-      action: signedIn ? actions.findWork : actions.joinAsWorker,
+      action: signedIn ? (isPublic('jobs') ? actions.findWork : actions.openBoard) : actions.joinAsWorker,
     },
     {
       icon: Tag,
@@ -736,6 +762,7 @@ export function JoinSection({ actions }: { actions: HomeActions }) {
       action: actions.sell,
     },
   ];
+  const paths = allPaths.filter((_, index) => (index < 2 ? work : isPublic('market')));
 
   return (
     <section id="join" className={cx(sectionClass, 'scroll-mt-20 pb-20 sm:pb-24')}>

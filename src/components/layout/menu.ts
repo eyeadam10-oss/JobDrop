@@ -1,4 +1,4 @@
-// The site menu: its groups and pages, in order. AppSidebar draws it; the front page's quick guide
+// The site menu: its groups and pages, in order. AppSidebar draws it; the guide page (/guide)
 // shows it for each account type. Who sees which page is decided by canViewPage (auth/permissions.ts).
 import {
   BriefcaseBusiness,
@@ -13,7 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { canViewPage, type Viewer } from '@/auth/permissions';
-import type { SiteSection } from '@/features/sections/siteSections';
+import { sectionOfPage, type SiteSection } from '@/features/sections/siteSections';
 import type { Page } from '@/types';
 
 export type CountKey = 'requests' | 'adverts' | 'listings' | 'products' | 'basket' | 'unread' | 'groups';
@@ -62,6 +62,7 @@ export const MAIN_GROUPS: NavGroup[] = [
     id: 'job-adverts',
     title: 'Job Adverts',
     icon: BriefcaseBusiness,
+    section: 'jobs',
     items: [
       { page: 'jobs-dashboard', label: 'Dashboard', hint: 'Browse and apply', count: 'adverts' },
       { page: 'jobs-advertise', label: 'Advertise a Job', hint: 'Find staff to hire' },
@@ -72,6 +73,7 @@ export const MAIN_GROUPS: NavGroup[] = [
     id: 'marketplace',
     title: 'Marketplace',
     icon: Store,
+    section: 'market',
     items: [
       { page: 'market', label: 'Market', hint: 'Browse items for sale', count: 'listings' },
       { page: 'market-sell', label: 'Sell an item', hint: '£1 to list · no commission' },
@@ -82,6 +84,7 @@ export const MAIN_GROUPS: NavGroup[] = [
     id: 'shop',
     title: 'JobDrop Shop',
     icon: ShoppingBag,
+    section: 'shop',
     items: [
       { page: 'shop', label: 'Shop', hint: 'New and used work gear', count: 'products' },
       { page: 'shop-basket', label: 'Basket', hint: 'Pay securely by card', count: 'basket', alertOnly: true, alertLabel: 'in your basket' },
@@ -119,19 +122,28 @@ export const SYSTEM_ITEMS: NavItem[] = [
 
 export const HOME_ITEM: NavItem = { page: 'home', label: 'Home', icon: House };
 
-export type MenuGroup = NavGroup & { hidden: boolean };
+/** A page in the menu; hidden when it alone is hidden from everyone but the team (Chat, Community). */
+export type MenuItem = SubItem & { hidden: boolean };
+export type MenuGroup = Omit<NavGroup, 'items'> & { items: MenuItem[]; hidden: boolean };
 
 /**
  * The menu someone sees: the groups and pages their account may open. A part of the site the team
  * has hidden (Admin Control → Site sections) is left out for everyone but the team, who see it marked hidden.
  */
 export function menuFor(profile: Viewer, isPublic: (section: SiteSection) => boolean): { groups: MenuGroup[]; systemItems: NavItem[] } {
+  const isHidden = (section: SiteSection | null | undefined) => section !== null && section !== undefined && !isPublic(section);
   const groups = MAIN_GROUPS.filter((group) => !group.section || isPublic(group.section) || profile?.isAdmin)
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => canViewPage(item.page, profile, isPublic)),
-      hidden: group.section !== undefined && !isPublic(group.section),
-    }))
+    .map((group) => {
+      const hidden = isHidden(group.section);
+      return {
+        ...group,
+        // A page of a hidden group isn't marked again: the group already says Hidden.
+        items: group.items
+          .filter((item) => canViewPage(item.page, profile, isPublic))
+          .map((item) => ({ ...item, hidden: !hidden && isHidden(sectionOfPage(item.page)) })),
+        hidden,
+      };
+    })
     .filter((group) => group.items.length > 0);
   const systemItems = SYSTEM_ITEMS.filter((item) => canViewPage(item.page, profile));
   return { groups, systemItems };

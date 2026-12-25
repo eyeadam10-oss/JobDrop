@@ -12,16 +12,17 @@ export const otherRole = (role: MemberRole): MemberRole => (role === 'customer' 
 
 /** What each account type can do. A line tied to a part of the site the team has hidden is left out with it. */
 export const CAN_DO: { text: string; customer: boolean; worker: boolean; section?: SiteSection }[] = [
-  { text: `Advertise a job (${POSTING_FEES.advert.price} ${POSTING_FEES.advert.duration})`, customer: true, worker: false },
-  { text: 'See who applied to your adverts and open their CVs', customer: true, worker: false },
+  { text: `Advertise a job (${POSTING_FEES.advert.price} ${POSTING_FEES.advert.duration})`, customer: true, worker: false, section: 'jobs' },
+  { text: 'See who applied to your adverts and open their CVs', customer: true, worker: false, section: 'jobs' },
   { text: 'Post quick jobs for free', customer: true, worker: false, section: 'quick' },
   { text: 'Show your business name, logo and photos on your profile', customer: true, worker: false },
-  { text: 'Apply for jobs, with a CV or cover letter if the employer asks', customer: false, worker: true },
+  { text: 'Apply for jobs, with a CV or cover letter if the employer asks', customer: false, worker: true, section: 'jobs' },
   { text: 'Pick up quick jobs', customer: false, worker: true, section: 'quick' },
   { text: 'Show your trades, working days and photos of your work', customer: false, worker: true },
-  { text: `Buy and sell work gear (${POSTING_FEES.listing.price} to list an item, no commission)`, customer: true, worker: true },
-  { text: 'Buy from the JobDrop Shop', customer: true, worker: true },
-  { text: 'Use Chat, the Community and group chats', customer: true, worker: true },
+  { text: `Buy and sell work gear (${POSTING_FEES.listing.price} to list an item, no commission)`, customer: true, worker: true, section: 'market' },
+  { text: 'Buy from the JobDrop Shop', customer: true, worker: true, section: 'shop' },
+  { text: 'Message people in Chat', customer: true, worker: true, section: 'chat' },
+  { text: 'Post in the Community and join group chats', customer: true, worker: true, section: 'community' },
 ];
 
 export type PageNote = { text: string; quiet?: boolean };

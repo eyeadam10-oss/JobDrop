@@ -144,9 +144,9 @@ const PAGE_TITLES: Record<Page, string> = {
 /** The parts of JobDrop named in the footer; a part the team has hidden is left out. */
 const SITE_PARTS: { name: string; section?: SiteSection }[] = [
   { name: 'Quick Jobs', section: 'quick' },
-  { name: 'Job Adverts' },
-  { name: 'a Marketplace for work gear' },
-  { name: 'the JobDrop Shop' },
+  { name: 'Job Adverts', section: 'jobs' },
+  { name: 'a Marketplace for work gear', section: 'market' },
+  { name: 'the JobDrop Shop', section: 'shop' },
   { name: 'JobDrop Build', section: 'build' },
 ];
 /** The front page's title; the second while Quick Jobs is hidden (worker/seo.ts gives Google the same). */
@@ -398,6 +398,11 @@ export default function App() {
   };
 
   const openChat = (conversationId: string) => {
+    // While the team has Chat hidden (Admin Control → Site sections) the conversation is kept for later.
+    if (!canOpen('chat')) {
+      setInfo({ tone: 'green', message: "Sent. Chat is closed for a short while: you'll find this conversation there when it's back." });
+      return;
+    }
     setChatTarget(conversationId);
     navigate('chat');
   };
@@ -751,7 +756,7 @@ export default function App() {
             loaded={market.loaded}
             notSetUp={market.notSetUp}
             loadError={market.loadError}
-            onContact={contactSeller}
+            onContact={canOpen('chat') ? contactSeller : undefined}
             getPhone={market.getPhone}
             onRemove={market.removeListing}
             onReport={openReport}
@@ -904,10 +909,10 @@ export default function App() {
             key={profileTarget ?? 'none'}
             profile={members.profileOf(profileTarget)}
             loaded={members.loaded}
-            adverts={liveAdverts.filter((advert) => advert.posterId === profileTarget)}
+            adverts={canOpen('jobs-dashboard') ? liveAdverts.filter((advert) => advert.posterId === profileTarget) : []}
             backLabel={PROFILE_BACK[profileBack] ?? 'Back'}
             onBack={closeProfile}
-            onMessage={messageMember}
+            onMessage={canOpen('chat') ? messageMember : undefined}
             onEdit={() => navigateFromMenu('my-profile')}
             onPostJob={canOpen('local-post') ? () => navigateFromMenu('local-post') : undefined}
             onOpenAdvert={(advert) => openAdvert(advert.id)}
@@ -975,6 +980,9 @@ export default function App() {
         return null; // Rendered full-width below, without the sidebar.
     }
   };
+
+  /** The parts of JobDrop named in the footer, without those the team has hidden. */
+  const footerParts = SITE_PARTS.filter((part) => !part.section || sections.isPublic(part.section)).map((part) => part.name);
 
   const feedback = (
     <>
@@ -1089,7 +1097,7 @@ export default function App() {
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">
             JobDrop
           </button>{' '}
-          · {joinWithAnd(SITE_PARTS.filter((part) => !part.section || sections.isPublic(part.section)).map((part) => part.name))} ·{' '}
+          {footerParts.length > 0 && <> · {joinWithAnd(footerParts)}</>} ·{' '}
           <button type="button" onClick={() => navigateFromMenu('guide')} className="underline-offset-2 hover:text-accent-700 hover:underline dark:hover:text-accent-400">
             Quick guide
           </button>

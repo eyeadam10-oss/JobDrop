@@ -39,8 +39,8 @@ interface Props {
   adverts: JobAdvert[];
   backLabel: string;
   onBack: () => void;
-  /** Sends the first message and opens the chat. */
-  onMessage: (memberId: string, note: string) => Promise<void>;
+  /** Sends the first message and opens the chat. Missing while Chat is hidden from everyone (Admin Control → Site sections). */
+  onMessage?: (memberId: string, note: string) => Promise<void>;
   onEdit: () => void;
   /** Missing while Quick Jobs is hidden from everyone (Admin Control → Site sections). */
   onPostJob?: () => void;
@@ -189,7 +189,7 @@ export default function ProfilePage({ profile, loaded, adverts, backLabel, onBac
         </div>
       </section>
 
-      {!isMine && isOpenForWork(profile) && <MessageBox profile={profile} name={profile.isBusiness ? name : first} onMessage={onMessage} />}
+      {!isMine && isOpenForWork(profile) && onMessage && <MessageBox profile={profile} name={profile.isBusiness ? name : first} onMessage={onMessage} />}
 
       {profile.about && (
         <section className={cx(cardClass, 'p-5 sm:p-7')}>

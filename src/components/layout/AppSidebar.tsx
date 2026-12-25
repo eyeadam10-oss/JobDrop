@@ -6,7 +6,7 @@ import { ROLE_LABELS } from '@/constants';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
-import { HOME_ITEM, MAIN_GROUPS, SYSTEM_ITEMS, menuFor, type CountKey, type NavGroup, type NavItem, type SubItem } from './menu';
+import { HOME_ITEM, MAIN_GROUPS, SYSTEM_ITEMS, menuFor, type CountKey, type MenuGroup, type MenuItem, type NavGroup, type NavItem } from './menu';
 import type { Page, Profile } from '@/types';
 
 
@@ -227,7 +227,7 @@ function TopLink({ item, active, onSelect }: { item: NavItem; active: boolean; o
 }
 
 interface GroupProps {
-  group: NavGroup;
+  group: MenuGroup;
   page: Page;
   counts: Record<CountKey, number>;
   /** Hidden from everyone but the team (Admin Control → Site sections). */
@@ -256,14 +256,7 @@ function NavGroupSection({ group, page, counts, hidden, open, onToggle, onSelect
       >
         <group.icon className={cx('h-4 w-4 shrink-0', holdsPage ? 'text-accent-700 dark:text-accent-400' : 'text-ink-400 dark:text-ink-500')} />
         <span className={cx('flex-1 truncate', holdsPage && 'font-semibold')}>{group.title}</span>
-        {hidden && (
-          <span
-            className="rounded-full bg-ink-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500 dark:bg-ink-800 dark:text-ink-400"
-            title="Only the JobDrop team sees this. Show it to everyone in Admin Control → Site sections."
-          >
-            Hidden
-          </span>
-        )}
+        {hidden && <HiddenTag />}
         {hiddenAlerts > 0 && <CountBadge count={hiddenAlerts} label={`${hiddenAlerts} ${alertLabel}`} />}
         <ChevronRight
           aria-hidden="true"
@@ -292,7 +285,7 @@ function NavGroupSection({ group, page, counts, hidden, open, onToggle, onSelect
   );
 }
 
-function SubLink({ item, active, counts, onSelect }: { item: SubItem; active: boolean; counts: Record<CountKey, number>; onSelect: (page: Page) => void }) {
+function SubLink({ item, active, counts, onSelect }: { item: MenuItem; active: boolean; counts: Record<CountKey, number>; onSelect: (page: Page) => void }) {
   const count = item.count ? counts[item.count] : 0;
   const showCount = item.count !== undefined && (!item.alertOnly || count > 0);
 
@@ -310,8 +303,21 @@ function SubLink({ item, active, counts, onSelect }: { item: SubItem; active: bo
           {item.hint}
         </span>
       </span>
+      {item.hidden && <HiddenTag />}
       {showCount && <CountBadge count={count} label={item.alertOnly ? `${count} ${item.alertLabel ?? 'unread'}` : undefined} />}
     </button>
+  );
+}
+
+/** Only the team sees this part of the menu (Admin Control → Site sections). */
+function HiddenTag() {
+  return (
+    <span
+      className="shrink-0 rounded-full bg-ink-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ink-500 dark:bg-ink-800 dark:text-ink-400"
+      title="Only the JobDrop team sees this. Show it to everyone in Admin Control → Site sections."
+    >
+      Hidden
+    </span>
   );
 }
 

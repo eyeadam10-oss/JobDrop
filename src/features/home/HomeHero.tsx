@@ -21,8 +21,17 @@ interface Props {
 
 export function HomeHero({ requests, adverts, listings, stats, loading, actions }: Props) {
   const [query, setQuery] = useState('');
-  // While Quick Jobs is hidden (Admin Control → Site sections), the hero leads with jobs and the Market instead.
-  const quick = useSiteSections().isPublic('quick');
+  // While Quick Jobs is hidden (Admin Control → Site sections), the hero leads with jobs and the Market instead;
+  // a hidden Job Adverts or Marketplace takes its search, buttons and card with it.
+  const { isPublic } = useSiteSections();
+  const quick = isPublic('quick');
+  const jobs = isPublic('jobs');
+  const market = isPublic('market');
+  const secondButton = quick
+    ? { label: 'Get local help', onClick: actions.getHelp }
+    : market
+      ? { label: 'Browse the Market', onClick: actions.openMarket }
+      : null;
   const members = stats && stats.members >= SHOW_STATS_FROM.members ? stats.members : null;
 
   const search = (event: FormEvent<HTMLFormElement>) => {
@@ -53,6 +62,7 @@ export function HomeHero({ requests, adverts, listings, stats, loading, actions 
               : 'JobDrop connects local businesses with people looking for work, and tradespeople with the vans, tools and workwear they need. Find your next role, advertise a job, or buy and sell work gear with no commission.'}
           </p>
 
+          {jobs && (
           <form onSubmit={search} role="search" className="mt-8 flex max-w-xl items-center gap-2 rounded-2xl border border-ink-200 bg-white p-2 shadow-xl shadow-ink-900/5 transition focus-within:border-accent-500 dark:border-ink-700 dark:bg-ink-900 dark:shadow-black/30">
             <Search className="ml-2 h-5 w-5 shrink-0 text-ink-400" />
             <input
@@ -67,27 +77,38 @@ export function HomeHero({ requests, adverts, listings, stats, loading, actions 
               Search
             </button>
           </form>
+          )}
 
-          <div className="mt-5 flex flex-wrap gap-3">
-            <button type="button" onClick={actions.findWork} className={cx(primaryButtonClass, 'group rounded-xl px-5 py-3 text-sm')}>
-              Find work <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
-            </button>
-            <button type="button" onClick={quick ? actions.getHelp : actions.openMarket} className={cx(secondaryButtonClass, 'rounded-xl px-5 py-3 text-sm')}>
-              {quick ? 'Get local help' : 'Browse the Market'}
-            </button>
-          </div>
+          {(jobs || secondButton) && (
+            <div className={cx('flex flex-wrap gap-3', jobs ? 'mt-5' : 'mt-8')}>
+              {jobs && (
+                <button type="button" onClick={actions.findWork} className={cx(primaryButtonClass, 'group rounded-xl px-5 py-3 text-sm')}>
+                  Find work <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                </button>
+              )}
+              {secondButton && (
+                <button
+                  type="button"
+                  onClick={secondButton.onClick}
+                  className={cx(jobs ? secondaryButtonClass : primaryButtonClass, 'rounded-xl px-5 py-3 text-sm')}
+                >
+                  {secondButton.label}
+                </button>
+              )}
+            </div>
+          )}
 
           <ul className="mt-10 flex flex-wrap gap-2.5" aria-label="JobDrop at a glance">
             {quick && <FactChip icon={Wrench}>{TRADES.length} local trades</FactChip>}
-            <FactChip icon={BriefcaseBusiness}>Full &amp; part-time roles</FactChip>
-            <FactChip icon={Store}>Buy &amp; sell work gear</FactChip>
+            {jobs && <FactChip icon={BriefcaseBusiness}>Full &amp; part-time roles</FactChip>}
+            {market && <FactChip icon={Store}>Buy &amp; sell work gear</FactChip>}
             <FactChip icon={ShieldCheck}>Reviews checked by our team</FactChip>
             <FactChip icon={BadgeCheck}>Free to join</FactChip>
             {members !== null && <FactChip icon={Users}>{formatCount(members)} members</FactChip>}
           </ul>
         </div>
 
-        <HeroCollage request={requests[0]} advert={adverts[0]} listing={listings[0]} quick={quick} loading={loading} actions={actions} />
+        <HeroCollage request={requests[0]} advert={adverts[0]} listing={listings[0]} quick={quick} jobs={jobs} market={market} loading={loading} actions={actions} />
       </div>
     </section>
   );
@@ -110,6 +131,8 @@ function HeroCollage({
   advert,
   listing,
   quick,
+  jobs,
+  market,
   loading,
   actions,
 }: {
@@ -118,6 +141,9 @@ function HeroCollage({
   listing?: MarketListing;
   /** Quick Jobs is shown to everyone; when not, the first card shows the newest Market item instead. */
   quick: boolean;
+  /** Job Adverts and the Marketplace are shown to everyone; a hidden one takes its card with it. */
+  jobs: boolean;
+  market: boolean;
   loading: boolean;
   actions: HomeActions;
 }) {
@@ -141,7 +167,7 @@ function HeroCollage({
           title={request ? `${TRADE_STYLES[request.trade].icon} ${request.trade} needed` : 'No quick jobs yet'}
           detail={request ? `${request.location} · ${timeAgo(request.createdAt)}` : 'Post the first one in your area →'}
         />
-      ) : (
+      ) : market ? (
         <LiveCard
           className="left-0 top-[6%] animate-float"
           eyebrow="Newest on the Market"
@@ -151,7 +177,8 @@ function HeroCollage({
           title={listing ? listing.title : 'No items for sale yet'}
           detail={listing ? `${formatPrice(listing.price)} · ${listing.location}` : 'Sell yours for £1, no commission →'}
         />
-      )}
+      ) : null}
+      {jobs && (
       <LiveCard
         className="bottom-[8%] right-0 animate-float [animation-delay:-3s]"
         eyebrow="Newest role"
@@ -161,6 +188,7 @@ function HeroCollage({
         title={advert ? advert.title : 'No roles advertised yet'}
         detail={advert ? `${advert.employer} · ${advert.location}` : 'Hiring? Advertise a job →'}
       />
+      )}
     </div>
   );
 }

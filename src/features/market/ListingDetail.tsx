@@ -16,8 +16,8 @@ import { ProfileName } from '@/features/profiles/ProfileName';
 interface Props {
   listing: MarketListing;
   onClose: () => void;
-  /** Starts (or continues) a chat with the seller, then opens it. */
-  onContact: (listingId: string, note: string) => Promise<void>;
+  /** Starts (or continues) a chat with the seller, then opens it. Missing while Chat is hidden from everyone. */
+  onContact?: (listingId: string, note: string) => Promise<void>;
   getPhone: (listingId: string) => Promise<string | null>;
   onRemove: (listingId: string) => Promise<void>;
   onReport: (targetName: string) => void;
@@ -103,10 +103,10 @@ export default function ListingDetail({ listing, onClose, onContact, getPhone, o
               </div>
             ) : signedIn ? (
               <>
-                <ContactSeller listing={listing} onContact={onContact} />
+                {onContact && <ContactSeller listing={listing} onContact={onContact} />}
                 {listing.showPhone && <PhoneReveal listingId={listing.id} getPhone={getPhone} />}
               </>
-            ) : (
+            ) : onContact ? (
               <button
                 type="button"
                 onClick={() => openAuth('login', 'Log in or create an account to message sellers on the Marketplace.')}
@@ -114,7 +114,7 @@ export default function ListingDetail({ listing, onClose, onContact, getPhone, o
               >
                 <LogIn className="h-4 w-4" /> Log in to message the seller
               </button>
-            )}
+            ) : null}
 
             <p className="flex items-start gap-2 text-xs text-ink-500 dark:text-ink-400">
               <ShieldAlert className="mt-px h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
@@ -137,7 +137,7 @@ export default function ListingDetail({ listing, onClose, onContact, getPhone, o
   );
 }
 
-function ContactSeller({ listing, onContact }: { listing: MarketListing; onContact: Props['onContact'] }) {
+function ContactSeller({ listing, onContact }: { listing: MarketListing; onContact: NonNullable<Props['onContact']> }) {
   const [note, setNote] = useState('Hi, is this still available?');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

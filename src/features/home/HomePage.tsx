@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { LayoutDashboard, LogIn, UserPlus, Wrench } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
-import { canPost } from '@/auth/permissions';
+import { canPost, canViewPage } from '@/auth/permissions';
 import { primaryButtonClass } from '@/components/ui/styles';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { useSiteContent } from '@/hooks/useSiteContent';
@@ -29,6 +29,9 @@ const NAV_LINKS = [
   { id: 'reviews', label: 'Reviews' },
 ];
 
+/** Where "Open dashboard" goes: the first of these the visitor may open (a part the team has hidden is skipped). */
+const DASHBOARD_PAGES: Page[] = ['jobs-dashboard', 'local-board', 'market', 'shop', 'community', 'my-profile'];
+
 interface Props {
   requests: ServiceRequest[];
   adverts: JobAdvert[];
@@ -44,8 +47,16 @@ interface Props {
 export default function HomePage({ requests, adverts, listings, loading, onNavigate, onOpenTrade, onSearchJobs }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
   // Parts the team has hidden (Admin Control → Site sections) are left off the front page, for the team too, so they see what visitors see.
-  const quick = useSiteSections().isPublic('quick');
+  const { isPublic } = useSiteSections();
+  const quick = isPublic('quick');
   const site = useSiteContent(profile?.id ?? null);
+  // A front page section with nothing left in it (every part it shows is hidden) leaves the top bar too.
+  const shownLinks: Record<string, boolean> = {
+    what: (['quick', 'jobs', 'market', 'shop', 'build'] as const).some((section) => isPublic(section)),
+    how: quick || isPublic('jobs') || isPublic('market'),
+    connect: isPublic('chat') || isPublic('community'),
+    trades: quick,
+  };
   const [reviewOpen, setReviewOpen] = useState(false);
 
   const actions: HomeActions = {
@@ -73,6 +84,7 @@ export default function HomePage({ requests, adverts, listings, loading, onNavig
     openShop: () => onNavigate('shop'),
     openBuild: () => onNavigate('build'),
     openGuide: () => onNavigate('guide'),
+    openDashboard: () => onNavigate(DASHBOARD_PAGES.find((page) => canViewPage(page, profile, isPublic)) ?? 'home'),
     openChat: () => {
       if (signedIn) onNavigate('chat');
       else openAuth('login', 'Log in or create a free account to chat with customers, workers and sellers.');
@@ -93,7 +105,12 @@ export default function HomePage({ requests, adverts, listings, loading, onNavig
   return (
     <div className="app-backdrop min-h-screen">
       <WorkInProgressNotice />
-      <HomeNav signedIn={signedIn} quick={quick} onOpenDashboard={() => onNavigate('jobs-dashboard')} onOpenGuide={actions.openGuide} />
+      <HomeNav
+        signedIn={signedIn}
+        links={NAV_LINKS.filter((link) => shownLinks[link.id] ?? true)}
+        onOpenDashboard={actions.openDashboard}
+        onOpenGuide={actions.openGuide}
+      />
 
       <main>
         <HomeHero requests={requests} adverts={adverts} listings={listings} stats={site.stats} loading={loading} actions={actions} />
@@ -137,12 +154,13 @@ function WorkInProgressNotice() {
 
 function HomeNav({
   signedIn,
-  quick,
+  links,
   onOpenDashboard,
   onOpenGuide,
 }: {
   signedIn: boolean;
-  quick: boolean;
+  /** The front page's sections, without those of parts the team has hidden. */
+  links: typeof NAV_LINKS;
   onOpenDashboard: () => void;
   onOpenGuide: () => void;
 }) {
@@ -170,7 +188,7 @@ function HomeNav({
         </button>
 
         <ul className="hidden items-center gap-1 lg:flex">
-          {NAV_LINKS.filter((link) => quick || link.id !== 'trades').map((link) => (
+          {links.map((link) => (
             <li key={link.id}>
               <button
                 type="button"
@@ -223,11 +241,19 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
   const { isPublic } = useSiteSections();
   const parts = [
     isPublic('quick') && 'Quick Jobs for help around the home',
-    'Job Adverts for jobs with local employers',
-    'a Marketplace for buying and selling work gear',
-    'the JobDrop Shop',
+    isPublic('jobs') && 'Job Adverts for jobs with local employers',
+    isPublic('market') && 'a Marketplace for buying and selling work gear',
+    isPublic('shop') && 'the JobDrop Shop',
     isPublic('build') && 'JobDrop Build for business websites, tools and spreadsheets',
   ].filter((part): part is string => typeof part === 'string');
+  const keepInTouch = [isPublic('chat') && 'Chat', isPublic('community') && 'the Community'].filter((part): part is string => typeof part === 'string');
+  const blurb = [
+    parts.length > 0 && `${joinWithAnd(parts).replace(/^./, (letter) => letter.toUpperCase())}.`,
+    keepInTouch.length > 0 &&
+      `${joinWithAnd(keepInTouch).replace(/^./, (letter) => letter.toUpperCase())} ${keepInTouch.length > 1 ? 'keep' : 'keeps'} everyone in touch.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
   const linkClass = 'text-sm text-ink-600 transition hover:text-accent-700 dark:text-ink-300 dark:hover:text-accent-400';
 
   return (
@@ -239,7 +265,7 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
             <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">
-            {joinWithAnd(parts)}. Chat and the Community keep everyone in touch.
+            {blurb}
           </p>
         </div>
         <div>
@@ -252,21 +278,27 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
                 </button>
               </li>
             )}
-            <li>
-              <button type="button" onClick={actions.findWork} className={linkClass}>
-                Job Adverts
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={actions.openMarket} className={linkClass}>
-                Marketplace
-              </button>
-            </li>
-            <li>
-              <button type="button" onClick={actions.openShop} className={linkClass}>
-                JobDrop Shop
-              </button>
-            </li>
+            {isPublic('jobs') && (
+              <li>
+                <button type="button" onClick={actions.findWork} className={linkClass}>
+                  Job Adverts
+                </button>
+              </li>
+            )}
+            {isPublic('market') && (
+              <li>
+                <button type="button" onClick={actions.openMarket} className={linkClass}>
+                  Marketplace
+                </button>
+              </li>
+            )}
+            {isPublic('shop') && (
+              <li>
+                <button type="button" onClick={actions.openShop} className={linkClass}>
+                  JobDrop Shop
+                </button>
+              </li>
+            )}
             {isPublic('build') && (
               <li>
                 <button type="button" onClick={actions.openBuild} className={linkClass}>
@@ -274,11 +306,13 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
                 </button>
               </li>
             )}
-            <li>
-              <button type="button" onClick={actions.openCommunity} className={linkClass}>
-                Community
-              </button>
-            </li>
+            {isPublic('community') && (
+              <li>
+                <button type="button" onClick={actions.openCommunity} className={linkClass}>
+                  Community
+                </button>
+              </li>
+            )}
             <li>
               <button type="button" onClick={() => scrollToId('reviews')} className={linkClass}>
                 Reviews
@@ -306,7 +340,7 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
           <ul className="mt-3 space-y-2">
             {signedIn ? (
               <li>
-                <button type="button" onClick={actions.findWork} className={linkClass}>
+                <button type="button" onClick={actions.openDashboard} className={linkClass}>
                   Open dashboard
                 </button>
               </li>

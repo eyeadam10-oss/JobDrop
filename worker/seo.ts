@@ -88,12 +88,15 @@ const STATIC_PAGES: Record<string, { title: string; description: string }> = {
 const PRIVATE_PATHS = new Set(['/admin', '/build/purchases']);
 
 /**
- * The pages of each part of the site the team can hide (supabase/020_site_sections.sql, src/features/sections/siteSections.ts).
+ * The pages of each part of the site the team can hide (supabase/020 and 023, src/features/sections/siteSections.ts).
  * While a part is hidden, its pages are left out of the sitemap and kept out of search results.
  */
 const SECTION_PATHS: { section: string; pattern: RegExp }[] = [
   { section: 'quick', pattern: /^\/(quick-jobs|workers)$/ },
   { section: 'build', pattern: new RegExp(`^/build(/ready(/${UUID})?|/contact)?$`) },
+  { section: 'jobs', pattern: new RegExp(`^/jobs(/${UUID})?$`) },
+  { section: 'market', pattern: new RegExp(`^/market(/${UUID})?$`) },
+  { section: 'shop', pattern: /^\/shop$/ },
 ];
 
 /** The front page while Quick Jobs is hidden: no promise of local help around the home. */

@@ -27,7 +27,8 @@ interface Props {
   loaded: boolean;
   notSetUp: boolean;
   loadError: string;
-  onContact: (listingId: string, note: string) => Promise<void>;
+  /** Missing while Chat is hidden from everyone (Admin Control → Site sections). */
+  onContact?: (listingId: string, note: string) => Promise<void>;
   getPhone: (listingId: string) => Promise<string | null>;
   onRemove: (listingId: string) => Promise<void>;
   onReport: (targetName: string) => void;

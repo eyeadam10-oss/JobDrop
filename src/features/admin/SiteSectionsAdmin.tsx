@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { EyeOff, Globe2, ToggleLeft } from 'lucide-react';
+import { CalendarPlus, EyeOff, Globe2, ToggleLeft } from 'lucide-react';
 import { FormError } from '@/components/ui/Field';
 import { SITE_SECTIONS, useSiteSections, type SiteSection } from '@/features/sections/siteSections';
 import { cx, errorMessage, timeAgo } from '@/lib/utils';
 import { EmptyHub } from './AdminHubs';
 
-/** Admin Control → Staff → Site sections: show Quick Jobs or JobDrop Build to everyone, or keep them for the team only. */
+/** Admin Control → Staff → Site sections: show each part of the site to everyone, or keep it for the team only (e.g. while it is being fixed). */
 export function SiteSectionsHub() {
   const api = useSiteSections();
   const [busy, setBusy] = useState<SiteSection | null>(null);
   const [error, setError] = useState('');
+  const [done, setDone] = useState('');
 
   if (api.notSetUp) {
     return <EmptyHub icon={ToggleLeft} text="The switches aren't set up in the database yet, so everything is shown. Run supabase/020_site_sections.sql in Supabase." />;
@@ -19,8 +20,16 @@ export function SiteSectionsHub() {
   const change = async (section: SiteSection, visible: boolean) => {
     setBusy(section);
     setError('');
+    setDone('');
     try {
-      await api.setVisible(section, visible);
+      const extended = await api.setVisible(section, visible);
+      if (section === 'jobs' && visible) {
+        setDone(
+          extended === 0
+            ? 'Job Adverts is shown again. No paid adverts were live while it was hidden, so no end dates changed.'
+            : `Job Adverts is shown again. ${extended === 1 ? '1 paid advert gets' : `${extended} paid adverts get`} the hidden time added to its end date.`,
+        );
+      }
     } catch (problem) {
       setError(errorMessage(problem));
     } finally {
@@ -31,11 +40,18 @@ export function SiteSectionsHub() {
   return (
     <div className="space-y-4">
       <p className="text-sm leading-relaxed text-ink-600 dark:text-ink-300">
-        A hidden part leaves the menu, the front page and Google for everyone else. You and the rest of the team still see it in the menu,
-        marked <span className="font-semibold">Hidden</span>, and can use it as normal. Nothing posted there is deleted. Visitors see a change the
-        next time they open JobDrop.
+        Hide a part while you fix something in it, then show it again. A hidden part leaves the menu, the front page and Google for everyone
+        else. You and the rest of the team still see it in the menu, marked <span className="font-semibold">Hidden</span>, and can use it as
+        normal. Nothing posted there is deleted, and people can still open what they posted or bought from the links in their emails. Visitors
+        see a change the next time they open JobDrop. My profile and Settings always stay open.
       </p>
       <FormError message={error} />
+      {done && (
+        <p role="status" className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
+          <CalendarPlus className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {done}
+        </p>
+      )}
       <ul className="space-y-3">
         {SITE_SECTIONS.map((section) => {
           const state = api.sections[section.id];
@@ -59,6 +75,7 @@ export function SiteSectionsHub() {
                   {section.name}
                 </p>
                 <p className="mt-1 text-sm leading-relaxed text-ink-500 dark:text-ink-400">{section.includes}</p>
+                {section.note && <p className="mt-1 text-sm leading-relaxed text-ink-500 dark:text-ink-400">{section.note}</p>}
                 <p className={cx('mt-2 text-xs font-semibold', shown ? 'text-emerald-700 dark:text-emerald-400' : 'text-ink-500 dark:text-ink-400')}>
                   {shown ? 'Shown to everyone' : 'Hidden: only the JobDrop team sees it'}
                   {state.updatedAt && ` · changed ${timeAgo(state.updatedAt)}`}
