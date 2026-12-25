@@ -23,6 +23,7 @@
       "/profile/*",
       "/terms",
       "/privacy",
+      "/guide",
       "/admin",
       "/robots.txt",
       "/sitemap.xml"
