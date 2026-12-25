@@ -37,6 +37,13 @@ export const ROLE_DESCRIPTIONS: Record<Role, string> = {
   staff: 'Run JobDrop from Admin Control.',
 };
 
+/** The same while Quick Jobs is hidden (Admin Control → Site sections). */
+export const ROLE_DESCRIPTIONS_WITHOUT_QUICK_JOBS: Record<Role, string> = {
+  customer: 'Advertise jobs and hire people.',
+  worker: 'Find work and apply for advertised jobs.',
+  staff: 'Run JobDrop from Admin Control.',
+};
+
 /** The address of the staff login page. */
 export const STAFF_PATH = '/admin';
 

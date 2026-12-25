@@ -1,133 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import {
-  BriefcaseBusiness,
-  ChevronRight,
-  Hammer,
-  House,
-  LogIn,
-  LogOut,
-  Megaphone,
-  Menu,
-  MessagesSquare,
-  Settings,
-  ShieldCheck,
-  ShoppingBag,
-  Store,
-  UserPlus,
-  X,
-  type LucideIcon,
-} from 'lucide-react';
+import { ChevronRight, LogIn, LogOut, Menu, UserPlus, X } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
-import { canViewPage } from '@/auth/permissions';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { ROLE_LABELS } from '@/constants';
-import { useSiteSections, type SiteSection } from '@/features/sections/siteSections';
+import { useSiteSections } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
+import { HOME_ITEM, MAIN_GROUPS, SYSTEM_ITEMS, menuFor, type CountKey, type NavGroup, type NavItem, type SubItem } from './menu';
 import type { Page, Profile } from '@/types';
 
-type CountKey = 'requests' | 'adverts' | 'listings' | 'products' | 'basket' | 'unread' | 'groups';
-
-interface NavItem {
-  page: Page;
-  label: string;
-  icon: LucideIcon;
-}
-
-interface SubItem {
-  page: Page;
-  label: string;
-  /** Small second line under the label. */
-  hint: string;
-  count?: CountKey;
-  /** Show the count only when there is something new, as an alert. */
-  alertOnly?: boolean;
-  /** What the alert count means, for screen readers: "unread" unless given. */
-  alertLabel?: string;
-}
-
-interface NavGroup {
-  id: string;
-  title: string;
-  icon: LucideIcon;
-  items: SubItem[];
-  /** The part of the site the team can hide (Admin Control → Site sections): then only the team sees this group. */
-  section?: SiteSection;
-}
-
-const MAIN_GROUPS: NavGroup[] = [
-  {
-    id: 'quick-jobs',
-    title: 'Quick Jobs',
-    icon: Megaphone,
-    section: 'quick',
-    items: [
-      { page: 'local-board', label: 'Dashboard', hint: 'Find jobs to pick up', count: 'requests' },
-      { page: 'local-post', label: 'Post a Quick Job', hint: 'Get help from local pros' },
-      { page: 'my-quick-jobs', label: 'My Quick Jobs', hint: 'Your jobs and edits' },
-      { page: 'workers', label: 'Find a worker', hint: 'Local pros and their work' },
-    ],
-  },
-  {
-    id: 'job-adverts',
-    title: 'Job Adverts',
-    icon: BriefcaseBusiness,
-    items: [
-      { page: 'jobs-dashboard', label: 'Dashboard', hint: 'Browse and apply', count: 'adverts' },
-      { page: 'jobs-advertise', label: 'Advertise a Job', hint: 'Find staff to hire' },
-      { page: 'my-adverts', label: 'My Adverts', hint: 'Edits and applicants' },
-    ],
-  },
-  {
-    id: 'marketplace',
-    title: 'Marketplace',
-    icon: Store,
-    items: [
-      { page: 'market', label: 'Market', hint: 'Browse items for sale', count: 'listings' },
-      { page: 'market-sell', label: 'Sell an item', hint: '£1 to list · no commission' },
-      { page: 'my-listings', label: 'My Listings', hint: 'Drafts, edits and sold' },
-    ],
-  },
-  {
-    id: 'shop',
-    title: 'JobDrop Shop',
-    icon: ShoppingBag,
-    items: [
-      { page: 'shop', label: 'Shop', hint: 'New and used work gear', count: 'products' },
-      { page: 'shop-basket', label: 'Basket', hint: 'Pay securely by card', count: 'basket', alertOnly: true, alertLabel: 'in your basket' },
-      { page: 'my-orders', label: 'My Orders', hint: 'Track what you bought' },
-    ],
-  },
-  {
-    id: 'build',
-    title: 'JobDrop Build',
-    icon: Hammer,
-    section: 'build',
-    items: [
-      { page: 'build', label: 'What we build', hint: 'Websites, tools and spreadsheets' },
-      { page: 'build-ready', label: 'Ready-made', hint: 'Products you can buy now' },
-      { page: 'build-contact', label: 'Message the team', hint: 'Tell us what you need' },
-      { page: 'build-purchases', label: 'My purchases', hint: 'Orders and downloads' },
-    ],
-  },
-  {
-    id: 'communication',
-    title: 'Communication',
-    icon: MessagesSquare,
-    items: [
-      { page: 'chat', label: 'Chat', hint: 'Messages and offers', count: 'unread', alertOnly: true },
-      { page: 'community', label: 'Community', hint: 'Posts and group chats', count: 'groups', alertOnly: true, alertLabel: 'new group messages' },
-      { page: 'my-profile', label: 'My profile', hint: 'Who you are and your work' },
-    ],
-  },
-];
-
-const SYSTEM_ITEMS: NavItem[] = [
-  { page: 'settings', label: 'Settings', icon: Settings },
-  { page: 'admin', label: 'Admin Control', icon: ShieldCheck },
-];
-
-const HOME_ITEM: NavItem = { page: 'home', label: 'Home', icon: House };
 
 /** The name of each page for the mobile top bar, e.g. "Quick Jobs · Dashboard". */
 const PAGE_LABELS = new Map<Page, string>([
@@ -235,14 +116,7 @@ function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpen
   const [toggles, setToggles] = useState<Record<string, GroupToggle>>({});
   const { isPublic } = useSiteSections();
   // A hidden part of the site leaves the menu for everyone but the team, who see it marked "Hidden".
-  const groups = MAIN_GROUPS.filter((group) => !group.section || isPublic(group.section) || profile?.isAdmin)
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((item) => canViewPage(item.page, profile, isPublic)),
-      hidden: group.section !== undefined && !isPublic(group.section),
-    }))
-    .filter((group) => group.items.length > 0);
-  const systemItems = SYSTEM_ITEMS.filter((item) => canViewPage(item.page, profile));
+  const { groups, systemItems } = menuFor(profile, isPublic);
 
   // A group opens by itself when you go to one of its pages, unless you closed it while on that page.
   const isOpen = (group: NavGroup) => {

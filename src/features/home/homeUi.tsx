@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Star } from 'lucide-react';
 import { cx } from '@/lib/utils';
-import type { Trade } from '@/types';
+import type { Role, Trade } from '@/types';
 
 /** What the front page's buttons do. HomePage decides, based on who is logged in. */
 export interface HomeActions {
@@ -15,6 +15,8 @@ export interface HomeActions {
   hire: () => void;
   /** Sign up as a worker, or open the boards if already logged in. */
   joinAsWorker: () => void;
+  /** Create an account of this type, or open My profile if already logged in (the quick guide). */
+  join: (role: Role) => void;
   /** Open the Marketplace (Market). */
   openMarket: () => void;
   /** List an item on the Marketplace, or sign up first. */

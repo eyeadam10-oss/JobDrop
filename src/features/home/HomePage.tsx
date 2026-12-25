@@ -8,6 +8,7 @@ import { useSiteContent } from '@/hooks/useSiteContent';
 import { cx, joinWithAnd, scrollToId } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
 import type { JobAdvert, MarketListing, Page, ServiceRequest, Trade } from '@/types';
+import { QuickGuide } from './HomeGuide';
 import { HomeHero } from './HomeHero';
 import { HomeLive } from './HomeLive';
 import { HomeReviews } from './HomeReviews';
@@ -21,6 +22,7 @@ const NAV_LINKS = [
   { id: 'what', label: 'What we do' },
   { id: 'how', label: 'How it works' },
   { id: 'connect', label: 'Chat & Community' },
+  { id: 'guide', label: 'Quick guide' },
   { id: 'live', label: 'Live stats' },
   // Trades are for Quick Jobs, so this link goes while Quick Jobs is hidden.
   { id: 'trades', label: 'Trades' },
@@ -63,6 +65,10 @@ export default function HomePage({ requests, adverts, listings, loading, onNavig
       if (signedIn) onNavigate(quick ? 'local-board' : 'jobs-dashboard');
       else openAuth('signup', 'Create a free Worker account to apply for jobs and show when you are available.', 'worker');
     },
+    join: (role) => {
+      if (signedIn) onNavigate('my-profile');
+      else openAuth('signup', undefined, role);
+    },
     openMarket: () => onNavigate('market'),
     sell: () => {
       if (signedIn) onNavigate('market-sell');
@@ -98,6 +104,7 @@ export default function HomePage({ requests, adverts, listings, loading, onNavig
         <WhatWeDo actions={actions} />
         <HowItWorks actions={actions} />
         <ChatAndCommunity actions={actions} />
+        <QuickGuide actions={actions} />
         <HomeLive stats={site.stats} statsLoaded={site.loaded} requests={requests} adverts={adverts} listings={listings} actions={actions} />
         {quick && <TradesGallery actions={actions} />}
         <HomeReviews stats={site.stats} reviews={site.reviews} myReview={site.myReview} onLeaveReview={actions.leaveReview} />

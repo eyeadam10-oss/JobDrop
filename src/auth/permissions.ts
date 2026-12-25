@@ -3,12 +3,15 @@
 import { sectionOfPage, type SiteSection } from '@/features/sections/siteSections';
 import type { Page, Profile } from '@/types';
 
+/** Whoever is looking: what decides which pages they see (null when not logged in). */
+export type Viewer = Pick<Profile, 'role' | 'isAdmin'> | null;
+
 /**
  * Visitors who are not logged in see only the front page, the two dashboards, Find a worker and public profiles, the Market,
  * the Shop (and their basket), JobDrop Build, the Terms and Conditions and the Privacy Policy.
  * A part of the site the team has hidden (isPublic false, see siteSections.ts) is open to the team only.
  */
-export function canViewPage(page: Page, profile: Profile | null, isPublic: (section: SiteSection) => boolean = () => true): boolean {
+export function canViewPage(page: Page, profile: Viewer, isPublic: (section: SiteSection) => boolean = () => true): boolean {
   const section = sectionOfPage(page);
   if (section && !isPublic(section) && !profile?.isAdmin) return false;
   switch (page) {
@@ -48,7 +51,7 @@ export function canViewPage(page: Page, profile: Profile | null, isPublic: (sect
 }
 
 /** Customers / employers post quick jobs and job adverts. */
-export const canPost = (profile: Profile | null) => profile?.role === 'customer';
+export const canPost = (profile: Viewer) => profile?.role === 'customer';
 
 /** Workers / job seekers pick up quick jobs, apply for jobs, list their availability and list their trades on their profile. */
 export const canTakeWork = (profile: Profile | null) => profile?.role === 'worker';

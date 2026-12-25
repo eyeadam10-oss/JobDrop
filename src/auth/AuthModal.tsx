@@ -3,9 +3,10 @@ import { LogIn, UserPlus, X } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
 import { AgreeCheckbox } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
-import { PRIVACY_PATH, ROLE_DESCRIPTIONS, ROLE_LABELS } from '@/constants';
+import { PRIVACY_PATH, ROLE_DESCRIPTIONS, ROLE_DESCRIPTIONS_WITHOUT_QUICK_JOBS, ROLE_LABELS } from '@/constants';
 import { TERMS_VERSION } from '@/features/legal/terms';
 import TermsDialog from '@/features/legal/TermsDialog';
+import { useSiteSections } from '@/features/sections/siteSections';
 import { cx, errorMessage } from '@/lib/utils';
 import type { Role } from '@/types';
 import { useAuth, type AuthPrompt, type AuthMode } from './authContext';
@@ -138,6 +139,8 @@ function LoginForm({ onDone }: { onDone: () => void }) {
 function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone: () => void }) {
   const { signUp } = useAuth();
   const [role, setRole] = useState<Role | null>(initialRole);
+  // While Quick Jobs is hidden (Admin Control → Site sections), the account types are described without it.
+  const roleDescriptions = useSiteSections().isPublic('quick') ? ROLE_DESCRIPTIONS : ROLE_DESCRIPTIONS_WITHOUT_QUICK_JOBS;
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -217,7 +220,7 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
               )}
             >
               <span className="block text-sm font-bold text-ink-900 dark:text-white">{ROLE_LABELS[option]}</span>
-              <span className="mt-0.5 block text-xs text-ink-500 dark:text-ink-400">{ROLE_DESCRIPTIONS[option]}</span>
+              <span className="mt-0.5 block text-xs text-ink-500 dark:text-ink-400">{roleDescriptions[option]}</span>
             </button>
           ))}
         </div>
