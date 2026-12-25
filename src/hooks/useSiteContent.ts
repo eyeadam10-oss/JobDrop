@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { STORAGE_KEYS } from '@/constants';
 import { rowOf, rowsOf, toSiteReview, toSiteStats, type SiteReviewRow, type SiteStatsRow } from '@/lib/db';
 import { supabase } from '@/lib/supabase';
 import type { SiteReview, SiteStats } from '@/types';
@@ -9,21 +8,6 @@ const SHOWN_REVIEWS = 12;
 
 // Supabase error codes meaning supabase/002_front_page.sql has not been run yet.
 const NOT_SET_UP = new Set(['PGRST202', 'PGRST205', '42P01', '42883']);
-
-/** Counts this visit once per browser session. Nothing personal is stored: only a total per day. */
-export function recordVisitOnce(): void {
-  try {
-    if (window.sessionStorage.getItem(STORAGE_KEYS.visitRecorded)) return;
-    window.sessionStorage.setItem(STORAGE_KEYS.visitRecorded, '1');
-  } catch {
-    return; // No session storage: skip rather than count the same person on every page load.
-  }
-  // The request only runs once it is awaited or .then()'d. Failures are ignored: a missed visit is harmless.
-  supabase.rpc('record_visit').then(
-    () => undefined,
-    () => undefined,
-  );
-}
 
 /**
  * Front-page content: public totals (refreshed every minute while the page is visible),

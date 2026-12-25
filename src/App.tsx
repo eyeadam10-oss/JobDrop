@@ -77,6 +77,7 @@ import {
   startCheckout,
 } from '@/lib/payments';
 import { cx, errorMessage, joinWithAnd } from '@/lib/utils';
+import { markTeamDevice, wasTeamDeviceLinkUsed } from '@/lib/visits';
 import type { BuildProduct, ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
 
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
@@ -277,14 +278,24 @@ export default function App() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   /** A post to draw attention to on My Quick Jobs / My Adverts, e.g. the one just paid for. */
   const [myPostHighlight, setMyPostHighlight] = useState<string | null>(null);
-  /** Payment news (paid, cancelled, couldn't start), shown above the page. */
-  const [info, setInfo] = useState<InfoMessage | null>(null);
+  /** Payment news (paid, cancelled, couldn't start) or the team-device link's confirmation, shown above the page. */
+  const [info, setInfo] = useState<InfoMessage | null>(() =>
+    wasTeamDeviceLinkUsed()
+      ? { tone: 'green', message: "This phone or browser is now marked as a JobDrop team device, so JobDrop won't count its visits." }
+      : null,
+  );
   /** Name to pre-fill in the report form; null while the form is closed. */
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   /** Error from a button action (remove, change status…), shown above the page. */
   const [notice, setNotice] = useState('');
 
   const automaticPage = landingPage(auth.profile);
+
+  // A browser the JobDrop team has logged in on is never counted as a visit again, even when logged out.
+  const isTeam = auth.profile?.isAdmin === true;
+  useEffect(() => {
+    if (isTeam) markTeamDevice();
+  }, [isTeam]);
 
   // Decide the first page once the saved login has been checked, then keep it, so logging in
   // from the front page (e.g. to leave a review) does not jump somewhere else.

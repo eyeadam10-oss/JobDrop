@@ -5,7 +5,7 @@
 import { BUSINESS, businessName } from './business';
 import { list, p, table, type TermsSection } from './terms';
 
-export const PRIVACY_LAST_UPDATED = '24 December 2026';
+export const PRIVACY_LAST_UPDATED = '25 December 2026';
 
 const whoWeAre = [businessName(), BUSINESS.address].filter(Boolean).join(', ');
 
@@ -109,7 +109,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
             'Like every website, ours receives your IP address and basic details about your browser when you visit. Our hosting and database providers use these to deliver the site and protect it from attacks.',
           ),
           p(
-            'We count visits to show a total on the front page. Each browser session is counted once, as part of a daily total: no personal data is kept for this. We do not use analytics tools, advertising or tracking.',
+            'We count visits to show a total on the front page. Each browser session is counted once, as part of a daily total, together with the kind of place the visit came from: a search engine, Facebook, Instagram, TikTok, another website, or none (for example when you type our address). We never keep the address of the page you came from, and no personal data is kept for this. We do not use analytics tools, advertising or tracking.',
           ),
         ],
       },

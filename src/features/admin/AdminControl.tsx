@@ -192,7 +192,7 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
         id: 'visits',
         label: 'Visits',
         icon: LineChart,
-        description: 'The visits JobDrop has counted, shown in the Visits per day chart on the front page. Reset them to start counting again from 0.',
+        description: "Real visits to JobDrop and where they came from (robots and the team's own devices are left out). Reset them to start again from 0.",
       },
     ],
   },

@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   palette: 'jobdrop.palette', // colour theme
   settings: 'jobdrop.settings',
   visitRecorded: 'jobdrop.visit-recorded', // sessionStorage: one counted visit per browser session
+  teamDevice: 'jobdrop.team-device', // localStorage: a JobDrop team phone or computer, whose visits are not counted
 } as const;
 
 /**
