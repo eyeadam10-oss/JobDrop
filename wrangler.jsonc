@@ -8,26 +8,9 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": [
-      "/api/*",
-      "/",
-      "/jobs",
-      "/jobs/*",
-      "/quick-jobs",
-      "/market",
-      "/market/*",
-      "/shop",
-      "/build",
-      "/build/*",
-      "/workers",
-      "/profile/*",
-      "/terms",
-      "/privacy",
-      "/guide",
-      "/admin",
-      "/robots.txt",
-      "/sitemap.xml"
-    ]
+    // Every address goes to the server code first (worker/index.ts), so it can fill in each page's title and
+    // search data, and answer "404 Not Found" for addresses that aren't pages. The site's own files skip it.
+    "run_worker_first": ["/*", "!/assets/*", "!/images/*", "!/guide/*"]
   },
   // Every 5 minutes: send the notification emails that are due (worker/index.ts → scheduled).
   "triggers": {

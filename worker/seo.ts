@@ -146,7 +146,12 @@ export async function seoResponse(request: Request, env: SeoEnv): Promise<Respon
   if (path === '/sitemap.xml') return sitemap(env);
 
   const info = await pageInfo(path, env);
-  if (!info) return null;
+  if (!info) {
+    // A file of the site (e.g. the logo) is served as it is. Any other address isn't a JobDrop page: the site
+    // still opens (on its front page), but Google is told "404 Not Found", not a second copy of the front page.
+    if (/\.[a-z0-9]+$/i.test(path)) return null;
+    return renderPage(request, env, { title: 'Page not found | JobDrop', description: STATIC_PAGES['/'].description, path, noindex: true, status: 404 });
+  }
   const section = sectionOfPath(path);
   if ((section && !info.noindex) || path === '/') {
     const hidden = await hiddenSections(env);
