@@ -168,6 +168,17 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     return advert;
   };
 
+  /** My Adverts → Publish, Post again or Keep it up, for free while the advert fee is off: see publish_free_post() in supabase/024_posting_fees.sql. */
+  const publishAdvertFree = async (id: string) => {
+    const { error } = await supabase.rpc('publish_free_post', { p_kind: 'advert', p_post: id });
+    if (error) throw new Error(error.message);
+    const rows = rowsOf<JobAdvertRow>(await supabase.from('job_adverts').select('*').eq('id', id));
+    if (rows.length > 0) {
+      const updated = toJobAdvert(rows[0]);
+      setAdverts((previous) => previous.map((advert) => (advert.id === id ? updated : advert)));
+    }
+  };
+
   /** Changes what an advert says (free, even while it is live). Only its poster can. */
   const updateAdvert = async (id: string, input: NewJobAdvert) => {
     const rows = rowsOf<JobAdvertRow>(await supabase.from('job_adverts').update(jobAdvertUpdate(input)).eq('id', id).select());
@@ -245,6 +256,7 @@ export function useAppData(profile: Profile | null, authReady: boolean) {
     addWorker,
     removeWorker,
     addAdvert,
+    publishAdvertFree,
     updateAdvert,
     removeAdvert,
     addApplication,

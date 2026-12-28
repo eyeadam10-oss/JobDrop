@@ -100,6 +100,17 @@ export function useMarketplace(profile: Profile | null, authReady: boolean) {
     if (before) void removeListingPhotos(before.photos.filter((path) => !paths.includes(path)));
   };
 
+  /** My Listings → Publish or List again, for free while the listing fee is off: see publish_free_post() in supabase/024_posting_fees.sql. */
+  const publishFree = async (id: string) => {
+    const { error } = await supabase.rpc('publish_free_post', { p_kind: 'listing', p_post: id });
+    if (error) throw new Error(error.message);
+    const rows = rowsOf<MarketListingRow>(await supabase.from(TABLE).select('*').eq('id', id));
+    if (rows.length > 0) {
+      const updated = toMarketListing(rows[0]);
+      setListings((previous) => previous.map((listing) => (listing.id === id ? updated : listing)));
+    }
+  };
+
   /** Sold items leave the Market, and buyers still discussing them are told. */
   const setSold = async (id: string, sold: boolean) => {
     const rows = rowsOf<MarketListingRow>(await supabase.from(TABLE).update({ status: sold ? 'sold' : 'available' }).eq('id', id).select());
@@ -130,6 +141,7 @@ export function useMarketplace(profile: Profile | null, authReady: boolean) {
     reload: () => setReloadCount((count) => count + 1),
     addListing,
     updateListing,
+    publishFree,
     setSold,
     removeListing,
     getPhone,

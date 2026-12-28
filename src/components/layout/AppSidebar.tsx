@@ -3,6 +3,7 @@ import { ChevronRight, LogIn, LogOut, Menu, UserPlus, X } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { ROLE_LABELS } from '@/constants';
+import { usePostingFees } from '@/features/sections/postingFees';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
@@ -286,6 +287,8 @@ function NavGroupSection({ group, page, counts, hidden, open, onToggle, onSelect
 }
 
 function SubLink({ item, active, counts, onSelect }: { item: MenuItem; active: boolean; counts: Record<CountKey, number>; onSelect: (page: Page) => void }) {
+  const listingFree = usePostingFees().fees.listing.free;
+  const hint = listingFree && item.freeListingHint ? item.freeListingHint : item.hint;
   const count = item.count ? counts[item.count] : 0;
   const showCount = item.count !== undefined && (!item.alertOnly || count > 0);
 
@@ -300,7 +303,7 @@ function SubLink({ item, active, counts, onSelect }: { item: MenuItem; active: b
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-medium">{item.label}</span>
         <span className={cx('block truncate text-[11px]', active ? 'text-accent-700/80 dark:text-accent-300/70' : 'text-ink-400 dark:text-ink-500')}>
-          {item.hint}
+          {hint}
         </span>
       </span>
       {item.hidden && <HiddenTag />}

@@ -8,7 +8,8 @@ import { secondaryButtonClass } from '@/components/ui/styles';
 import ListingForm from '@/features/market/ListingForm';
 import { categoryIcon, CONDITION_LABELS, kindLabel } from '@/features/market/marketOptions';
 import { listingPhotoUrl } from '@/features/market/marketPhotos';
-import { formatLongDate, listingState, POSTING_FEES } from '@/lib/listing';
+import { usePostingFees } from '@/features/sections/postingFees';
+import { formatLongDate, listingState } from '@/lib/listing';
 import { cx, errorMessage, formatPrice, timeAgo } from '@/lib/utils';
 import type { ListingPhoto, MarketListing, NewMarketListing } from '@/types';
 import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
@@ -20,6 +21,7 @@ interface Props {
   phone: string;
   highlightId: string | null;
   notSetUp: boolean;
+  /** Pays the listing fee, or publishes for free while it is switched off. */
   onPay: (id: string) => Promise<void>;
   onUpdate: (id: string, input: NewMarketListing, photos: ListingPhoto[]) => Promise<void>;
   onSetSold: (id: string, sold: boolean) => Promise<void>;
@@ -29,7 +31,7 @@ interface Props {
 
 export default function MyListings({ listings, phone, highlightId, notSetUp, onPay, onUpdate, onSetSold, onRemove, onViewMarket }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const fee = POSTING_FEES.listing;
+  const fee = usePostingFees().fees.listing;
   const sorted = [...listings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -84,10 +86,14 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                   </div>
                 ) : (
                   <>
-                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this item until it's paid for.</p>}
+                    {state === 'draft' && (
+                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+                        {fee.free ? 'Nobody else can see this item until you publish it. Publishing is free right now.' : "Nobody else can see this item until it's paid for."}
+                      </p>
+                    )}
                     {state === 'expired' && !sold && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This item is no longer on the Market. Pay {fee.price} to put it back up {fee.duration}.
+                        This item is no longer on the Market. {fee.free ? 'List it again for free' : `Pay ${fee.price}`} to put it back up {fee.duration}.
                       </p>
                     )}
                     {sold && (
@@ -96,8 +102,10 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                       </p>
                     )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
-                      {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(listing.id)} />}
-                      {state === 'expired' && !sold && <PayButton label={`Pay ${fee.price} to list again`} onPay={() => onPay(listing.id)} />}
+                      {state === 'draft' && <PayButton free={fee.free} label={fee.free ? 'Publish for free' : `Pay ${fee.price} to publish`} onPay={() => onPay(listing.id)} />}
+                      {state === 'expired' && !sold && (
+                        <PayButton free={fee.free} label={fee.free ? 'List again for free' : `Pay ${fee.price} to list again`} onPay={() => onPay(listing.id)} />
+                      )}
                       {state === 'live' && !sold && (
                         <button type="button" onClick={onViewMarket} className={cx(secondaryButtonClass, 'px-3 py-2 text-xs')}>
                           <Eye className="h-3.5 w-3.5" /> View on Market

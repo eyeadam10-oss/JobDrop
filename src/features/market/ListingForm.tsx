@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { CreditCard, Phone, Save } from 'lucide-react';
+import { CreditCard, Phone, Save, Send } from 'lucide-react';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { FeeNote } from '@/components/ui/FeeNote';
 import { Field, FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
 import { AgreeCheckbox } from '@/components/ui/Rules';
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
-import { NO_COMMISSION, POSTING_FEES } from '@/lib/listing';
+import { usePostingFees } from '@/features/sections/postingFees';
+import { noCommission } from '@/lib/listing';
 import { cx, errorMessage, formatPrice, parsePrice } from '@/lib/utils';
 import type { ItemCondition, ListingPhoto, MarketCategory, MarketListing, NewMarketListing, VehicleType } from '@/types';
 import ListingPhotosField from './ListingPhotosField';
@@ -81,7 +82,7 @@ interface Props {
 
 export default function ListingForm({ onSubmit, phone, initial, onCancel }: Props) {
   const editing = initial !== undefined;
-  const fee = POSTING_FEES.listing;
+  const fee = usePostingFees().fees.listing;
   const [form, setForm] = useState<FormState>(() => (initial ? fromListing(initial) : EMPTY_FORM));
   const [photos, setPhotos] = useState<ListingPhoto[]>(() => initial?.photos.map((path): ListingPhoto => ({ kind: 'saved', path })) ?? []);
   const [error, setError] = useState('');
@@ -260,11 +261,18 @@ export default function ListingForm({ onSubmit, phone, initial, onCancel }: Prop
           <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
             I have read and agree to the {SELL_RULES_TITLE.toLowerCase()} above.
           </AgreeCheckbox>
-          <FeeNote>
-            Listing an item costs <strong>{fee.price}</strong> and it stays on the Market {fee.duration}. You pay by card on Stripe's secure page,
-            and your item goes live as soon as the payment goes through. Editing it is free. If you don't finish paying, it's saved as a draft in
-            My Listings. {NO_COMMISSION}
-          </FeeNote>
+          {fee.free ? (
+            <FeeNote>
+              Listing an item is <strong>free</strong> right now. It goes on the Market as soon as you list it and stays there {fee.duration}.
+              Editing it is free. {noCommission(fee)}
+            </FeeNote>
+          ) : (
+            <FeeNote>
+              Listing an item costs <strong>{fee.price}</strong> and it stays on the Market {fee.duration}. You pay by card on Stripe's secure page,
+              and your item goes live as soon as the payment goes through. Editing it is free. If you don't finish paying, it's saved as a draft in
+              My Listings. {noCommission(fee)}
+            </FeeNote>
+          )}
         </div>
       )}
 
@@ -277,7 +285,14 @@ export default function ListingForm({ onSubmit, phone, initial, onCancel }: Prop
             </>
           ) : (
             <>
-              <CreditCard className="h-4 w-4" /> {submitting ? 'Uploading photos and opening secure payment…' : `Continue to payment · ${fee.price}`}
+              {fee.free ? <Send className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+              {fee.free
+                ? submitting
+                  ? 'Uploading photos…'
+                  : 'List it for free'
+                : submitting
+                  ? 'Uploading photos and opening secure payment…'
+                  : `Continue to payment · ${fee.price}`}
             </>
           )}
         </button>

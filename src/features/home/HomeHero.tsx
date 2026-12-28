@@ -3,6 +3,7 @@ import { ArrowRight, BadgeCheck, BriefcaseBusiness, ClipboardList, Hammer, Searc
 import { Photo } from '@/components/ui/Photo';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { SHOW_STATS_FROM, TRADE_STYLES, TRADES } from '@/constants';
+import { usePostingFees } from '@/features/sections/postingFees';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { cx, formatCount, formatPrice, timeAgo } from '@/lib/utils';
 import type { JobAdvert, MarketListing, ServiceRequest, SiteStats } from '@/types';
@@ -147,6 +148,7 @@ function HeroCollage({
   loading: boolean;
   actions: HomeActions;
 }) {
+  const listingFree = usePostingFees().fees.listing.free;
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[34rem] animate-fade-up [animation-delay:150ms]">
       <div className="absolute right-0 top-0 h-[80%] w-[80%] rotate-2 overflow-hidden rounded-[2rem] shadow-2xl shadow-ink-900/20 ring-1 ring-black/5 transition duration-500 hover:rotate-0 dark:shadow-black/50 dark:ring-white/10">
@@ -175,7 +177,7 @@ function HeroCollage({
           loading={loading}
           onClick={listing ? actions.openMarket : actions.sell}
           title={listing ? listing.title : 'No items for sale yet'}
-          detail={listing ? `${formatPrice(listing.price)} · ${listing.location}` : 'Sell yours for £1, no commission →'}
+          detail={listing ? `${formatPrice(listing.price)} · ${listing.location}` : listingFree ? 'Sell yours for free, no commission →' : 'Sell yours for £1, no commission →'}
         />
       ) : null}
       {jobs && (
