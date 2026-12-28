@@ -4,7 +4,9 @@ import { CheckOption } from '@/components/ui/CheckOption';
 import { Field, FormError } from '@/components/ui/Field';
 import { cardClass, inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { JOB_TYPES } from '@/constants';
-import { cx, errorMessage } from '@/lib/utils';
+import { PostingFeeNotice } from '@/components/ui/PostingFeeNotice';
+import { payPostingFee } from '@/lib/payments';
+import { cx, errorMessage, formatPrice } from '@/lib/utils';
 import type { JobType, NewJobAdvert } from '@/types';
 
 type FormState = Omit<NewJobAdvert, 'pay'> & { pay: string };
@@ -20,7 +22,8 @@ const EMPTY_FORM: FormState = {
   requireCoverLetter: false,
 };
 
-export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobAdvert) => Promise<void> }) {
+/** fee: what posting costs right now; 0 when posting is free (Admin Control → Payments). */
+export default function JobAdvertForm({ fee, onSubmit }: { fee: number; onSubmit: (advert: NewJobAdvert) => Promise<void> }) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -38,6 +41,7 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
     setSubmitting(true);
     setError('');
     try {
+      await payPostingFee('jobAdvert', fee);
       await onSubmit({
         ...form,
         title: form.title.trim(),
@@ -108,9 +112,10 @@ export default function JobAdvertForm({ onSubmit }: { onSubmit: (advert: NewJobA
         </div>
       </fieldset>
 
+      {fee > 0 && <PostingFeeNotice fee={fee} what="job advert" className="mt-5" />}
       <FormError message={error} className="mt-4" />
       <button type="submit" disabled={submitting} className={cx(primaryButtonClass, 'mt-5 px-5 py-3 text-sm disabled:opacity-60')}>
-        <Send className="h-4 w-4" /> {submitting ? 'Publishing…' : 'Publish Job Advert'}
+        <Send className="h-4 w-4" /> {submitting ? 'Publishing…' : fee > 0 ? `Pay ${formatPrice(fee)} & Publish` : 'Publish Job Advert'}
       </button>
     </form>
   );

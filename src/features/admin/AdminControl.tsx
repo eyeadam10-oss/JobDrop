@@ -1,18 +1,21 @@
 import { useState, type ReactNode } from 'react';
-import { AlertTriangle, BriefcaseBusiness, CheckCircle2, ClipboardList, Flag, MessageSquare, ShieldCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, BriefcaseBusiness, CheckCircle2, ClipboardList, CreditCard, Flag, MessageSquare, ShieldCheck, Users, UsersRound, type LucideIcon } from 'lucide-react';
 import { PageHeader } from '@/components/ui/PageHeader';
+import type { PaymentSettingsApi } from '@/hooks/usePaymentSettings';
 import { cx } from '@/lib/utils';
 import type { ComplaintReport, JobAdvert, JobApplication, ReportStatus, ServiceRequest, SiteReview, Worker } from '@/types';
 import { ComplaintsHub, CustomerHub, ReviewsHub, WorkerHub } from './AdminHubs';
+import { PaymentsHub } from './PaymentsHub';
 import { TeamHub } from './TeamHub';
 
-type AdminTab = 'customers' | 'workers' | 'complaints' | 'reviews' | 'team';
+type AdminTab = 'customers' | 'workers' | 'complaints' | 'reviews' | 'payments' | 'team';
 
 const TABS: { id: AdminTab; label: string; icon: LucideIcon }[] = [
   { id: 'customers', label: 'Customer Hub', icon: Users },
   { id: 'workers', label: 'Employee / Worker Hub', icon: BriefcaseBusiness },
   { id: 'complaints', label: 'Complaints Hub', icon: Flag },
   { id: 'reviews', label: 'Reviews Hub', icon: MessageSquare },
+  { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'team', label: 'Team', icon: UsersRound },
 ];
 
@@ -24,6 +27,7 @@ interface Props {
   applications: JobApplication[];
   reports: ComplaintReport[];
   reviews: SiteReview[];
+  payments: PaymentSettingsApi;
   onUpdateReport: (id: string, status: ReportStatus) => void;
   onSetReviewApproved: (id: string, approved: boolean) => void;
   onRemoveReview: (id: string) => void;
@@ -37,6 +41,7 @@ export default function AdminControl({
   applications,
   reports,
   reviews,
+  payments,
   onUpdateReport,
   onSetReviewApproved,
   onRemoveReview,
@@ -69,6 +74,11 @@ export default function AdminControl({
           {TABS.map((tab) => (
             <TabButton key={tab.id} active={activeTab === tab.id} onClick={() => setActiveTab(tab.id)} icon={<tab.icon className="h-4 w-4" />}>
               {tab.label}
+              {tab.id === 'payments' && (
+                <span className={cx('ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none', payments.settings.enabled ? 'bg-emerald-500 text-white' : 'bg-ink-200 text-ink-600 dark:bg-ink-700 dark:text-ink-300')}>
+                  {payments.settings.enabled ? 'On' : 'Off'}
+                </span>
+              )}
               {tab.id === 'reviews' && waitingReviews > 0 && (
                 <span className="ml-1 rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-bold leading-none text-ink-950" aria-label={`${waitingReviews} waiting`}>
                   {waitingReviews}
@@ -82,6 +92,7 @@ export default function AdminControl({
           {activeTab === 'workers' && <WorkerHub workers={workers} applications={applications} />}
           {activeTab === 'complaints' && <ComplaintsHub reports={reports} onUpdateReport={onUpdateReport} onReport={() => onReport('')} />}
           {activeTab === 'reviews' && <ReviewsHub reviews={reviews} onSetApproved={onSetReviewApproved} onRemoveReview={onRemoveReview} />}
+          {activeTab === 'payments' && <PaymentsHub payments={payments} />}
           {activeTab === 'team' && <TeamHub />}
         </div>
       </section>

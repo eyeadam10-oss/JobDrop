@@ -4,6 +4,8 @@ import { Field, FormError } from '@/components/ui/Field';
 import { Pill } from '@/components/ui/Pill';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { MAX_PRICE, TIMINGS, TRADES, TRADE_STYLES } from '@/constants';
+import { PostingFeeNotice } from '@/components/ui/PostingFeeNotice';
+import { payPostingFee } from '@/lib/payments';
 import { cx, errorMessage, formatPrice, parsePrice } from '@/lib/utils';
 import type { NewServiceRequest, Timing, Trade } from '@/types';
 
@@ -44,7 +46,8 @@ function validate(form: FormState): FormErrors {
 
 const iconClass = 'h-4 w-4 text-accent-700 dark:text-accent-400';
 
-export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewServiceRequest) => Promise<void> }) {
+/** fee: what posting costs right now; 0 when posting is free (Admin Control → Payments). */
+export default function PostRequestForm({ fee, onSubmit }: { fee: number; onSubmit: (request: NewServiceRequest) => Promise<void> }) {
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState('');
@@ -63,6 +66,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
     setSubmitting(true);
     setSubmitError('');
     try {
+      await payPostingFee('quickJob', fee);
       await onSubmit({
         trade: form.trade,
         location: form.location.trim(),
@@ -147,6 +151,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
         </span>
       </Field>
 
+      {fee > 0 && <PostingFeeNotice fee={fee} what="quick job" />}
       <FormError message={submitError} />
       <button
         type="submit"
@@ -156,7 +161,7 @@ export default function PostRequestForm({ onSubmit }: { onSubmit: (request: NewS
           'w-full px-5 py-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-accent-600 focus:ring-offset-2 disabled:opacity-60 dark:focus:ring-accent-400 dark:focus:ring-offset-ink-900 sm:w-auto',
         )}
       >
-        <Send className="h-4 w-4" /> {submitting ? 'Posting…' : 'Post Request'}
+        <Send className="h-4 w-4" /> {submitting ? 'Posting…' : fee > 0 ? `Pay ${formatPrice(fee)} & Post` : 'Post Request'}
       </button>
     </form>
   );

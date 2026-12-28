@@ -20,6 +20,8 @@ import SettingsPage from '@/features/settings/SettingsPage';
 import { STAFF_PATH } from '@/constants';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
+import { usePaymentSettings } from '@/hooks/usePaymentSettings';
+import { postingFee } from '@/lib/payments';
 import { cx, errorMessage, scrollToTop } from '@/lib/utils';
 import type { NewServiceRequest, Page, Profile, ServiceRequest, Trade } from '@/types';
 
@@ -36,6 +38,7 @@ export default function App() {
   const auth = useAuth();
   const data = useAppData(auth.profile, auth.ready);
   const chats = useChats(auth.profile);
+  const payments = usePaymentSettings();
   /** Chat to open when going to the Chat page, e.g. after picking up a job. */
   const [chatTarget, setChatTarget] = useState<string | null>(null);
 
@@ -195,7 +198,7 @@ export default function App() {
           <div className="space-y-6">
             <PageHeader eyebrow="LocalBridge" title="Post a Request" description="Tell us what you need — local pros can see it and pick it up." />
             <div className={cx(cardClass, 'p-5 sm:p-7')}>
-              <PostRequestForm onSubmit={postRequest} />
+              <PostRequestForm fee={postingFee(payments.settings, 'quickJob')} onSubmit={postRequest} />
             </div>
           </div>
         );
@@ -227,6 +230,7 @@ export default function App() {
             adverts={data.adverts}
             view={page === 'jobs-dashboard' ? 'dashboard' : 'advertise'}
             onViewChange={(view) => setRequestedPage(view === 'dashboard' ? 'jobs-dashboard' : 'jobs-advertise')}
+            postingFee={postingFee(payments.settings, 'jobAdvert')}
             onAddAdvert={data.addAdvert}
             onRemoveAdvert={(id) => runAction(data.removeAdvert(id))}
             onApply={data.addApplication}
@@ -262,6 +266,7 @@ export default function App() {
             applications={data.applications}
             reports={data.reports}
             reviews={data.reviews}
+            payments={payments}
             onUpdateReport={(id, status) => runAction(data.updateReportStatus(id, status))}
             onSetReviewApproved={(id, approved) => runAction(data.setReviewApproved(id, approved))}
             onRemoveReview={(id) => runAction(data.removeReview(id))}

@@ -15,6 +15,8 @@ interface Props {
   adverts: JobAdvert[];
   view: JobView;
   onViewChange: (view: JobView) => void;
+  /** Fee to post an advert; 0 when posting is free (Admin Control → Payments). */
+  postingFee: number;
   onAddAdvert: (advert: NewJobAdvert) => Promise<void>;
   onRemoveAdvert: (id: string) => void;
   onApply: (application: NewJobApplication) => Promise<void>;
@@ -23,7 +25,7 @@ interface Props {
   initialSearch?: string;
 }
 
-export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, onRemoveAdvert, onApply, onReport, initialSearch = '' }: Props) {
+export default function JobAdverts({ adverts, view, onViewChange, postingFee, onAddAdvert, onRemoveAdvert, onApply, onReport, initialSearch = '' }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
   const [selectedJob, setSelectedJob] = useState<JobAdvert | null>(null);
   const [search, setSearch] = useState(initialSearch);
@@ -116,7 +118,7 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
           )}
         </section>
       ) : (
-        <JobAdvertForm onSubmit={handleAddAdvert} />
+        <JobAdvertForm fee={postingFee} onSubmit={handleAddAdvert} />
       )}
 
       {selectedJob && profile && (
