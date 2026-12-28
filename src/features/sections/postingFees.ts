@@ -131,6 +131,17 @@ export function usePostingFeesData(): PostingFeesApi {
   return { fees, switches, loaded, notSetUp, setCharged };
 }
 
+/**
+ * Whether a post may have been paid for, so removing it should say fees aren't refunded automatically:
+ * always while its fee is charged; while it is free, only if the post was published before the fee was switched off.
+ */
+export function mayHavePaid(api: PostingFeesApi, kind: ChargeableKind, paidAt: string | null): boolean {
+  if (paidAt === null) return false;
+  const fee = api.switches[kind];
+  if (fee.charged || fee.updatedAt === null) return true;
+  return new Date(paidAt).getTime() < new Date(fee.updatedAt).getTime();
+}
+
 export const PostingFeesContext = createContext<PostingFeesApi>({
   fees: POSTING_FEES,
   switches: CHARGED,

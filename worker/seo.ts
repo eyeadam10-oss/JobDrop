@@ -118,6 +118,20 @@ async function hiddenSections(env: SeoEnv): Promise<Set<string>> {
   }
 }
 
+/** Whether the Marketplace listing fee is switched off (Admin Control → Posting fees, supabase/024_posting_fees.sql). */
+async function listingIsFree(env: SeoEnv): Promise<boolean> {
+  try {
+    const rows = await readPublic<{ kind: string; charged: boolean }>(env, 'posting_fees?select=kind,charged');
+    return rows.some((row) => row.kind === 'listing' && row.charged === false);
+  } catch {
+    return false;
+  }
+}
+
+/** The Market's description while listing is free. */
+const MARKET_FREE_DESCRIPTION =
+  'Buy and sell work vans, pickups, lorries, tractors and plant, tools, workwear and equipment with local people and businesses. Free to list, no commission when it sells.';
+
 // ---------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------
@@ -139,6 +153,7 @@ export async function seoResponse(request: Request, env: SeoEnv): Promise<Respon
     if (section && hidden.has(section)) info.noindex = true;
     if (path === '/' && hidden.has('quick')) Object.assign(info, HOME_WITHOUT_QUICK_JOBS);
   }
+  if (path === '/market' && !info.noindex && (await listingIsFree(env))) info.description = MARKET_FREE_DESCRIPTION;
   return renderPage(request, env, info);
 }
 
