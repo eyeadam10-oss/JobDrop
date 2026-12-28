@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react
 import AuthModal from '@/auth/AuthModal';
 import { useAuth } from '@/auth/authContext';
 import { canViewPage } from '@/auth/permissions';
+import { PostingFeesContext, usePostingFeesData } from '@/features/sections/postingFees';
 import { SiteSectionsContext, sectionOfPage, useSiteSectionsData, type SiteSection } from '@/features/sections/siteSections';
 import AppSidebar from '@/components/layout/AppSidebar';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -25,7 +26,7 @@ import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ListingForm from '@/features/market/ListingForm';
 import MarketPage from '@/features/market/MarketPage';
-import { isOnMarket, SELL_DESCRIPTION, SELL_RULES, SELL_RULES_TITLE } from '@/features/market/marketOptions';
+import { isOnMarket, sellDescription, SELL_RULES, SELL_RULES_TITLE } from '@/features/market/marketOptions';
 import { NoCommissionNote } from '@/features/market/NoCommissionNote';
 import MyAdverts from '@/features/myposts/MyAdverts';
 import MyListings from '@/features/myposts/MyListings';
@@ -234,6 +235,7 @@ export default function App() {
   const buildProducts = useBuildProducts(auth.profile, auth.ready);
   /** Parts of the site the team has hidden (Quick Jobs, JobDrop Build): Admin Control → Site sections. */
   const sections = useSiteSectionsData();
+  const postingFees = usePostingFeesData();
   /** The job advert shown on its own (/jobs/<id>), and the Marketplace item open (/market/<id>). */
   const [advertTarget, setAdvertTarget] = useState<string | null>(() => idFromAddress(JOBS_PATH));
   const [listingTarget, setListingTarget] = useState<string | null>(() => idFromAddress(MARKET_PATH));
@@ -593,14 +595,25 @@ export default function App() {
     }
   };
 
+  /** A post that went live straight away because its fee is switched off (supabase/024_posting_fees.sql). */
+  const showFreePost = (kind: PostKind, id: string) => {
+    const { page: myPage, name, liveOn } = MY_POSTS[kind];
+    setMyPostHighlight(id);
+    setInfo({ tone: 'green', message: `Your ${name} ${liveOn}. Posting it was free.` });
+    navigate(myPage);
+  };
+
+  // While a fee is switched off, the database publishes the post straight away; otherwise it is a draft until paid.
   const postAdvert = async (input: NewJobAdvert) => {
-    const draft = await data.addAdvert(input);
-    await payForNewPost('advert', draft.id);
+    const advert = await data.addAdvert(input);
+    if (isLive(advert)) showFreePost('advert', advert.id);
+    else await payForNewPost('advert', advert.id);
   };
 
   const postListing = async (input: NewMarketListing, photos: ListingPhoto[]) => {
-    const draft = await market.addListing(input, photos);
-    await payForNewPost('listing', draft.id);
+    const listing = await market.addListing(input, photos);
+    if (isLive(listing)) showFreePost('listing', listing.id);
+    else await payForNewPost('listing', listing.id);
   };
 
   const removeRequest = async (id: string) => {
@@ -704,7 +717,7 @@ export default function App() {
             adverts={myAdverts}
             applications={data.applications}
             highlightId={myPostHighlight}
-            onPay={(id) => startCheckout('advert', id)}
+            onPay={(id) => (postingFees.fees.advert.free ? data.publishAdvertFree(id) : startCheckout('advert', id))}
             onUpdate={data.updateAdvert}
             onRemove={data.removeAdvert}
             onViewDashboard={() => navigateFromMenu('jobs-dashboard')}
@@ -769,7 +782,7 @@ export default function App() {
       case 'market-sell':
         return (
           <div className="space-y-6">
-            <PageHeader eyebrow="Marketplace" title="Sell an item" description={SELL_DESCRIPTION} />
+            <PageHeader eyebrow="Marketplace" title="Sell an item" description={sellDescription(postingFees.fees.listing.free)} />
             <NoCommissionNote />
             <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={SELL_RULES} defaultOpen />
             {market.notSetUp ? (
@@ -791,7 +804,7 @@ export default function App() {
             phone={auth.profile?.phone ?? ''}
             highlightId={myPostHighlight}
             notSetUp={market.notSetUp}
-            onPay={(id) => startCheckout('listing', id)}
+            onPay={(id) => (postingFees.fees.listing.free ? market.publishFree(id) : startCheckout('listing', id))}
             onUpdate={market.updateListing}
             onSetSold={market.setSold}
             onRemove={market.removeListing}
@@ -1036,6 +1049,7 @@ export default function App() {
   if (page === 'home') {
     return (
       <SiteSectionsContext.Provider value={sections}>
+      <PostingFeesContext.Provider value={postingFees}>
       <ProfileLinksContext.Provider value={profileLinks}>
       <div className="min-h-screen bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100">
         <HomePage
@@ -1051,12 +1065,14 @@ export default function App() {
         {modals}
       </div>
       </ProfileLinksContext.Provider>
+      </PostingFeesContext.Provider>
       </SiteSectionsContext.Provider>
     );
   }
 
   return (
     <SiteSectionsContext.Provider value={sections}>
+      <PostingFeesContext.Provider value={postingFees}>
     <ProfileLinksContext.Provider value={profileLinks}>
     <FeedbackButtonContext.Provider value={changeFeedbackHiders}>
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
@@ -1121,7 +1137,8 @@ export default function App() {
     </div>
     </FeedbackButtonContext.Provider>
     </ProfileLinksContext.Provider>
-    </SiteSectionsContext.Provider>
+    </PostingFeesContext.Provider>
+      </SiteSectionsContext.Provider>
   );
 }
 

@@ -29,6 +29,8 @@ export interface SubItem {
   label: string;
   /** Small second line under the label. */
   hint: string;
+  /** Said instead of hint while the Marketplace listing fee is switched off (Admin Control → Posting fees). */
+  freeListingHint?: string;
   count?: CountKey;
   /** Show the count only when there is something new, as an alert. */
   alertOnly?: boolean;
@@ -76,7 +78,7 @@ export const MAIN_GROUPS: NavGroup[] = [
     section: 'market',
     items: [
       { page: 'market', label: 'Market', hint: 'Browse items for sale', count: 'listings' },
-      { page: 'market-sell', label: 'Sell an item', hint: '£1 to list · no commission' },
+      { page: 'market-sell', label: 'Sell an item', hint: '£1 to list · no commission', freeListingHint: 'Free to list · no commission' },
       { page: 'my-listings', label: 'My Listings', hint: 'Drafts, edits and sold' },
     ],
   },

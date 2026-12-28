@@ -224,6 +224,26 @@ interface PostRow {
   employer?: string;
 }
 
+/**
+ * PRICES, with the Job Advert and Marketplace fees marked free while the team has switched them off
+ * (Admin Control → Staff → Posting fees, supabase/024_posting_fees.sql). If the switches can't be read
+ * (e.g. that file has not been run yet), the fees are charged as before.
+ */
+async function currentPrices(supabaseKey: string, env: Env): Promise<typeof PRICES> {
+  try {
+    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/posting_fees?select=kind,charged`, { headers: serviceHeaders(supabaseKey) });
+    if (!response.ok) return PRICES;
+    const rows = (await response.json()) as { kind: string; charged: boolean }[];
+    const prices = { ...PRICES };
+    for (const row of rows) {
+      if (row.charged === false && (row.kind === 'advert' || row.kind === 'listing')) prices[row.kind] = { ...PRICES[row.kind], free: true };
+    }
+    return prices;
+  } catch {
+    return PRICES;
+  }
+}
+
 async function findPost(kind: PostKind, id: string, supabaseKey: string, env: Env): Promise<PostRow | null> {
   const { table, columns } = PRICES[kind];
   const response = await fetch(`${env.SUPABASE_URL}/rest/v1/${table}?id=eq.${id}&select=${columns}`, {
@@ -299,6 +319,9 @@ async function checkout(request: Request, env: Env): Promise<Response> {
   if (PRICES[kind].free) throw new HttpError(409, 'Quick jobs are free to post now: there is nothing to pay. Use Publish in My Quick Jobs.');
 
   const { stripeKey, supabaseKey } = requireSetup(env);
+  if ((await currentPrices(supabaseKey, env))[kind].free) {
+    throw new HttpError(409, `${kind === 'advert' ? 'Job adverts' : 'Marketplace items'} are free to post right now: there is nothing to pay. Reload the page and use Publish for free.`);
+  }
   const user = await currentUser(request, env);
   const post = await findPost(kind, id, supabaseKey, env);
   if (!post || post.poster_id !== user.id) throw new HttpError(404, 'That post was not found. It may have been removed.');
@@ -667,13 +690,15 @@ async function sendNotificationEmails(env: Env): Promise<void> {
   const failed: string[] = [];
   let problem = '';
 
+  // "Ending soon" emails say "for free" while the team has switched a fee off.
+  const prices = await currentPrices(supabaseKey, env);
   for (const item of due) {
     // Stopped early (e.g. Resend said "too many"): the rest wait for the next run.
     if (problem.startsWith('429')) {
       failed.push(item.id);
       continue;
     }
-    const email = buildEmail(item, env.SITE_URL, PRICES);
+    const email = buildEmail(item, env.SITE_URL, prices);
     if (!email) {
       failed.push(item.id);
       problem = 'The email could not be written.';

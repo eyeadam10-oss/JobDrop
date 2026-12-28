@@ -29,6 +29,7 @@ import { Photo, type PhotoInfo } from '@/components/ui/Photo';
 import { Reveal } from '@/components/ui/Reveal';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { HOME_TRADES, TRADE_STYLES, TRADES, type HomeTrade } from '@/constants';
+import { usePostingFees } from '@/features/sections/postingFees';
 import { useSiteSections, type SiteSection } from '@/features/sections/siteSections';
 import { cx, formatPrice } from '@/lib/utils';
 import type { JobAdvert, MarketListing, ServiceRequest, Trade } from '@/types';
@@ -159,6 +160,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 export function WhatWeDo({ actions }: { actions: HomeActions }) {
   const { isPublic } = useSiteSections();
+  const listingFree = usePostingFees().fees.listing.free;
   const quick = isPublic('quick');
   const allServices: Service[] = [
     {
@@ -190,7 +192,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       tag: 'Buy & sell work gear',
       title: 'Buy and sell what you use for work.',
       text: 'Sell the van, tractor, tools or workwear you no longer need, or find what you are after from local people and businesses. Message the seller, make an offer and arrange the sale together.',
-      points: ['£1 to list an item until it sells', 'No commission: you keep the full price', 'Browsing and messaging sellers is free'],
+      points: [listingFree ? 'Free to list an item until it sells' : '£1 to list an item until it sells', 'No commission: you keep the full price', 'Browsing and messaging sellers is free'],
       photo: PHOTOS.marketplace,
       icon: Store,
       open: actions.openMarket,
@@ -383,15 +385,29 @@ const WORK_WITHOUT_QUICK_JOBS: Audience['steps'] = [
   { title: 'Apply in a few clicks', text: 'Apply straight from the advert, with a CV or cover letter when one is asked for. Fill in your profile so employers can see your work.' },
 ];
 
+/** "I am hiring" and "Buying & selling" while the Job Advert or Marketplace fee is switched off. */
+const stepsWith = (id: AudienceId, from: string, to: string): Audience['steps'] =>
+  (AUDIENCES.find((option) => option.id === id)?.steps ?? []).map((step) => ({ ...step, text: step.text.replace(from, to) }));
+const FREE_ADVERT_STEPS = stepsWith('hire', '£5 for 30 days.', 'Free right now, for 30 days.');
+const FREE_LISTING_STEPS = stepsWith('trade', 'for £1 with', 'for free with');
+
 export function HowItWorks({ actions }: { actions: HomeActions }) {
   // While Quick Jobs is hidden (Admin Control → Site sections), "I need a hand" goes and "I want work" is about Job Adverts only.
   // A hidden Job Adverts takes "I am hiring" and "I want work" with it; a hidden Marketplace takes "Buying & selling".
   const { isPublic } = useSiteSections();
+  const { fees } = usePostingFees();
   const quick = isPublic('quick');
   const shownFor: Record<AudienceId, boolean> = { help: quick, hire: isPublic('jobs'), work: isPublic('jobs'), trade: isPublic('market') };
-  const audiences = AUDIENCES.filter((option) => shownFor[option.id]).map((option) =>
-    option.id === 'work' && !quick ? { ...option, steps: WORK_WITHOUT_QUICK_JOBS } : option,
-  );
+  // While a fee is switched off (Admin Control → Posting fees), its step says it is free.
+  const freeSteps: Partial<Record<AudienceId, Audience['steps']>> = {
+    ...(fees.advert.free && { hire: FREE_ADVERT_STEPS }),
+    ...(fees.listing.free && { trade: FREE_LISTING_STEPS }),
+  };
+  const audiences = AUDIENCES.filter((option) => shownFor[option.id]).map((option) => {
+    if (option.id === 'work' && !quick) return { ...option, steps: WORK_WITHOUT_QUICK_JOBS };
+    const steps = freeSteps[option.id];
+    return steps ? { ...option, steps } : option;
+  });
   const [chosen, setActive] = useState<AudienceId | null>(null);
   const audience = audiences.find((option) => option.id === chosen) ?? (audiences[0] as Audience | undefined);
   if (!audience) return null;

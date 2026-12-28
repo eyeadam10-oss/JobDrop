@@ -5,7 +5,8 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { secondaryButtonClass } from '@/components/ui/styles';
 import JobAdvertForm from '@/features/jobs/JobAdvertForm';
 import { applicationFileUrl } from '@/lib/applicationFiles';
-import { endsSoon, listingState, POSTING_FEES } from '@/lib/listing';
+import { usePostingFees } from '@/features/sections/postingFees';
+import { endsSoon, listingState } from '@/lib/listing';
 import { cx, errorMessage, plural, timeAgo } from '@/lib/utils';
 import type { JobAdvert, JobApplication, NewJobAdvert } from '@/types';
 import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
@@ -17,6 +18,7 @@ interface Props {
   /** Applications to those adverts. */
   applications: JobApplication[];
   highlightId: string | null;
+  /** Pays the advert fee, or publishes for free while it is switched off. */
   onPay: (id: string) => Promise<void>;
   onUpdate: (id: string, input: NewJobAdvert) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
@@ -37,7 +39,7 @@ const toInput = (advert: JobAdvert): NewJobAdvert => ({
 export default function MyAdverts({ adverts, applications, highlightId, onPay, onUpdate, onRemove, onViewDashboard }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openApplicants, setOpenApplicants] = useState<string | null>(null);
-  const fee = POSTING_FEES.advert;
+  const fee = usePostingFees().fees.advert;
   const sorted = [...adverts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -46,7 +48,11 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
         eyebrow="Job Adverts"
         eyebrowIcon={<BriefcaseBusiness className="h-5 w-5" />}
         title="My Adverts"
-        description={`Every job advert you've posted and the people who applied. A draft goes live once its ${fee.price} fee is paid and stays live ${fee.duration}. Editing is free.`}
+        description={
+          fee.free
+            ? `Every job advert you've posted and the people who applied. Posting is free right now, and an advert stays live ${fee.duration}. Editing is free.`
+            : `Every job advert you've posted and the people who applied. A draft goes live once its ${fee.price} fee is paid and stays live ${fee.duration}. Editing is free.`
+        }
       />
 
       {sorted.length === 0 ? (
@@ -85,21 +91,29 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                 ) : (
                   <>
                     <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{advert.description}</p>
-                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this advert until it's paid for.</p>}
+                    {state === 'draft' && (
+                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+                        {fee.free ? 'Nobody else can see this advert until you publish it. Publishing is free right now.' : "Nobody else can see this advert until it's paid for."}
+                      </p>
+                    )}
                     {state === 'expired' && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This advert is no longer on the dashboard. Pay {fee.price} to put it back up for another {fee.days} days.
+                        This advert is no longer on the dashboard. {fee.free ? 'Post it again for free' : `Pay ${fee.price}`} to put it back up for another {fee.days} days.
                       </p>
                     )}
                     {ending && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This advert ends soon. Pay {fee.price} to keep it up for another {fee.days} days, added after its current end date.
+                        This advert ends soon. {fee.free ? 'You can keep it up for free' : `Pay ${fee.price} to keep it up`} for another {fee.days} days, added after its current end date.
                       </p>
                     )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
-                      {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(advert.id)} />}
-                      {state === 'expired' && <PayButton label={`Pay ${fee.price} to post again`} onPay={() => onPay(advert.id)} />}
-                      {ending && <PayButton label={`Pay ${fee.price} to keep it up`} onPay={() => onPay(advert.id)} />}
+                      {state === 'draft' && <PayButton free={fee.free} label={fee.free ? 'Publish for free' : `Pay ${fee.price} to publish`} onPay={() => onPay(advert.id)} />}
+                      {state === 'expired' && (
+                        <PayButton free={fee.free} label={fee.free ? 'Post again for free' : `Pay ${fee.price} to post again`} onPay={() => onPay(advert.id)} />
+                      )}
+                      {ending && (
+                        <PayButton free={fee.free} label={fee.free ? `Keep it up for another ${fee.days} days` : `Pay ${fee.price} to keep it up`} onPay={() => onPay(advert.id)} />
+                      )}
                       {state !== 'draft' && (
                         <button
                           type="button"
