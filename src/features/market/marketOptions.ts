@@ -71,7 +71,8 @@ export const sellDescription = (free: boolean) =>
 
 export const SELL_RULES_TITLE = 'Rules for selling';
 
-export const SELL_RULES = [
+/** The rules for selling. Pass whether listing is free right now (Admin Control → Posting fees): the last rule then leaves out fees. */
+export const sellRules = (free: boolean) => [
   'Only sell things you own and have the right to sell. Never list stolen goods.',
   'Only list work-related items: work vehicles (such as vans, pickups, lorries, tractors, trailers and plant), tools, workwear and PPE, and work equipment and materials. Ordinary cars and personal items are not allowed.',
   'Describe the item honestly, including any faults or damage, and use your own photos of the actual item.',
@@ -81,5 +82,7 @@ export const SELL_RULES = [
   "One item, or one set sold together, per listing. Don't list the same item more than once.",
   'Be respectful, and keep your messages and offers in JobDrop Chat.',
   'Mark the item as sold, or remove it, as soon as it has gone: it stays on the Market until you do.',
-  'JobDrop may remove any listing or account that breaks these rules. Listing fees are not refunded for listings removed for breaking the rules.',
+  free
+    ? 'JobDrop may remove any listing or account that breaks these rules.'
+    : 'JobDrop may remove any listing or account that breaks these rules. Listing fees are not refunded for listings removed for breaking the rules.',
 ];

@@ -8,7 +8,7 @@ import { secondaryButtonClass } from '@/components/ui/styles';
 import ListingForm from '@/features/market/ListingForm';
 import { categoryIcon, CONDITION_LABELS, kindLabel } from '@/features/market/marketOptions';
 import { listingPhotoUrl } from '@/features/market/marketPhotos';
-import { usePostingFees } from '@/features/sections/postingFees';
+import { mayHavePaid, usePostingFees } from '@/features/sections/postingFees';
 import { formatLongDate, listingState } from '@/lib/listing';
 import { cx, errorMessage, formatPrice, timeAgo } from '@/lib/utils';
 import type { ListingPhoto, MarketListing, NewMarketListing } from '@/types';
@@ -31,7 +31,8 @@ interface Props {
 
 export default function MyListings({ listings, phone, highlightId, notSetUp, onPay, onUpdate, onSetSold, onRemove, onViewMarket }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const fee = usePostingFees().fees.listing;
+  const postingFees = usePostingFees();
+  const fee = postingFees.fees.listing;
   const sorted = [...listings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -119,7 +120,9 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                         what="item"
                         note={
                           state === 'live' && !sold
-                            ? 'Buyers chatting with you about it will be told it was removed. Paid fees are not refunded automatically (see section 9.4 of the Terms).'
+                            ? `Buyers chatting with you about it will be told it was removed.${
+                                mayHavePaid(postingFees, 'listing', listing.paidAt) ? ' Paid fees are not refunded automatically (see section 9.4 of the Terms).' : ''
+                              }`
                             : undefined
                         }
                         onRemove={() => onRemove(listing.id)}

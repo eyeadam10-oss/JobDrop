@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { secondaryButtonClass } from '@/components/ui/styles';
 import JobAdvertForm from '@/features/jobs/JobAdvertForm';
 import { applicationFileUrl } from '@/lib/applicationFiles';
-import { usePostingFees } from '@/features/sections/postingFees';
+import { mayHavePaid, usePostingFees } from '@/features/sections/postingFees';
 import { endsSoon, listingState } from '@/lib/listing';
 import { cx, errorMessage, plural, timeAgo } from '@/lib/utils';
 import type { JobAdvert, JobApplication, NewJobAdvert } from '@/types';
@@ -39,7 +39,8 @@ const toInput = (advert: JobAdvert): NewJobAdvert => ({
 export default function MyAdverts({ adverts, applications, highlightId, onPay, onUpdate, onRemove, onViewDashboard }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openApplicants, setOpenApplicants] = useState<string | null>(null);
-  const fee = usePostingFees().fees.advert;
+  const postingFees = usePostingFees();
+  const fee = postingFees.fees.advert;
   const sorted = [...adverts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -135,13 +136,7 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                       </button>
                       <RemovePostButton
                         what="job advert"
-                        note={
-                          applicants.length > 0
-                            ? `Its ${plural(applicants.length, 'application')} will be removed too. Paid fees are not refunded automatically (see section 9.4 of the Terms).`
-                            : state === 'live'
-                              ? 'Paid fees are not refunded automatically (see section 9.4 of the Terms).'
-                              : undefined
-                        }
+                        note={removeNote(applicants.length, state === 'live', mayHavePaid(postingFees, 'advert', advert.paidAt))}
                         onRemove={() => onRemove(advert.id)}
                       />
                     </div>
@@ -155,6 +150,13 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
       )}
     </div>
   );
+}
+
+/** What removing an advert also does, and (if it may have been paid for) that its fee isn't refunded automatically. */
+function removeNote(applicantCount: number, live: boolean, paid: boolean): string | undefined {
+  const refund = 'Paid fees are not refunded automatically (see section 9.4 of the Terms).';
+  if (applicantCount > 0) return `Its ${plural(applicantCount, 'application')} will be removed too.${paid ? ` ${refund}` : ''}`;
+  return live && paid ? refund : undefined;
 }
 
 function ApplicantList({ applicants }: { applicants: JobApplication[] }) {

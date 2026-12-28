@@ -26,7 +26,7 @@ import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ListingForm from '@/features/market/ListingForm';
 import MarketPage from '@/features/market/MarketPage';
-import { isOnMarket, sellDescription, SELL_RULES, SELL_RULES_TITLE } from '@/features/market/marketOptions';
+import { isOnMarket, sellDescription, sellRules, SELL_RULES_TITLE } from '@/features/market/marketOptions';
 import { NoCommissionNote } from '@/features/market/NoCommissionNote';
 import MyAdverts from '@/features/myposts/MyAdverts';
 import MyListings from '@/features/myposts/MyListings';
@@ -784,7 +784,7 @@ export default function App() {
           <div className="space-y-6">
             <PageHeader eyebrow="Marketplace" title="Sell an item" description={sellDescription(postingFees.fees.listing.free)} />
             <NoCommissionNote />
-            <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={SELL_RULES} defaultOpen />
+            <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={sellRules(postingFees.fees.listing.free)} defaultOpen />
             {market.notSetUp ? (
               <p className={cx(cardClass, 'p-5 text-sm text-ink-600 dark:text-ink-300')}>
                 The Marketplace is not switched on yet. An admin needs to run supabase/008_marketplace.sql in Supabase.
