@@ -41,6 +41,9 @@ export function PostingFeesHub() {
         either way, and nobody is charged for a post made while the fee was off. Quick Jobs are always free. Visitors see a change the next time
         they open JobDrop.
       </p>
+      <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+        Before you switch a fee back to Charged: the Terms (section 1.5) promise to announce it on JobDrop at least 7 days before it comes back on.
+      </p>
       <FormError message={error} />
       <ul className="space-y-3">
         {CHARGEABLE_POSTS.map((post) => {
