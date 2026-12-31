@@ -12,8 +12,8 @@ export interface SeoEnv {
 }
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-// ?v=2: a new address when the picture changes, so Facebook and WhatsApp fetch it again instead of a saved copy.
-const DEFAULT_IMAGE = '/og-image.jpg?v=2';
+// ?v=3: a new address when the picture changes, so Facebook and WhatsApp fetch it again instead of a saved copy.
+const DEFAULT_IMAGE = '/og-image.jpg?v=3';
 const SITE_NAME = 'JobDrop';
 
 interface PageInfo {
@@ -107,6 +107,19 @@ const HOME_WITHOUT_QUICK_JOBS = {
     'JobDrop connects local businesses with people looking for work, and tradespeople with the vans, tools and workwear they need. Job adverts, a Marketplace for work gear with no commission, and the JobDrop Shop.',
 };
 
+/** The front page while the Marketplace is shown: it leads with selling (src/App.tsx gives the tab the same titles).
+ *  "Free… no fees" only while listing is free (Admin Control → Posting fees). */
+const HOME_MARKET_FREE = {
+  title: 'JobDrop: Drop it. Sell it. Free, local, no fees',
+  description:
+    'Buy and sell work vans, tools, workwear and equipment with people near you on JobDrop. Free to list, it stays up until it sells, and no commission.',
+};
+const HOME_MARKET_CHARGED = {
+  title: 'JobDrop: Drop it. Sell it. Local, no commission',
+  description:
+    "Buy and sell work vans, tools, workwear and equipment with people near you on JobDrop. Your item stays up until it sells, and there's no commission.",
+};
+
 const sectionOfPath = (path: string) => SECTION_PATHS.find(({ pattern }) => pattern.test(path))?.section ?? null;
 
 /** The parts of the site the team has hidden. If the switches cannot be read (e.g. not set up yet), everything counts as shown. */
@@ -157,7 +170,10 @@ export async function seoResponse(request: Request, env: SeoEnv): Promise<Respon
   if ((section && !info.noindex) || path === '/') {
     const hidden = await hiddenSections(env);
     if (section && hidden.has(section)) info.noindex = true;
-    if (path === '/' && hidden.has('quick')) Object.assign(info, HOME_WITHOUT_QUICK_JOBS);
+    if (path === '/') {
+      if (!hidden.has('market')) Object.assign(info, (await listingIsFree(env)) ? HOME_MARKET_FREE : HOME_MARKET_CHARGED);
+      else if (hidden.has('quick')) Object.assign(info, HOME_WITHOUT_QUICK_JOBS);
+    }
   }
   if (path === '/market' && !info.noindex) {
     // Free while the team has switched the listing fee off; otherwise the price they set (or a sale price).

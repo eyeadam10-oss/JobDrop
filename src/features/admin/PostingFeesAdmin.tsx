@@ -136,7 +136,8 @@ function FeeSwitches() {
           </p>
           <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
             Before you switch a fee back to Charged: the Terms (section 1.5) promise to announce it on JobDrop at least 7 days before it comes
-            back on.
+            back on. The front page headline then changes by itself from "Free, local, no fees" to "Local, no commission", but the picture
+            shown when someone shares a JobDrop link still says "Free, local, no fees": ask for a new one when Marketplace items are charged.
           </p>
           <FormError message={error} />
           <ul className="space-y-3">

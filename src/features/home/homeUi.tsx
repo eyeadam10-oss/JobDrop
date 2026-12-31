@@ -35,6 +35,8 @@ export interface HomeActions {
   /** Open Find a worker. */
   findWorker: () => void;
   searchJobs: (query: string) => void;
+  /** Open the Market with these search words. */
+  searchMarket: (query: string) => void;
   leaveReview: () => void;
 }
 

@@ -41,10 +41,11 @@ interface Props {
   onNavigate: (page: Page) => void;
   onOpenTrade: (trade: Trade) => void;
   onSearchJobs: (query: string) => void;
+  onSearchMarket: (query: string) => void;
 }
 
 /** The front page everyone sees first: what JobDrop is, live totals, trades, reviews and ways to join. */
-export default function HomePage({ requests, adverts, listings, loading, onNavigate, onOpenTrade, onSearchJobs }: Props) {
+export default function HomePage({ requests, adverts, listings, loading, onNavigate, onOpenTrade, onSearchJobs, onSearchMarket }: Props) {
   const { profile, signedIn, openAuth } = useAuth();
   // Parts the team has hidden (Admin Control → Site sections) are left off the front page, for the team too, so they see what visitors see.
   const { isPublic } = useSiteSections();
@@ -96,6 +97,7 @@ export default function HomePage({ requests, adverts, listings, loading, onNavig
     openTrade: onOpenTrade,
     findWorker: () => onNavigate('workers'),
     searchJobs: onSearchJobs,
+    searchMarket: onSearchMarket,
     leaveReview: () => {
       if (signedIn) setReviewOpen(true);
       else openAuth('login', 'Log in or create an account to leave a review.');

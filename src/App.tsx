@@ -157,7 +157,10 @@ const SITE_PARTS: { name: string; section?: SiteSection }[] = [
   { name: 'the JobDrop Shop', section: 'shop' },
   { name: 'JobDrop Build', section: 'build' },
 ];
-/** The front page's title; the second while Quick Jobs is hidden (worker/seo.ts gives Google the same). */
+/** The front page's title (worker/seo.ts gives Google the same): the Marketplace's while it is shown ("Free… no fees"
+ *  only while listing is free), otherwise the older ones, the second while Quick Jobs is hidden too. */
+const HOME_TITLE_MARKET_FREE = 'JobDrop: Drop it. Sell it. Free, local, no fees';
+const HOME_TITLE_MARKET = 'JobDrop: Drop it. Sell it. Local, no commission';
 const HOME_TITLE = 'JobDrop: local help and local jobs, all in one place';
 const HOME_TITLE_WITHOUT_QUICK_JOBS = 'JobDrop: local jobs and work gear, all in one place';
 
@@ -294,6 +297,7 @@ export default function App() {
   /** Filters handed to a board when it is opened from the front page. */
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
   const [jobSearch, setJobSearch] = useState('');
+  const [marketSearch, setMarketSearch] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   // The Feedback button on every page, and its form. Chat screens hide the button (feedbackContext.ts).
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -382,10 +386,17 @@ export default function App() {
     navigate('jobs-dashboard');
   };
 
+  const searchMarket = (query: string) => {
+    setListingTarget(null);
+    setMarketSearch(query);
+    navigate('market');
+  };
+
   // Opening a page from the menu starts without the front page's filters or a chosen chat.
   const navigateFromMenu = (next: Page) => {
     setBoardTrade('All');
     setJobSearch('');
+    setMarketSearch('');
     setChatTarget(null);
     setAdminTab(undefined);
     setAdvertTarget(null);
@@ -729,9 +740,13 @@ export default function App() {
     page === 'build-ready' && buildProductTarget ? buildProducts.products.find((product) => product.id === buildProductTarget && product.published) : undefined;
   const pageTitle =
     page === 'home'
-      ? sections.isPublic('quick')
-        ? HOME_TITLE
-        : HOME_TITLE_WITHOUT_QUICK_JOBS
+      ? sections.isPublic('market')
+        ? !fees.loaded || fees.fee('listing').free
+          ? HOME_TITLE_MARKET_FREE
+          : HOME_TITLE_MARKET
+        : sections.isPublic('quick')
+          ? HOME_TITLE
+          : HOME_TITLE_WITHOUT_QUICK_JOBS
       : focusedAdvert
         ? `${focusedAdvert.title} at ${focusedAdvert.employer} | JobDrop`
         : openListing
@@ -848,6 +863,8 @@ export default function App() {
       case 'market':
         return (
           <MarketPage
+            key={marketSearch}
+            initialSearch={marketSearch}
             listings={marketListings}
             loaded={market.loaded}
             notSetUp={market.notSetUp}
@@ -1152,6 +1169,7 @@ export default function App() {
           onNavigate={navigateFromMenu}
           onOpenTrade={openTrade}
           onSearchJobs={searchJobs}
+          onSearchMarket={searchMarket}
         />
         {feedback}
         {modals}

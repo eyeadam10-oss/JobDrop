@@ -36,14 +36,16 @@ interface Props {
   /** The item open on its own (its address is /market/<id>), or null. */
   openId: string | null;
   onOpen: (id: string | null) => void;
+  /** Search words from the front page's search box. */
+  initialSearch?: string;
 }
 
 /** Marketplace → Market: every item for sale, with sections, search and sorting. */
-export default function MarketPage({ listings, loaded, notSetUp, loadError, onContact, getPhone, onRemove, onReport, onManage, openId, onOpen }: Props) {
+export default function MarketPage({ listings, loaded, notSetUp, loadError, onContact, getPhone, onRemove, onReport, onManage, openId, onOpen, initialSearch = '' }: Props) {
   const { signedIn } = useAuth();
   const [category, setCategory] = useState<MarketCategory | 'all'>('all');
   const [vehicleType, setVehicleType] = useState<VehicleType | 'all'>('all');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(initialSearch);
   const [sort, setSort] = useState<Sort>('newest');
   const open = listings.find((listing) => listing.id === openId) ?? null;
   /** Opened from a link to an item that has since been sold or taken down. */
