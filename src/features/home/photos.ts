@@ -24,7 +24,7 @@ export const PHOTOS = {
     alt: 'JobDrop Build: business tools made simple. A laptop showing a business dashboard, with HR management, inventory management, task tools, website management, and spreadsheets and reports.',
   },
   community: {
-    src: '/images/community.jpg',
+    src: '/images/community.webp',
     alt: 'Local people at work: gardening, warehouse work, building, serving coffee, car cleaning, cleaning and bricklaying',
   },
 } satisfies Record<string, PhotoInfo>;

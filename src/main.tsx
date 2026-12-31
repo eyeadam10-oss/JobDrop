@@ -13,6 +13,20 @@ import { applySavedTheme } from './theme/palettes';
 import ThemeProvider from './theme/ThemeProvider';
 import './index.css';
 
+// After JobDrop is updated, a page left open may ask for files of the old version, which are gone: reload once
+// to get the new version. (Not again within a minute, so a real connection problem shows its message instead.)
+window.addEventListener('vite:preloadError', (event) => {
+  const key = 'jobdrop.reloaded-for-update';
+  try {
+    if (Date.now() - Number(window.sessionStorage.getItem(key) ?? 0) < 60_000) return;
+    window.sessionStorage.setItem(key, String(Date.now()));
+  } catch {
+    return;
+  }
+  event.preventDefault();
+  window.location.reload();
+});
+
 // Apply the saved colours before the first paint so the page never flashes the wrong theme.
 applySavedTheme();
 

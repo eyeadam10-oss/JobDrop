@@ -1,11 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { LogIn, UserPlus, X } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
 import { AgreeCheckbox } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass } from '@/components/ui/styles';
 import { PRIVACY_PATH, ROLE_DESCRIPTIONS, ROLE_DESCRIPTIONS_WITHOUT_QUICK_JOBS, ROLE_LABELS } from '@/constants';
-import { TERMS_VERSION } from '@/features/legal/terms';
-import TermsDialog from '@/features/legal/TermsDialog';
+import { TERMS_VERSION } from '@/features/legal/termsVersion';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { cx, errorMessage } from '@/lib/utils';
 import type { Role } from '@/types';
@@ -14,6 +13,9 @@ import { MEMBER_MIN_PASSWORD } from './codeHelpers';
 import { ForgotPasswordLink } from './codeParts';
 import EmailCodeForm from './EmailCodeForm';
 import ResetPasswordForm from './ResetPasswordForm';
+
+// The full Terms load only when someone opens them.
+const TermsDialog = lazy(() => import('@/features/legal/TermsDialog'));
 
 const ROLES: Role[] = ['customer', 'worker'];
 
@@ -270,7 +272,11 @@ function SignUpForm({ initialRole, onDone }: { initialRole: Role | null; onDone:
   return (
     <>
       {form}
-      {showTerms && <TermsDialog onClose={() => setShowTerms(false)} />}
+      {showTerms && (
+        <Suspense fallback={null}>
+          <TermsDialog onClose={() => setShowTerms(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

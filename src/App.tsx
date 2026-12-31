@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, X } from 'lucide-react';
 import AuthModal from '@/auth/AuthModal';
 import { useAuth } from '@/auth/authContext';
@@ -7,44 +7,18 @@ import { SiteSectionsContext, sectionOfPage, useSiteSectionsData, type SiteSecti
 import AppSidebar from '@/components/layout/AppSidebar';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RulesCard } from '@/components/ui/Rules';
+import { PageLoadBoundary, PageLoading } from '@/components/ui/PageLoader';
 import { cardClass, primaryButtonClass } from '@/components/ui/styles';
-import AdminControl, { type AdminTab } from '@/features/admin/AdminControl';
-import StaffLogin from '@/features/admin/StaffLogin';
-import BuildContactPage from '@/features/build/BuildContactPage';
+import type { AdminTab } from '@/features/admin/AdminControl';
 import { useBuildProducts } from '@/features/build/buildData';
-import BuildPage from '@/features/build/BuildPage';
-import MyPurchasesPage from '@/features/build/MyPurchasesPage';
-import OfferPage from '@/features/build/OfferPage';
-import ReadyMadePage from '@/features/build/ReadyMadePage';
-import ChatPage from '@/features/chat/ChatPage';
-import CommunityPage from '@/features/community/CommunityPage';
 import { FeedbackDialog, FeedbackFloatingButton } from '@/features/feedback/FeedbackButton';
 import { FeedbackButtonContext } from '@/features/feedback/feedbackContext';
 import { useGroupChats } from '@/features/community/groups/useGroupChats';
 import HomePage from '@/features/home/HomePage';
-import JobAdverts from '@/features/jobs/JobAdverts';
-import ListingForm from '@/features/market/ListingForm';
-import MarketPage from '@/features/market/MarketPage';
 import { isOnMarket, sellDescription, sellRules, SELL_RULES_TITLE } from '@/features/market/marketOptions';
 import { NoCommissionNote } from '@/features/market/NoCommissionNote';
-import MyAdverts from '@/features/myposts/MyAdverts';
-import MyListings from '@/features/myposts/MyListings';
-import MyQuickJobs from '@/features/myposts/MyQuickJobs';
-import PostRequestForm from '@/features/local/PostRequestForm';
 import { POSTING_DESCRIPTION, POSTING_RULES, POSTING_RULES_TITLE } from '@/features/local/quickJobRules';
-import RequestsBoard from '@/features/local/RequestsBoard';
-import ReportModal from '@/features/report/ReportModal';
-import SettingsPage from '@/features/settings/SettingsPage';
-import BasketPage from '@/features/shop/BasketPage';
-import MyOrders from '@/features/shop/MyOrders';
-import ShopPage from '@/features/shop/ShopPage';
-import GuidePage from '@/features/guide/GuidePage';
-import PrivacyPage from '@/features/legal/PrivacyPage';
-import TermsPage from '@/features/legal/TermsPage';
-import MyProfile from '@/features/profiles/MyProfile';
 import { ProfileLinksContext } from '@/features/profiles/profileContext';
-import ProfilePage from '@/features/profiles/ProfilePage';
-import FindWorkers from '@/features/workers/FindWorkers';
 import {
   BUILD_CONTACT_PATH,
   BUILD_OFFER_PATH,
@@ -85,6 +59,36 @@ import {
 import { cx, errorMessage, joinWithAnd } from '@/lib/utils';
 import { markTeamDevice, wasTeamDeviceLinkUsed } from '@/lib/visits';
 import type { BuildProduct, ListingPhoto, NewJobAdvert, NewMarketListing, NewServiceRequest, Page, PostKind, Profile, Trade } from '@/types';
+
+// Pages load when they are first opened, so a first visit downloads only what the page it opens needs.
+const AdminControl = lazy(() => import('@/features/admin/AdminControl'));
+const StaffLogin = lazy(() => import('@/features/admin/StaffLogin'));
+const BuildContactPage = lazy(() => import('@/features/build/BuildContactPage'));
+const BuildPage = lazy(() => import('@/features/build/BuildPage'));
+const MyPurchasesPage = lazy(() => import('@/features/build/MyPurchasesPage'));
+const OfferPage = lazy(() => import('@/features/build/OfferPage'));
+const ReadyMadePage = lazy(() => import('@/features/build/ReadyMadePage'));
+const ChatPage = lazy(() => import('@/features/chat/ChatPage'));
+const CommunityPage = lazy(() => import('@/features/community/CommunityPage'));
+const JobAdverts = lazy(() => import('@/features/jobs/JobAdverts'));
+const ListingForm = lazy(() => import('@/features/market/ListingForm'));
+const MarketPage = lazy(() => import('@/features/market/MarketPage'));
+const MyAdverts = lazy(() => import('@/features/myposts/MyAdverts'));
+const MyListings = lazy(() => import('@/features/myposts/MyListings'));
+const MyQuickJobs = lazy(() => import('@/features/myposts/MyQuickJobs'));
+const PostRequestForm = lazy(() => import('@/features/local/PostRequestForm'));
+const RequestsBoard = lazy(() => import('@/features/local/RequestsBoard'));
+const ReportModal = lazy(() => import('@/features/report/ReportModal'));
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'));
+const BasketPage = lazy(() => import('@/features/shop/BasketPage'));
+const MyOrders = lazy(() => import('@/features/shop/MyOrders'));
+const ShopPage = lazy(() => import('@/features/shop/ShopPage'));
+const GuidePage = lazy(() => import('@/features/guide/GuidePage'));
+const PrivacyPage = lazy(() => import('@/features/legal/PrivacyPage'));
+const TermsPage = lazy(() => import('@/features/legal/TermsPage'));
+const MyProfile = lazy(() => import('@/features/profiles/MyProfile'));
+const ProfilePage = lazy(() => import('@/features/profiles/ProfilePage'));
+const FindWorkers = lazy(() => import('@/features/workers/FindWorkers'));
 
 /** True when the site was opened at the given address, e.g. jobdrop.example/admin. */
 const openedAt = (path: string) => window.location.pathname.replace(/\/+$/, '').toLowerCase() === path;
@@ -240,6 +244,16 @@ export default function App() {
   const sections = useSiteSectionsData();
   /** Posting fees, sales, bundles and this member's bundle posts: Admin Control → Payments → Posting fees. */
   const fees = usePostingFeesData(auth.profile?.id ?? null);
+
+  // Once the first page is showing, the pages most people open next load quietly in the background.
+  useEffect(() => {
+    const load = () => {
+      void import('@/features/market/MarketPage');
+      void import('@/features/jobs/JobAdverts');
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(load, { timeout: 5000 });
+    else setTimeout(load, 2000);
+  }, []);
   /** The job advert shown on its own (/jobs/<id>), and the Marketplace item open (/market/<id>). */
   const [advertTarget, setAdvertTarget] = useState<string | null>(() => idFromAddress(JOBS_PATH));
   const [listingTarget, setListingTarget] = useState<string | null>(() => idFromAddress(MARKET_PATH));
@@ -1087,7 +1101,11 @@ export default function App() {
 
   const modals = (
     <>
-      {reportTarget !== null && <ReportModal targetName={reportTarget} onClose={() => setReportTarget(null)} onSubmit={data.addReport} />}
+      {reportTarget !== null && (
+        <Suspense fallback={null}>
+          <ReportModal targetName={reportTarget} onClose={() => setReportTarget(null)} onSubmit={data.addReport} />
+        </Suspense>
+      )}
       {auth.authPrompt && (
         <AuthModal
           key={`${auth.authPrompt.mode}-${auth.authPrompt.reason ?? ''}-${auth.authPrompt.role ?? ''}`}
@@ -1110,7 +1128,9 @@ export default function App() {
   if (staffGate) {
     return (
       <>
-        <StaffLogin onLeave={() => navigateFromMenu('home')} onSignOut={() => signOutTo('admin')} />
+        <Suspense fallback={<PageLoading fullScreen />}>
+          <StaffLogin onLeave={() => navigateFromMenu('home')} onSignOut={() => signOutTo('admin')} />
+        </Suspense>
         {modals}
       </>
     );
@@ -1179,7 +1199,9 @@ export default function App() {
               onDismiss={() => setProfileReminderClosed(true)}
             />
           )}
-          {renderPage()}
+          <PageLoadBoundary resetKey={page}>
+            <Suspense fallback={<PageLoading />}>{renderPage()}</Suspense>
+          </PageLoadBoundary>
         </main>
         <footer className="border-t border-ink-200 pb-20 pt-6 text-center text-xs text-ink-400 transition-colors dark:border-ink-800 dark:text-ink-500 print:hidden">
           <button type="button" onClick={() => navigateFromMenu('home')} className="hover:text-accent-700 dark:hover:text-accent-400">

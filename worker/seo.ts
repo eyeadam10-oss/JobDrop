@@ -12,7 +12,8 @@ export interface SeoEnv {
 }
 
 const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
-const DEFAULT_IMAGE = '/og-image.jpg';
+// ?v=2: a new address when the picture changes, so Facebook and WhatsApp fetch it again instead of a saved copy.
+const DEFAULT_IMAGE = '/og-image.jpg?v=2';
 const SITE_NAME = 'JobDrop';
 
 interface PageInfo {
@@ -462,7 +463,7 @@ const siteJsonLd = (env: SeoEnv) => ({
       '@id': `${env.SITE_URL}/#organization`,
       name: SITE_NAME,
       url: env.SITE_URL,
-      logo: `${env.SITE_URL}/JobDrop_Map_Pin_Logo.png`,
+      logo: `${env.SITE_URL}/images/logo-512.png`,
       email: 'jobdrop.work@gmail.com',
     },
     { '@type': 'WebSite', '@id': `${env.SITE_URL}/#website`, name: SITE_NAME, url: env.SITE_URL, publisher: { '@id': `${env.SITE_URL}/#organization` } },

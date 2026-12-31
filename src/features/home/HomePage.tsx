@@ -183,7 +183,7 @@ function HomeNav({
     >
       <nav className={cx(sectionClass, 'flex h-16 items-center justify-between gap-4')} aria-label="Front page">
         <button type="button" onClick={() => window.scrollTo({ top: 0 })} className="flex items-center gap-2.5" aria-label="JobDrop, back to top">
-          <img src="/JobDrop_Map_Pin_Logo.png" alt="" className="h-9 w-9 rounded-xl object-cover ring-1 ring-ink-200 dark:ring-ink-700" />
+          <img src="/images/logo-144.webp" alt="" width={36} height={36} className="h-9 w-9 rounded-xl object-cover ring-1 ring-ink-200 dark:ring-ink-700" />
           <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
         </button>
 
@@ -261,7 +261,7 @@ function HomeFooter({ actions, signedIn, onStaffLogin, onOpenTerms, onOpenPrivac
       <div className={cx(sectionClass, 'grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-4')}>
         <div className="lg:col-span-2">
           <div className="flex items-center gap-2.5">
-            <img src="/JobDrop_Map_Pin_Logo.png" alt="" className="h-9 w-9 rounded-xl object-cover ring-1 ring-ink-200 dark:ring-ink-700" />
+            <img src="/images/logo-144.webp" alt="" width={36} height={36} className="h-9 w-9 rounded-xl object-cover ring-1 ring-ink-200 dark:ring-ink-700" />
             <span className="text-lg font-extrabold tracking-tight text-ink-900 dark:text-white">JobDrop</span>
           </div>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-ink-500 dark:text-ink-400">

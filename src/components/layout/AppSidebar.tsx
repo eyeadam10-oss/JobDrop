@@ -331,8 +331,10 @@ function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <span className={cx('flex items-center gap-3', !compact && 'px-3')}>
       <img
-        src="/JobDrop_Map_Pin_Logo.png"
+        src="/images/logo-144.webp"
         alt=""
+        width={44}
+        height={44}
         className={cx(compact ? 'h-9 w-9' : 'h-11 w-11', 'rounded-xl object-cover shadow-sm ring-1 ring-ink-200 dark:ring-ink-700')}
       />
       <span>

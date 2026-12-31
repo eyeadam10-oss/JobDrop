@@ -1,13 +1,11 @@
 // JobDrop's Terms and Conditions, shown at /terms and from the sign-up form.
-// When the wording changes, update TERMS_VERSION and TERMS_LAST_UPDATED: every new account
-// {advert} and {listing} show the normal posting fees the team set in Admin Control (TermsDocument fills them in).
+// When the wording changes, update TERMS_VERSION and TERMS_LAST_UPDATED in termsVersion.ts: every new account
 // records the version it accepted (see SignUpInput.termsVersion).
+// {advert} and {listing} show the normal posting fees the team set in Admin Control (TermsDocument fills them in).
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.13';
-export const TERMS_LAST_UPDATED = '31 December 2026';
-export const TERMS_APPLIES_TO = 'United Kingdom';
+export { TERMS_APPLIES_TO, TERMS_LAST_UPDATED, TERMS_VERSION } from './termsVersion';
 
 /** A list item: plain text, or a bold label followed by its text (with an optional link). */
 export type TermsItem = string | { label: string; text: string; href?: string };
