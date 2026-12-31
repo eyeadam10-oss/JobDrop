@@ -130,7 +130,7 @@ export type MenuGroup = Omit<NavGroup, 'items'> & { items: MenuItem[]; hidden: b
 /**
  * The menu someone sees: the groups and pages their account may open. A part of the site the team
  * has hidden (Admin Control → Site sections) is left out for everyone but the team, who see it marked hidden.
- * listingPrice: what listing a Marketplace item costs now, e.g. "£1" or "50p" (usePostingFees).
+ * listingPrice: what listing a Marketplace item costs now, e.g. "£1", "50p" or "Free" while the fee is switched off (usePostingFees).
  */
 export function menuFor(
   profile: Viewer,

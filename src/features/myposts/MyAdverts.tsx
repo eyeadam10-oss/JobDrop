@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { secondaryButtonClass } from '@/components/ui/styles';
 import { BundleOffers, SaleTag } from '@/features/fees/FeeParts';
-import { usePostingFees } from '@/features/fees/postingFees';
+import { mayHavePaid, usePostingFees } from '@/features/fees/postingFees';
 import JobAdvertForm from '@/features/jobs/JobAdvertForm';
 import { applicationFileUrl } from '@/lib/applicationFiles';
 import { endsSoon, listingState, POSTING_FEES } from '@/lib/listing';
@@ -19,6 +19,7 @@ interface Props {
   /** Applications to those adverts. */
   applications: JobApplication[];
   highlightId: string | null;
+  /** Pays the advert fee, or publishes for free while it is switched off. */
   onPay: (id: string) => Promise<void>;
   /** Publishes a draft (or keeps an advert up) with one of the employer's bundle posts. */
   onUseBundle?: (id: string) => Promise<void>;
@@ -42,8 +43,10 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openApplicants, setOpenApplicants] = useState<string | null>(null);
   const fees = usePostingFees();
-  const fee = { ...POSTING_FEES.advert, price: fees.fee('advert').price };
-  const bundleLeft = fees.credits.advert;
+  const now = fees.fee('advert');
+  const fee = { ...POSTING_FEES.advert, free: now.free, price: now.price };
+  /** Bundle posts left. Not used while posting is free. */
+  const bundleLeft = fee.free ? 0 : fees.credits.advert;
   const sorted = [...adverts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -52,7 +55,11 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
         eyebrow="Job Adverts"
         eyebrowIcon={<BriefcaseBusiness className="h-5 w-5" />}
         title="My Adverts"
-        description={`Every job advert you've posted and the people who applied. A draft goes live once its ${fee.price} fee is paid and stays live ${fee.duration}. Editing is free.`}
+        description={
+          fee.free
+            ? `Every job advert you've posted and the people who applied. Posting is free right now, and an advert stays live ${fee.duration}. Editing is free.`
+            : `Every job advert you've posted and the people who applied. A draft goes live once its ${fee.price} fee is paid and stays live ${fee.duration}. Editing is free.`
+        }
       />
       <SaleTag kind="advert" />
       <BundleOffers kind="advert" back="my-adverts" />
@@ -93,20 +100,31 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                 ) : (
                   <>
                     <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{advert.description}</p>
-                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this advert until it's paid for{bundleLeft > 0 ? ' (or published with your bundle)' : ''}.</p>}
+                    {state === 'draft' && (
+                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+                        {fee.free
+                          ? 'Nobody else can see this advert until you publish it. Publishing is free right now.'
+                          : `Nobody else can see this advert until it's paid for${bundleLeft > 0 ? ' (or published with your bundle)' : ''}.`}
+                      </p>
+                    )}
                     {state === 'expired' && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This advert is no longer on the dashboard. {bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to put it back up for another {fee.days} days.
+                        This advert is no longer on the dashboard.{' '}
+                        {fee.free ? 'Post it again for free' : bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to put it back up for another {fee.days} days.
                       </p>
                     )}
                     {ending && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This advert ends soon. {bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to keep it up for another {fee.days} days, added after its current end date.
+                        This advert ends soon.{' '}
+                        {fee.free ? 'You can keep it up for free' : bundleLeft > 0 ? 'Use a post from your bundle to keep it up' : `Pay ${fee.price} to keep it up`} for another {fee.days}{' '}
+                        days, added after its current end date.
                       </p>
                     )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
                       {state === 'draft' && (
                         <PostPayButton
+                          free={fee.free}
+                          freeLabel="Publish for free"
                           payLabel={`Pay ${fee.price} to publish`}
                           bundleLabel="Publish with your bundle"
                           bundleLeft={bundleLeft}
@@ -116,6 +134,8 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                       )}
                       {state === 'expired' && (
                         <PostPayButton
+                          free={fee.free}
+                          freeLabel="Post again for free"
                           payLabel={`Pay ${fee.price} to post again`}
                           bundleLabel="Post again with your bundle"
                           bundleLeft={bundleLeft}
@@ -125,6 +145,8 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                       )}
                       {ending && (
                         <PostPayButton
+                          free={fee.free}
+                          freeLabel={`Keep it up for another ${fee.days} days`}
                           payLabel={`Pay ${fee.price} to keep it up`}
                           bundleLabel="Keep it up with your bundle"
                           bundleLeft={bundleLeft}
@@ -153,13 +175,7 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                       </button>
                       <RemovePostButton
                         what="job advert"
-                        note={
-                          applicants.length > 0
-                            ? `Its ${plural(applicants.length, 'application')} will be removed too. Paid fees are not refunded automatically (see section 9.4 of the Terms).`
-                            : state === 'live'
-                              ? 'Paid fees are not refunded automatically (see section 9.4 of the Terms).'
-                              : undefined
-                        }
+                        note={removeNote(applicants.length, state === 'live', mayHavePaid(fees, 'advert', advert.paidAt))}
                         onRemove={() => onRemove(advert.id)}
                       />
                     </div>
@@ -173,6 +189,13 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
       )}
     </div>
   );
+}
+
+/** What removing an advert also does, and (if it may have been paid for) that its fee isn't refunded automatically. */
+function removeNote(applicantCount: number, live: boolean, paid: boolean): string | undefined {
+  const refund = 'Paid fees are not refunded automatically (see section 9.4 of the Terms).';
+  if (applicantCount > 0) return `Its ${plural(applicantCount, 'application')} will be removed too.${paid ? ` ${refund}` : ''}`;
+  return live && paid ? refund : undefined;
 }
 
 function ApplicantList({ applicants }: { applicants: JobApplication[] }) {

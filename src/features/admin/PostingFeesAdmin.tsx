@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, Package, Pencil, Plus, ReceiptText, Tag, Trash2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CreditCard, Eye, EyeOff, Gift, Package, Pencil, Plus, ReceiptText, Tag, Trash2 } from 'lucide-react';
 import { Field, FormError } from '@/components/ui/Field';
 import { dangerOutlineButtonClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import {
@@ -50,24 +50,30 @@ const sectionHeading = 'text-base font-bold text-ink-900 dark:text-white';
 const boxClass = 'rounded-2xl border border-ink-200 p-4 dark:border-ink-700 sm:p-5';
 
 /**
- * Admin Control → Payments → Posting fees: what a Job Advert and a Marketplace item cost, sales,
- * the bundles on offer, and the bundles sold.
+ * Admin Control → Payments → Posting fees: whether Job Adverts and Marketplace items cost money at all,
+ * what they cost, sales, the bundles on offer, and the bundles sold.
  */
 export function PostingFeesHub() {
   const fees = usePostingFees();
 
-  if (fees.notSetUp) {
-    return <EmptyHub icon={Tag} text="Posting fees aren't set up in the database yet, so the standard prices apply (£5 a Job Advert, £1 a Marketplace item). Run supabase/024_posting_fees.sql in Supabase." />;
-  }
   if (!fees.loaded) return <p className="text-sm text-ink-500 dark:text-ink-400">Loading the posting fees…</p>;
 
   return (
     <div className="space-y-8">
       <p className="text-sm leading-relaxed text-ink-600 dark:text-ink-300">
-        Members see a change straight away, and JobDrop&apos;s server always charges the price set here. A change never affects posts or
-        bundles already paid for. Quick Jobs are free, so they aren&apos;t here.
+        Members see a change the next time they open JobDrop, and JobDrop&apos;s server always charges what is set here. A change never
+        affects posts or bundles already paid for. Quick Jobs are always free, so they aren&apos;t here.
       </p>
 
+      <FeeSwitches />
+
+      {fees.notSetUp ? (
+        <EmptyHub
+          icon={Tag}
+          text="Prices, sales and bundles aren't set up in the database yet, so the standard prices apply when a fee is charged (£5 a Job Advert, £1 a Marketplace item). Run supabase/025_posting_prices_and_bundles.sql in Supabase."
+        />
+      ) : (
+        <>
       <section className="space-y-3" aria-labelledby="fees-prices">
         <h3 id="fees-prices" className={sectionHeading}>
           Prices and sales
@@ -81,7 +87,114 @@ export function PostingFeesHub() {
 
       <BundlesEditor />
       <BundlesSold />
+        </>
+      )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------
+// Charged or free
+// ---------------------------------------------------------------------
+
+const WHEN_CHARGED: Record<PaidKind, string> = { advert: 'live for 30 days', listing: 'listed until it sells' };
+
+/** One switch per kind of post: charge for it, or let people post it for free (supabase/024_posting_fees.sql). */
+function FeeSwitches() {
+  const fees = usePostingFees();
+  const [busy, setBusy] = useState<PaidKind | null>(null);
+  const [error, setError] = useState('');
+
+  const change = async (kind: PaidKind, charged: boolean) => {
+    setBusy(kind);
+    setError('');
+    try {
+      await fees.setCharged(kind, charged);
+    } catch (problem) {
+      setError(errorMessage(problem));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <section className="space-y-3" aria-labelledby="fees-switches">
+      <h3 id="fees-switches" className={sectionHeading}>
+        Charged or free
+      </h3>
+      {fees.switchesNotSetUp ? (
+        <EmptyHub
+          icon={Gift}
+          text="The fee switches aren't set up in the database yet, so Job Adverts and Marketplace items are charged. Run supabase/024_posting_fees.sql in Supabase."
+        />
+      ) : (
+        <>
+          <p className="text-sm leading-relaxed text-ink-500 dark:text-ink-400">
+            Switch a fee to Free to let people post for free: a new post goes live straight away, without Stripe, drafts can be published for
+            free, and no bundles are sold for it. Switch it back to Charged to charge the price below again. Posts already live stay live either
+            way, nobody is charged for a post made while the fee was off, and members keep their bundle posts for later.
+          </p>
+          <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+            Before you switch a fee back to Charged: the Terms (section 1.5) promise to announce it on JobDrop at least 7 days before it comes
+            back on.
+          </p>
+          <FormError message={error} />
+          <ul className="space-y-3">
+            {PAID_KINDS.map((kind) => {
+              const state = fees.switches[kind];
+              const charged = state.charged;
+              const labelId = `posting-fee-${kind}`;
+              const price = feeFrom(fees.settings[kind]);
+              return (
+                <li
+                  key={kind}
+                  className={cx(
+                    'flex flex-col gap-4 rounded-2xl border p-4 sm:flex-row sm:items-center sm:p-5',
+                    charged ? 'border-ink-200 dark:border-ink-700' : 'border-emerald-200 dark:border-emerald-500/30',
+                  )}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p id={labelId} className="flex items-center gap-2 font-bold text-ink-900 dark:text-white">
+                      {charged ? (
+                        <CreditCard className="h-4 w-4 text-accent-700 dark:text-accent-400" aria-hidden="true" />
+                      ) : (
+                        <Gift className="h-4 w-4 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                      )}
+                      {KIND_NAMES[kind]}
+                    </p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-500 dark:text-ink-400">
+                      When charged: {price.price} per {kind === 'advert' ? 'advert' : 'item'}, {WHEN_CHARGED[kind]}
+                      {price.onSale && ' (sale price)'}.
+                    </p>
+                    <p className={cx('mt-2 text-xs font-semibold', charged ? 'text-ink-600 dark:text-ink-300' : 'text-emerald-700 dark:text-emerald-400')}>
+                      {charged ? 'Charged: posters pay with Stripe' : 'Free: posts go live without payment'}
+                      {state.updatedAt && ` · changed ${timeAgo(state.updatedAt)}`}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={charged}
+                    aria-labelledby={labelId}
+                    disabled={busy !== null}
+                    onClick={() => void change(kind, !charged)}
+                    className="flex shrink-0 items-center gap-3 self-start rounded-full text-sm font-semibold text-ink-700 disabled:opacity-60 sm:self-center dark:text-ink-200"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cx('relative inline-flex h-7 w-12 items-center rounded-full transition', charged ? 'bg-accent-700 dark:bg-accent-500' : 'bg-ink-300 dark:bg-ink-600')}
+                    >
+                      <span className={cx('inline-block h-5 w-5 rounded-full bg-white shadow transition', charged ? 'translate-x-6' : 'translate-x-1')} />
+                    </span>
+                    <span className="w-24 text-left">{busy === kind ? 'Saving…' : charged ? 'Charged' : 'Free'}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -92,7 +205,8 @@ export function PostingFeesHub() {
 type SaleMode = 'percent' | 'price';
 
 function PriceCard({ kind, setting }: { kind: PaidKind; setting: FeeSetting }) {
-  const { savePrice } = usePostingFees();
+  const { savePrice, switches } = usePostingFees();
+  const free = !switches[kind].charged;
   const current = feeFrom(setting);
   const saleStillOn = current.onSale;
   const [price, setPrice] = useState(poundsInput(setting.pricePence));
@@ -163,8 +277,12 @@ function PriceCard({ kind, setting }: { kind: PaidKind; setting: FeeSetting }) {
     <form onSubmit={(event) => void save(event)} className={cx(boxClass, 'space-y-4')} noValidate>
       <div>
         <p className="font-bold text-ink-900 dark:text-white">{KIND_NAMES[kind]}</p>
+        {free && (
+          <p className="mt-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">Free right now: this price applies when you switch the fee back to Charged.</p>
+        )}
         <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">
-          Now {current.price}
+          {free ? 'When charged: ' : 'Now '}
+          {current.price}
           {current.onSale && ` (sale, usually ${current.regularPrice}${current.saleEndsAt ? `, until ${saleEndText(current.saleEndsAt)}` : ''})`}
           {kind === 'advert' ? ' for 30 days' : ', until the item sells'}
           {setting.updatedAt && ` · changed ${timeAgo(setting.updatedAt)}`}
@@ -306,6 +424,11 @@ function BundlesEditor() {
         return (
           <div key={kind} className={boxClass}>
             <p className="font-bold text-ink-900 dark:text-white">{KIND_NAMES[kind]}</p>
+            {!fees.switches[kind].charged && (
+              <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                Posting these is free right now, so these bundles aren&apos;t shown or sold until you switch the fee back to Charged.
+              </p>
+            )}
             {list.length === 0 ? (
               <p className="mt-2 text-sm text-ink-500 dark:text-ink-400">No bundles yet.</p>
             ) : (
@@ -480,7 +603,7 @@ function BundlesSold() {
     const { data, error: problem } = await supabase.rpc('admin_bundle_purchases');
     if (problem) {
       setError(
-        NOT_SET_UP_CODES.has(problem.code) ? "This isn't set up yet: run supabase/024_posting_fees.sql in Supabase." : "The bundles sold couldn't be loaded. Please refresh the page.",
+        NOT_SET_UP_CODES.has(problem.code) ? "This isn't set up yet: run supabase/025_posting_prices_and_bundles.sql in Supabase." : "The bundles sold couldn't be loaded. Please refresh the page.",
       );
       return;
     }

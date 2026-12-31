@@ -31,7 +31,8 @@
 --   021_reset_visits.sql   Lets the team reset the visit count (Admin Control → Staff → Visits)
 --   022_visit_sources.sql  Where visits come from (search, Facebook, Instagram, TikTok, other, direct); run after 021
 --   023_more_site_sections.sql  Switches for Job Adverts, Marketplace, the Shop, Chat and Community; run after 020
---   024_posting_fees.sql   Posting fees the team can change, sales and bundles (Admin Control → Payments → Posting fees)
+--   024_posting_fees.sql   Switch the Job Advert and Marketplace fees off (free posting) and on again
+--   025_posting_prices_and_bundles.sql  Prices the team can change, sales and bundles; run after 024 (Admin Control → Payments → Posting fees)
 -- If you run this file again later, run 004_communication.sql again after
 -- it too: 004 changes some of the rules set here. Likewise, run
 -- 005_email_codes.sql again after re-running 002 or 003, run

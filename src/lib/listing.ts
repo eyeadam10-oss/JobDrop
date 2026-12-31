@@ -1,10 +1,22 @@
 // Posting fees and how long posts stay live. Keep in step with worker/index.ts,
 // supabase/007_payments.sql, 008_marketplace.sql, 019_market_until_sold.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
-// The advert and listing prices here are the standard ones: since supabase/024_posting_fees.sql the team sets
-// what they cost (and runs sales) in Admin Control, so pages show usePostingFees().fee(kind) instead.
+// The advert and listing prices here are the standard ones. The team can switch those fees off
+// (supabase/024_posting_fees.sql) and set what they cost, with sales (025_posting_prices_and_bundles.sql),
+// in Admin Control, so pages show usePostingFees().fee(kind) instead.
 import type { PaymentStatus, PostKind } from '@/types';
 
-export const POSTING_FEES: Record<PostKind, { price: string; free: boolean; days: number; duration: string }> = {
+export interface PostingFee {
+  price: string;
+  free: boolean;
+  days: number;
+  duration: string;
+}
+
+/**
+ * The standard prices, and how long each kind of post stays live. Use usePostingFees().fee(kind) for what
+ * posting a Job Advert or a Marketplace item costs right now.
+ */
+export const POSTING_FEES: Record<PostKind, PostingFee> = {
   // Free since supabase/014_free_quick_jobs.sql.
   quick: { price: 'Free', free: true, days: 14, duration: 'until someone picks it up, or 14 days' },
   advert: { price: '£5', free: false, days: 30, duration: 'for 30 days' },
@@ -12,9 +24,11 @@ export const POSTING_FEES: Record<PostKind, { price: string; free: boolean; days
   listing: { price: '£1', free: false, days: 0, duration: 'until it sells or you remove it' },
 };
 
-/** Said wherever Marketplace fees are explained, with what listing costs now. */
-export const noCommissionText = (price: string) =>
-  `JobDrop takes no commission when your item sells: the ${price} listing fee is all you pay, and you keep the full price.`;
+/** Said wherever Marketplace fees are explained. Pass what listing costs now: usePostingFees().fee('listing'). */
+export const noCommissionText = (fee: { free: boolean; price: string }) =>
+  fee.free
+    ? 'Listing is free right now, and JobDrop takes no commission when your item sells: you keep the full price.'
+    : `JobDrop takes no commission when your item sells: the ${fee.price} listing fee is all you pay, and you keep the full price.`;
 
 export type ListingState = 'draft' | 'live' | 'expired';
 

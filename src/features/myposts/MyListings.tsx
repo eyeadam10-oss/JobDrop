@@ -6,7 +6,7 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Photo } from '@/components/ui/Photo';
 import { secondaryButtonClass } from '@/components/ui/styles';
 import { BundleOffers, SaleTag } from '@/features/fees/FeeParts';
-import { usePostingFees } from '@/features/fees/postingFees';
+import { mayHavePaid, usePostingFees } from '@/features/fees/postingFees';
 import ListingForm from '@/features/market/ListingForm';
 import { categoryIcon, CONDITION_LABELS, kindLabel } from '@/features/market/marketOptions';
 import { listingPhotoUrl } from '@/features/market/marketPhotos';
@@ -22,6 +22,7 @@ interface Props {
   phone: string;
   highlightId: string | null;
   notSetUp: boolean;
+  /** Pays the listing fee, or publishes for free while it is switched off. */
   onPay: (id: string) => Promise<void>;
   /** Publishes a draft (or an item whose time is up) with one of the member's bundle posts. */
   onUseBundle?: (id: string) => Promise<void>;
@@ -34,8 +35,10 @@ interface Props {
 export default function MyListings({ listings, phone, highlightId, notSetUp, onPay, onUseBundle, onUpdate, onSetSold, onRemove, onViewMarket }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const fees = usePostingFees();
-  const fee = { ...POSTING_FEES.listing, price: fees.fee('listing').price };
-  const bundleLeft = fees.credits.listing;
+  const now = fees.fee('listing');
+  const fee = { ...POSTING_FEES.listing, free: now.free, price: now.price };
+  /** Bundle posts left. Not used while listing is free. */
+  const bundleLeft = fee.free ? 0 : fees.credits.listing;
   const sorted = [...listings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -44,7 +47,11 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
         eyebrow="Marketplace"
         eyebrowIcon={<Store />}
         title="My Listings"
-        description={`Everything you're selling. A draft goes on the Market once its ${fee.price} fee is paid and stays there ${fee.duration}. Editing is free, and JobDrop takes no commission when it sells.`}
+        description={
+          fee.free
+            ? `Everything you're selling. Listing is free right now, and an item stays on the Market ${fee.duration}. Editing is free, and JobDrop takes no commission when it sells.`
+            : `Everything you're selling. A draft goes on the Market once its ${fee.price} fee is paid and stays there ${fee.duration}. Editing is free, and JobDrop takes no commission when it sells.`
+        }
       />
       <SaleTag kind="listing" />
       {!notSetUp && <BundleOffers kind="listing" back="my-listings" />}
@@ -92,10 +99,17 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                   </div>
                 ) : (
                   <>
-                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this item until it's paid for{bundleLeft > 0 ? ' (or published with your bundle)' : ''}.</p>}
+                    {state === 'draft' && (
+                      <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
+                        {fee.free
+                          ? 'Nobody else can see this item until you publish it. Publishing is free right now.'
+                          : `Nobody else can see this item until it's paid for${bundleLeft > 0 ? ' (or published with your bundle)' : ''}.`}
+                      </p>
+                    )}
                     {state === 'expired' && !sold && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This item is no longer on the Market. {bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to put it back up {fee.duration}.
+                        This item is no longer on the Market.{' '}
+                        {fee.free ? 'List it again for free' : bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to put it back up {fee.duration}.
                       </p>
                     )}
                     {sold && (
@@ -106,6 +120,8 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                     <div className="mt-4 flex flex-wrap items-start gap-2">
                       {state === 'draft' && (
                         <PostPayButton
+                          free={fee.free}
+                          freeLabel="Publish for free"
                           payLabel={`Pay ${fee.price} to publish`}
                           bundleLabel="Publish with your bundle"
                           bundleLeft={bundleLeft}
@@ -115,6 +131,8 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                       )}
                       {state === 'expired' && !sold && (
                         <PostPayButton
+                          free={fee.free}
+                          freeLabel="List again for free"
                           payLabel={`Pay ${fee.price} to list again`}
                           bundleLabel="List again with your bundle"
                           bundleLeft={bundleLeft}
@@ -135,7 +153,9 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                         what="item"
                         note={
                           state === 'live' && !sold
-                            ? 'Buyers chatting with you about it will be told it was removed. Paid fees are not refunded automatically (see section 9.4 of the Terms).'
+                            ? `Buyers chatting with you about it will be told it was removed.${
+                                mayHavePaid(fees, 'listing', listing.paidAt) ? ' Paid fees are not refunded automatically (see section 9.4 of the Terms).' : ''
+                              }`
                             : undefined
                         }
                         onRemove={() => onRemove(listing.id)}

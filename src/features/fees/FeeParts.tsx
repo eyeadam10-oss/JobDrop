@@ -47,7 +47,7 @@ export function SaleTag({ kind, className }: { kind: PaidKind; className?: strin
 
 /**
  * The member's bundle posts left, and the bundles on offer to buy, for one kind of post. Shows nothing
- * when there are neither. After paying, Stripe sends them back to `back`.
+ * when there are neither, or while posting that kind is free. After paying, Stripe sends them back to `back`.
  */
 export function BundleOffers({ kind, back }: { kind: PaidKind; back: BundleBackPage }) {
   const fees = usePostingFees();
@@ -56,7 +56,8 @@ export function BundleOffers({ kind, back }: { kind: PaidKind; back: BundleBackP
   const offers = fees.bundles.filter((bundle) => bundle.kind === kind && bundle.active).sort((a, b) => a.posts - b.posts);
   const left = fees.credits[kind];
   const regular = fees.settings[kind].pricePence;
-  if (offers.length === 0 && left === 0) return null;
+  // While the team has switched the fee off, posting is free: no bundles are sold, and bundle posts are kept for later.
+  if (fees.fee(kind).free || (offers.length === 0 && left === 0)) return null;
 
   const what = kind === 'advert' ? 'post an advert' : 'list an item';
   const headingId = `bundles-${kind}`;

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CreditCard, Package, Phone, Save } from 'lucide-react';
+import { CreditCard, Package, Phone, Save, Send } from 'lucide-react';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { FeeNote } from '@/components/ui/FeeNote';
 import { Field, FormError } from '@/components/ui/Field';
@@ -84,9 +84,10 @@ interface Props {
 export default function ListingForm({ onSubmit, phone, initial, onCancel }: Props) {
   const editing = initial !== undefined;
   const fees = usePostingFees();
-  const fee = { ...POSTING_FEES.listing, price: fees.fee('listing').price };
-  /** Bundle posts left: a new item is published with one of these instead of paying (see postListing in App.tsx). */
-  const bundleLeft = editing ? 0 : fees.credits.listing;
+  const now = fees.fee('listing');
+  const fee = { ...POSTING_FEES.listing, free: now.free, price: now.price };
+  /** Bundle posts left: a new item is published with one of these instead of paying (see postListing in App.tsx). Not used while listing is free. */
+  const bundleLeft = editing || fee.free ? 0 : fees.credits.listing;
   const [form, setForm] = useState<FormState>(() => (initial ? fromListing(initial) : EMPTY_FORM));
   const [photos, setPhotos] = useState<ListingPhoto[]>(() => initial?.photos.map((path): ListingPhoto => ({ kind: 'saved', path })) ?? []);
   const [error, setError] = useState('');
@@ -265,7 +266,12 @@ export default function ListingForm({ onSubmit, phone, initial, onCancel }: Prop
           <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
             I have read and agree to the {SELL_RULES_TITLE.toLowerCase()} above.
           </AgreeCheckbox>
-          {bundleLeft > 0 ? (
+          {fee.free ? (
+            <FeeNote>
+              Listing an item is <strong>free</strong> right now. It goes on the Market as soon as you list it and stays there {fee.duration}.
+              Editing it is free. JobDrop takes no commission when your item sells: you keep the full price.
+            </FeeNote>
+          ) : bundleLeft > 0 ? (
             <FeeNote>
               You have <strong>{postsText('listing', bundleLeft)}</strong> left in your bundle, so this one is already paid for: it goes on the
               Market as soon as you post it and stays there {fee.duration}. Editing it is free. JobDrop takes no commission when it sells, and you
@@ -275,7 +281,7 @@ export default function ListingForm({ onSubmit, phone, initial, onCancel }: Prop
             <FeeNote>
               Listing an item costs <FeePrice kind="listing" /> and it stays on the Market {fee.duration}. You pay by card on Stripe's secure
               page, and your item goes live as soon as the payment goes through. Editing it is free. If you don't finish paying, it's saved as a
-              draft in My Listings. {noCommissionText(fee.price)}
+              draft in My Listings. {noCommissionText(fee)}
             </FeeNote>
           )}
         </div>
@@ -294,7 +300,14 @@ export default function ListingForm({ onSubmit, phone, initial, onCancel }: Prop
             </>
           ) : (
             <>
-              <CreditCard className="h-4 w-4" /> {submitting ? 'Uploading photos and opening secure payment…' : `Continue to payment · ${fee.price}`}
+              {fee.free ? <Send className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+              {fee.free
+                ? submitting
+                  ? 'Uploading photos…'
+                  : 'List it for free'
+                : submitting
+                  ? 'Uploading photos and opening secure payment…'
+                  : `Continue to payment · ${fee.price}`}
             </>
           )}
         </button>

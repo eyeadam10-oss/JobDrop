@@ -5,7 +5,7 @@
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.12';
+export const TERMS_VERSION = '1.13';
 export const TERMS_LAST_UPDATED = '31 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
@@ -131,7 +131,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
           p(
             'Payments for Quick Jobs are arranged directly between the customer and the worker, pay for Job Adverts is agreed between the employer and the person hired, and payment for Marketplace items is agreed between the buyer and seller. JobDrop does not collect, hold or transfer these payments.',
           ),
-          p('Browsing, posting and picking up Quick Jobs, applying for Job Adverts and contacting Marketplace sellers are free. What it costs to post:'),
+          p('Browsing, posting and picking up Quick Jobs, applying for Job Adverts and contacting Marketplace sellers are free. What it costs to post when posting fees apply:'),
           table(
             ['What you post', 'Price', 'How long it stays live'],
             ['Quick Job', 'Free', 'Until someone picks it up, or 14 days'],
@@ -145,18 +145,24 @@ export const TERMS_SECTIONS: TermsSection[] = [
             "You can also buy a bundle: a set number of Job Adverts or Marketplace items paid for together, at the price shown when you buy it. Each time you publish a post with your bundle, or use it to keep a Job Advert up for longer, one post is taken from it. Bundle posts never run out. They belong to your account: they can't be passed to anyone else or exchanged for money, apart from the refunds in section 9.4.",
           ),
           p(
+            'Free posting. From time to time we may switch off the fee for Job Adverts, Marketplace items or both. While a fee is switched off, the posting page says so, your post goes live as soon as you post it, and there is nothing to pay. To keep JobDrop free of spam, each account can then post up to 10 Job Adverts and 10 Marketplace items a day. The posting page always shows the current price before you post, and you will never be charged for a post you made while its fee was switched off. While a fee is switched off, bundles for it are not on sale and no posts are taken from a bundle you already have: they stay on your account for when the fee comes back on.',
+          ),
+          p(
+            'We will announce on JobDrop at least 7 days before a switched-off fee comes back on. When it does, it applies only to new posts, and to keeping a post up for longer after that time. A post you made for free stays live for its full time (30 days for a Job Advert, or until it sells for a Marketplace item) at no charge.',
+          ),
+          p(
             `${VAT_SENTENCE} You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.`,
           ),
           p(
-            'JobDrop takes no commission on Marketplace sales or on the price agreed for a Quick Job. For a Marketplace item, the listing fee (or one post from a bundle) is the only charge, and the seller keeps the full price.',
+            'JobDrop takes no commission on Marketplace sales or on the price agreed for a Quick Job. For a Marketplace item, the listing fee (when one applies, or one post from a bundle) is the only charge, and the seller keeps the full price.',
           ),
           p('A Quick Job goes live as soon as you post it. To keep JobDrop free of spam, each account can post up to 10 Quick Jobs a day.'),
           p('A paid post goes live once payment is confirmed. You can edit a live post for free, but a new job or item needs a new post.'),
           p(
-            'A Marketplace item has no end date: it stays on the Marketplace until you mark it as sold or remove it, with nothing more to pay. In the last 3 days before a Quick Job or Job Advert ends, you can keep it up for longer: for free for a Quick Job, or by paying the fee again (or using a post from a bundle) for a Job Advert. The new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
+            'A Marketplace item has no end date: it stays on the Marketplace until you mark it as sold or remove it, with nothing more to pay. In the last 3 days before a Quick Job or Job Advert ends, you can keep it up for longer: for free for a Quick Job, or by paying the fee again (or using a post from a bundle) for a Job Advert, which is free while the Job Advert fee is switched off. The new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
           ),
           p(
-            "We will give at least 14 days' notice on JobDrop before we raise a normal price. Lower prices and sales can start at any time. A price change never affects a post or bundle you have already paid for.",
+            "We will give at least 14 days' notice on JobDrop before we raise a normal price (and at least 7 days' notice before a switched-off fee comes back on, as above). Lower prices and sales can start at any time. A price change never affects a post or bundle you have already paid for.",
           ),
           p('Refunds of posting fees are covered in section 9.4.'),
           p('Things you buy in the JobDrop Shop are paid for by card when you order. Section 8 covers delivery, collection, cancelling and returns.'),
@@ -626,6 +632,7 @@ export const TERMS_SECTIONS: TermsSection[] = [
           p(
             'To ask for a refund, email jobdrop.work@gmail.com. Refunds go back to the card you paid with, within 14 days of our agreeing the refund.',
           ),
+          p('A post made while its fee was switched off cost nothing, so there is no fee to refund.'),
           p('This does not affect your statutory rights.'),
         ],
       },

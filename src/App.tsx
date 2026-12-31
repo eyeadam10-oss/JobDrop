@@ -25,7 +25,7 @@ import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ListingForm from '@/features/market/ListingForm';
 import MarketPage from '@/features/market/MarketPage';
-import { isOnMarket, SELL_RULES, SELL_RULES_TITLE, sellDescription } from '@/features/market/marketOptions';
+import { isOnMarket, sellDescription, sellRules, SELL_RULES_TITLE } from '@/features/market/marketOptions';
 import { NoCommissionNote } from '@/features/market/NoCommissionNote';
 import MyAdverts from '@/features/myposts/MyAdverts';
 import MyListings from '@/features/myposts/MyListings';
@@ -634,6 +634,14 @@ export default function App() {
     }
   };
 
+  /** A post that went live straight away because its fee is switched off (supabase/024_posting_fees.sql). */
+  const showFreePost = (kind: PostKind, id: string) => {
+    const { page: myPage, name, liveOn } = MY_POSTS[kind];
+    setMyPostHighlight(id);
+    setInfo({ tone: 'green', message: `Your ${name} ${liveOn}. Posting it was free.` });
+    navigate(myPage);
+  };
+
   /**
    * Publishes one of the member's own posts with a bundle post instead of paying, then shows it on its My… page.
    * Throws a message to show if it can't (the post stays as it was).
@@ -648,7 +656,7 @@ export default function App() {
     navigate(myPage);
   };
 
-  /** A new advert or item: published with a bundle post if the member has one left, otherwise paid for on Stripe. */
+  /** A new advert or item saved as a draft: published with a bundle post if the member has one left, otherwise paid for on Stripe. */
   const publishNewPost = async (kind: PaidKind, id: string) => {
     if (fees.credits[kind] < 1) return payForNewPost(kind, id);
     try {
@@ -663,14 +671,17 @@ export default function App() {
     }
   };
 
+  // While a fee is switched off, the database publishes the post straight away; otherwise it is a draft until paid.
   const postAdvert = async (input: NewJobAdvert) => {
-    const draft = await data.addAdvert(input);
-    await publishNewPost('advert', draft.id);
+    const advert = await data.addAdvert(input);
+    if (isLive(advert)) showFreePost('advert', advert.id);
+    else await publishNewPost('advert', advert.id);
   };
 
   const postListing = async (input: NewMarketListing, photos: ListingPhoto[]) => {
-    const draft = await market.addListing(input, photos);
-    await publishNewPost('listing', draft.id);
+    const listing = await market.addListing(input, photos);
+    if (isLive(listing)) showFreePost('listing', listing.id);
+    else await publishNewPost('listing', listing.id);
   };
 
   const removeRequest = async (id: string) => {
@@ -774,7 +785,7 @@ export default function App() {
             adverts={myAdverts}
             applications={data.applications}
             highlightId={myPostHighlight}
-            onPay={(id) => startCheckout('advert', id)}
+            onPay={(id) => (fees.fee('advert').free ? data.publishAdvertFree(id) : startCheckout('advert', id))}
             onUseBundle={(id) => publishWithBundle('advert', id)}
             onUpdate={data.updateAdvert}
             onRemove={data.removeAdvert}
@@ -840,11 +851,11 @@ export default function App() {
       case 'market-sell':
         return (
           <div className="space-y-6">
-            <PageHeader eyebrow="Marketplace" title="Sell an item" description={sellDescription(fees.fee('listing').price)} />
+            <PageHeader eyebrow="Marketplace" title="Sell an item" description={sellDescription(fees.fee('listing'))} />
             <SaleTag kind="listing" />
             <NoCommissionNote />
             {!market.notSetUp && <BundleOffers kind="listing" back="market-sell" />}
-            <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={SELL_RULES} defaultOpen />
+            <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={sellRules(fees.fee('listing').free)} defaultOpen />
             {market.notSetUp ? (
               <p className={cx(cardClass, 'p-5 text-sm text-ink-600 dark:text-ink-300')}>
                 The Marketplace is not switched on yet. An admin needs to run supabase/008_marketplace.sql in Supabase.
@@ -864,7 +875,7 @@ export default function App() {
             phone={auth.profile?.phone ?? ''}
             highlightId={myPostHighlight}
             notSetUp={market.notSetUp}
-            onPay={(id) => startCheckout('listing', id)}
+            onPay={(id) => (fees.fee('listing').free ? market.publishFree(id) : startCheckout('listing', id))}
             onUseBundle={(id) => publishWithBundle('listing', id)}
             onUpdate={market.updateListing}
             onSetSold={market.setSold}

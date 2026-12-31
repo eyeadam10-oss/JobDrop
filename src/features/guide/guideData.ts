@@ -11,18 +11,31 @@ export const ROLE_SHORT_NAMES: Record<MemberRole, string> = { customer: 'employe
 export const otherRole = (role: MemberRole): MemberRole => (role === 'customer' ? 'worker' : 'customer');
 
 /**
- * What each account type can do, with what posting costs now (e.g. { advert: '£5', listing: '£1' }).
- * A line tied to a part of the site the team has hidden is left out with it.
+ * What each account type can do, with what posting costs now (e.g. { advert: '£5', listing: '£1' }, or 'Free' while
+ * the team has switched a fee off). A line tied to a part of the site the team has hidden is left out with it.
  */
 export const canDo = (prices: { advert: string; listing: string }): { text: string; customer: boolean; worker: boolean; section?: SiteSection }[] => [
-  { text: `Advertise a job (${prices.advert} ${POSTING_FEES.advert.duration})`, customer: true, worker: false, section: 'jobs' },
+  {
+    text:
+      prices.advert === 'Free'
+        ? `Advertise a job (free right now, live ${POSTING_FEES.advert.duration})`
+        : `Advertise a job (${prices.advert} ${POSTING_FEES.advert.duration})`,
+    customer: true,
+    worker: false,
+    section: 'jobs',
+  },
   { text: 'See who applied to your adverts and open their CVs', customer: true, worker: false, section: 'jobs' },
   { text: 'Post quick jobs for free', customer: true, worker: false, section: 'quick' },
   { text: 'Show your business name, logo and photos on your profile', customer: true, worker: false },
   { text: 'Apply for jobs, with a CV or cover letter if the employer asks', customer: false, worker: true, section: 'jobs' },
   { text: 'Pick up quick jobs', customer: false, worker: true, section: 'quick' },
   { text: 'Show your trades, working days and photos of your work', customer: false, worker: true },
-  { text: `Buy and sell work gear (${prices.listing} to list an item, no commission)`, customer: true, worker: true, section: 'market' },
+  {
+    text: `Buy and sell work gear (${prices.listing === 'Free' ? 'free' : prices.listing} to list an item, no commission)`,
+    customer: true,
+    worker: true,
+    section: 'market',
+  },
   { text: 'Buy from the JobDrop Shop', customer: true, worker: true, section: 'shop' },
   { text: 'Message people in Chat', customer: true, worker: true, section: 'chat' },
   { text: 'Post in the Community and join group chats', customer: true, worker: true, section: 'community' },

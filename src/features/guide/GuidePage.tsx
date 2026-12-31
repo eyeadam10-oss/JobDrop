@@ -105,6 +105,8 @@ export default function GuidePage() {
   const fees = usePostingFees();
   const advertPrice = fees.fee('advert').price;
   const listingPrice = fees.fee('listing').price;
+  const advertFree = fees.fee('advert').free;
+  const listingFree = fees.fee('listing').free;
   const [preparingPrint, setPreparingPrint] = useState(false);
   usePrintInLightColours();
 
@@ -272,7 +274,8 @@ export default function GuidePage() {
                 ...(jobs
                   ? [
                       <>
-                        <Name>Advertise a Job</Name>: write your advert and pay {advertPrice}. It stays live {POSTING_FEES.advert.duration}.
+                        <Name>Advertise a Job</Name>: write your advert and {advertFree ? 'publish it for free' : `pay ${advertPrice}`}. It stays live{' '}
+                        {POSTING_FEES.advert.duration}.
                       </>,
                       <>
                         <Name>My Adverts</Name>: see who applied, open their CVs and edit your advert for free.
@@ -372,8 +375,8 @@ export default function GuidePage() {
         <Picture image={IMAGES.market} />
         <Steps columns items={['Pick a type of item', 'Search or sort the list']} />
         <Note>
-          To sell, log in and open <Name>Marketplace</Name>, then <Name>Sell an item</Name>. It costs {listingPrice} to list an item, with
-          no commission when it sells.
+          To sell, log in and open <Name>Marketplace</Name>, then <Name>Sell an item</Name>.{' '}
+          {listingFree ? 'Listing an item is free right now' : `It costs ${listingPrice} to list an item`}, with no commission when it sells.
         </Note>
           </>
         )}

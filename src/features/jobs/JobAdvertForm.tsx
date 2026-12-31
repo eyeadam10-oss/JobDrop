@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { CreditCard, Package, Save } from 'lucide-react';
+import { CreditCard, Package, Save, Send } from 'lucide-react';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { FeeNote } from '@/components/ui/FeeNote';
 import { Field, FormError } from '@/components/ui/Field';
@@ -36,9 +36,10 @@ interface Props {
 export default function JobAdvertForm({ onSubmit, initial, onCancel }: Props) {
   const editing = initial !== undefined;
   const fees = usePostingFees();
-  const fee = { ...POSTING_FEES.advert, price: fees.fee('advert').price };
-  /** Bundle posts left: a new advert is published with one of these instead of paying (see postAdvert in App.tsx). */
-  const bundleLeft = editing ? 0 : fees.credits.advert;
+  const now = fees.fee('advert');
+  const fee = { ...POSTING_FEES.advert, free: now.free, price: now.price };
+  /** Bundle posts left: a new advert is published with one of these instead of paying (see postAdvert in App.tsx). Not used while posting is free. */
+  const bundleLeft = editing || fee.free ? 0 : fees.credits.advert;
   const [form, setForm] = useState<FormState>(() => (initial ? { ...initial, pay: initial.pay ?? '' } : EMPTY_FORM));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -136,7 +137,12 @@ export default function JobAdvertForm({ onSubmit, initial, onCancel }: Props) {
           <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
             I have read and agree to the {ADVERTISE_RULES_TITLE.toLowerCase()} above.
           </AgreeCheckbox>
-          {bundleLeft > 0 ? (
+          {fee.free ? (
+            <FeeNote>
+              Posting a job advert is <strong>free</strong> right now. It goes live as soon as you publish it and stays live {fee.duration}. You can
+              edit it for free while it's live.
+            </FeeNote>
+          ) : bundleLeft > 0 ? (
             <FeeNote>
               You have <strong>{postsText('advert', bundleLeft)}</strong> left in your bundle, so this one is already paid for: it goes live as
               soon as you post it and stays live {fee.duration}. You can edit it for free while it's live.
@@ -164,7 +170,8 @@ export default function JobAdvertForm({ onSubmit, initial, onCancel }: Props) {
             </>
           ) : (
             <>
-              <CreditCard className="h-4 w-4" /> {submitting ? 'Opening secure payment…' : `Continue to payment · ${fee.price}`}
+              {fee.free ? <Send className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+              {fee.free ? (submitting ? 'Publishing…' : 'Publish for free') : submitting ? 'Opening secure payment…' : `Continue to payment · ${fee.price}`}
             </>
           )}
         </button>

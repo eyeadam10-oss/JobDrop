@@ -50,8 +50,8 @@ type PostKind = 'quick' | 'advert' | 'listing';
  * What each kind of post costs and how long it stays live. Keep in step with src/lib/listing.ts and the Terms.
  * Quick jobs are free since supabase/014_free_quick_jobs.sql: `free` stops new payments for them, and
  * `pence` stays so a £1 payment started before then still confirms.
- * Since supabase/024_posting_fees.sql the team sets the advert and listing prices in Admin Control
- * (see postingPrices); `pence` here is only used until that has been run.
+ * The team can switch the advert and listing fees off (supabase/024_posting_fees.sql) and set their prices
+ * (025_posting_prices_and_bundles.sql) in Admin Control: see currentPrices. `pence` here is used only until then.
  */
 const PRICES: Record<PostKind, { pence: number; days: number; free?: boolean; table: string; name: string; columns: string }> = {
   quick: {
@@ -86,7 +86,7 @@ const EXTEND_WINDOW_MS = EXTEND_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 const isPostKind = (value: unknown): value is PostKind => value === 'quick' || value === 'advert' || value === 'listing';
 
-/** The posts whose fee the team sets in Admin Control, and that bundles are sold for (supabase/024_posting_fees.sql). */
+/** The posts whose fee the team sets in Admin Control, and that bundles are sold for (supabase/025_posting_prices_and_bundles.sql). */
 type PaidKind = 'advert' | 'listing';
 const isPaidKind = (value: unknown): value is PaidKind => value === 'advert' || value === 'listing';
 
@@ -259,24 +259,35 @@ interface PriceRow {
 const priceNow = (row: PriceRow, now = Date.now()) =>
   row.sale_pence !== null && (row.sale_ends_at === null || new Date(row.sale_ends_at).getTime() > now) ? row.sale_pence : row.price_pence;
 
-/**
- * What each paid kind of post costs now, as the team set it in Admin Control → Payments → Posting fees.
- * Until supabase/024_posting_fees.sql has been run (or if the prices can't be read), the fixed prices in PRICES.
- */
-async function postingPrices(env: Env, supabaseKey: string): Promise<Record<PaidKind, number>> {
-  const prices: Record<PaidKind, number> = { advert: PRICES.advert.pence, listing: PRICES.listing.pence };
+/** Reads one of the posting fee tables; null (and a log line) if it can't be read. */
+async function readFeeTable<T>(env: Env, supabaseKey: string, path: string): Promise<T[] | null> {
   try {
-    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/posting_prices?select=kind,price_pence,sale_pence,sale_ends_at`, {
-      headers: serviceHeaders(supabaseKey),
-    });
+    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, { headers: serviceHeaders(supabaseKey) });
     if (!response.ok) {
-      console.error('Reading the posting fees failed', response.status, await response.text());
-      return prices;
+      console.error('Reading the posting fees failed', path, response.status, await response.text());
+      return null;
     }
-    for (const row of (await response.json()) as PriceRow[]) if (isPaidKind(row.kind)) prices[row.kind] = priceNow(row);
+    return (await response.json()) as T[];
   } catch (error) {
-    console.error('Reading the posting fees failed', error);
+    console.error('Reading the posting fees failed', path, error);
+    return null;
   }
+}
+
+/**
+ * PRICES as they are now (Admin Control → Payments → Posting fees): the advert and listing prices the team set,
+ * or the sale price while a sale is on (supabase/025_posting_prices_and_bundles.sql), and marked free while the
+ * team has switched a fee off (supabase/024_posting_fees.sql). Whatever can't be read stays as in PRICES:
+ * charged, at the standard price.
+ */
+async function currentPrices(supabaseKey: string, env: Env): Promise<typeof PRICES> {
+  const prices = { ...PRICES, advert: { ...PRICES.advert }, listing: { ...PRICES.listing } };
+  const [switches, rows] = await Promise.all([
+    readFeeTable<{ kind: string; charged: boolean }>(env, supabaseKey, 'posting_fees?select=kind,charged'),
+    readFeeTable<PriceRow>(env, supabaseKey, 'posting_prices?select=kind,price_pence,sale_pence,sale_ends_at'),
+  ]);
+  for (const row of rows ?? []) if (isPaidKind(row.kind)) prices[row.kind].pence = priceNow(row);
+  for (const row of switches ?? []) if (row.charged === false && isPaidKind(row.kind)) prices[row.kind].free = true;
   return prices;
 }
 
@@ -342,6 +353,10 @@ async function checkout(request: Request, env: Env): Promise<Response> {
   if (PRICES[kind].free) throw new HttpError(409, 'Quick jobs are free to post now: there is nothing to pay. Use Publish in My Quick Jobs.');
 
   const { stripeKey, supabaseKey } = requireSetup(env);
+  const prices = await currentPrices(supabaseKey, env);
+  if (prices[kind].free) {
+    throw new HttpError(409, `${kind === 'advert' ? 'Job adverts' : 'Marketplace items'} are free to post right now: there is nothing to pay. Reload the page and use Publish for free.`);
+  }
   const user = await currentUser(request, env);
   const post = await findPost(kind, id, supabaseKey, env);
   if (!post || post.poster_id !== user.id) throw new HttpError(404, 'That post was not found. It may have been removed.');
@@ -360,7 +375,7 @@ async function checkout(request: Request, env: Env): Promise<Response> {
 
   const price = PRICES[kind];
   // The price the team set (or the sale price, while a sale is on), read here so the page can't choose its own.
-  const pence = isPaidKind(kind) ? (await postingPrices(env, supabaseKey))[kind] : price.pence;
+  const pence = prices[kind].pence;
   const description =
     kind === 'quick' ? `${post.trade} · ${post.location}` : kind === 'advert' ? `${post.title} at ${post.employer} · ${post.location}` : `${post.title} · ${post.location}`;
   const base = returnBase(request, env);
@@ -438,7 +453,7 @@ async function confirm(request: Request, env: Env): Promise<Response> {
 }
 
 // ---------------------------------------------------------------------
-// Bundles: several posts paid for together (supabase/024_posting_fees.sql)
+// Bundles: several posts paid for together (supabase/025_posting_prices_and_bundles.sql)
 // ---------------------------------------------------------------------
 
 interface BundleRow {
@@ -471,6 +486,9 @@ async function bundleCheckout(request: Request, env: Env): Promise<Response> {
   }
   const bundle = ((await response.json()) as BundleRow[])[0];
   if (!bundle || !bundle.active || !isPaidKind(bundle.kind)) throw new HttpError(404, 'That bundle is no longer on offer. Please choose another one.');
+  if ((await currentPrices(supabaseKey, env))[bundle.kind].free) {
+    throw new HttpError(409, `${bundle.kind === 'advert' ? 'Job adverts' : 'Marketplace items'} are free to post right now, so bundles for them aren't on sale. Reload the page.`);
+  }
 
   const base = returnBase(request, env);
   const backParam = back ? `&back=${back}` : '';
@@ -824,17 +842,16 @@ async function sendNotificationEmails(env: Env): Promise<void> {
   const sent: string[] = [];
   const failed: string[] = [];
   let problem = '';
-  // Reminders quote what keeping a post up costs today (the team may have changed it, or a sale may be on).
-  const now = await postingPrices(env, supabaseKey);
-  const fees = { ...PRICES, advert: { ...PRICES.advert, pence: now.advert }, listing: { ...PRICES.listing, pence: now.listing } };
-
+  // Reminders quote what keeping a post up costs today (the team may have changed it, a sale may be on,
+  // or the fee may be switched off: then "Ending soon" emails say "for free").
+  const prices = await currentPrices(supabaseKey, env);
   for (const item of due) {
     // Stopped early (e.g. Resend said "too many"): the rest wait for the next run.
     if (problem.startsWith('429')) {
       failed.push(item.id);
       continue;
     }
-    const email = buildEmail(item, env.SITE_URL, fees);
+    const email = buildEmail(item, env.SITE_URL, prices);
     if (!email) {
       failed.push(item.id);
       problem = 'The email could not be written.';

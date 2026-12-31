@@ -331,7 +331,7 @@ interface Audience {
   cta: string;
 }
 
-/** The steps for each kind of visitor, with what posting costs now (as the team set it in Admin Control). */
+/** The steps for each kind of visitor, with what posting costs now (as the team set it in Admin Control; "Free" while a fee is switched off). */
 const audiencesFor = (prices: { advert: string; listing: string }): Audience[] => [
   {
     id: 'help',
@@ -350,7 +350,7 @@ const audiencesFor = (prices: { advert: string; listing: string }): Audience[] =
     icon: BriefcaseBusiness,
     steps: [
       { title: 'Create a free account', text: 'Sign up as a Customer / Employer for your business.' },
-      { title: 'Advertise the role', text: `Add the job title, pay, hours and whether you need a CV or cover letter. ${prices.advert} for 30 days.` },
+      { title: 'Advertise the role', text: `Add the job title, pay, hours and whether you need a CV or cover letter. ${prices.advert === 'Free' ? 'Free right now' : prices.advert} for 30 days.` },
       { title: 'Receive applications', text: 'Job seekers apply from your advert, and you see their details and CVs in My Adverts.' },
     ],
     cta: 'Advertise a job',
@@ -372,7 +372,7 @@ const audiencesFor = (prices: { advert: string; listing: string }): Audience[] =
     icon: Tag,
     steps: [
       { title: 'Create a free account', text: 'Any account can buy and sell on the Marketplace, whether you joined as a Customer or a Worker.' },
-      { title: 'List or browse', text: `List a van, tractor, tools or workwear for ${prices.listing} with up to 6 photos. It stays up until it sells, with no commission, and browsing is free.` },
+      { title: 'List or browse', text: `List a van, tractor, tools or workwear ${prices.listing === 'Free' ? 'for free' : `for ${prices.listing}`} with up to 6 photos. It stays up until it sells, with no commission, and browsing is free.` },
       { title: 'Chat and agree', text: 'Message the seller in Chat, make an offer and arrange to see the item. You agree payment and collection together.' },
     ],
     cta: 'Open the Marketplace',

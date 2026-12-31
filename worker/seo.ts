@@ -118,6 +118,20 @@ async function hiddenSections(env: SeoEnv): Promise<Set<string>> {
   }
 }
 
+/** Whether the Marketplace listing fee is switched off (Admin Control → Posting fees, supabase/024_posting_fees.sql). */
+async function listingIsFree(env: SeoEnv): Promise<boolean> {
+  try {
+    const rows = await readPublic<{ kind: string; charged: boolean }>(env, 'posting_fees?select=kind,charged');
+    return rows.some((row) => row.kind === 'listing' && row.charged === false);
+  } catch {
+    return false;
+  }
+}
+
+/** The Market's description while listing is free. */
+const MARKET_FREE_DESCRIPTION =
+  'Buy and sell work vans, pickups, lorries, tractors and plant, tools, workwear and equipment with local people and businesses. Free to list, no commission when it sells.';
+
 // ---------------------------------------------------------------------
 // Entry point
 // ---------------------------------------------------------------------
@@ -132,16 +146,25 @@ export async function seoResponse(request: Request, env: SeoEnv): Promise<Respon
   if (path === '/sitemap.xml') return sitemap(env);
 
   const info = await pageInfo(path, env);
-  if (!info) return null;
+  if (!info) {
+    // A file of the site (e.g. the logo) is served as it is. Any other address isn't a JobDrop page: the site
+    // still opens (on its front page), but Google is told "404 Not Found", not a second copy of the front page.
+    if (/\.[a-z0-9]+$/i.test(path)) return null;
+    return renderPage(request, env, { title: 'Page not found | JobDrop', description: STATIC_PAGES['/'].description, path, noindex: true, status: 404 });
+  }
   const section = sectionOfPath(path);
   if ((section && !info.noindex) || path === '/') {
     const hidden = await hiddenSections(env);
     if (section && hidden.has(section)) info.noindex = true;
     if (path === '/' && hidden.has('quick')) Object.assign(info, HOME_WITHOUT_QUICK_JOBS);
   }
-  if (path === '/market') {
-    const price = await listingPrice(env);
-    if (price) info.description = info.description.replace('£1 to list', `${price} to list`);
+  if (path === '/market' && !info.noindex) {
+    // Free while the team has switched the listing fee off; otherwise the price they set (or a sale price).
+    if (await listingIsFree(env)) info.description = MARKET_FREE_DESCRIPTION;
+    else {
+      const price = await listingPrice(env);
+      if (price) info.description = info.description.replace('£1 to list', `${price} to list`);
+    }
   }
   return renderPage(request, env, info);
 }

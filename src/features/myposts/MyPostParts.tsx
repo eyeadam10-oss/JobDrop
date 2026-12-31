@@ -94,20 +94,28 @@ export function PayButton({ label, onPay, free = false, bundle = false }: { labe
   );
 }
 
-/** Pay by card; or, while the member has bundle posts of this kind left, publish with one of those instead. */
+/**
+ * Publish for free while the fee is switched off (onPay then publishes for free); otherwise pay by card,
+ * or, while the member has bundle posts of this kind left, publish with one of those instead.
+ */
 export function PostPayButton({
+  free = false,
+  freeLabel,
   payLabel,
   bundleLabel,
   bundleLeft,
   onPay,
   onUseBundle,
 }: {
+  free?: boolean;
+  freeLabel: string;
   payLabel: string;
   bundleLabel: string;
   bundleLeft: number;
   onPay: () => Promise<void>;
   onUseBundle?: () => Promise<void>;
 }) {
+  if (free) return <PayButton free label={freeLabel} onPay={onPay} />;
   return bundleLeft > 0 && onUseBundle ? (
     <PayButton bundle label={`${bundleLabel} (${bundleLeft} left)`} onPay={onUseBundle} />
   ) : (

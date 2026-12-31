@@ -177,7 +177,7 @@ function HeroCollage({
           loading={loading}
           onClick={listing ? actions.openMarket : actions.sell}
           title={listing ? listing.title : 'No items for sale yet'}
-          detail={listing ? `${formatPrice(listing.price)} · ${listing.location}` : `Sell yours for ${listingPrice}, no commission →`}
+          detail={listing ? `${formatPrice(listing.price)} · ${listing.location}` : `Sell yours for ${listingPrice === 'Free' ? 'free' : listingPrice}, no commission →`}
         />
       ) : null}
       {jobs && (

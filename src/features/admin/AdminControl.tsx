@@ -170,7 +170,7 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
         id: 'posting-fees',
         label: 'Posting fees',
         icon: BadgePoundSterling,
-        description: 'What a Job Advert and a Marketplace item cost, sales, and bundles of posts paid for together.',
+        description: 'Charge for Job Adverts and Marketplace items or let people post them for free, what they cost, sales, and bundles of posts paid for together.',
       },
     ],
   },

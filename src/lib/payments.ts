@@ -52,7 +52,7 @@ export function readPaymentReturn(): PaymentReturn | null {
 }
 
 // ---------------------------------------------------------------------
-// Bundles: several posts paid for together (supabase/024_posting_fees.sql)
+// Bundles: several posts paid for together (supabase/025_posting_prices_and_bundles.sql)
 // ---------------------------------------------------------------------
 
 /** Pages a bundle buyer can be sent back to. Keep in step with BUNDLE_BACK_PAGES in worker/index.ts. */
