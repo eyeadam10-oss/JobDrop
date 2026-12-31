@@ -5,13 +5,15 @@ import { FormError } from '@/components/ui/Field';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Photo } from '@/components/ui/Photo';
 import { secondaryButtonClass } from '@/components/ui/styles';
+import { BundleOffers, SaleTag } from '@/features/fees/FeeParts';
+import { usePostingFees } from '@/features/fees/postingFees';
 import ListingForm from '@/features/market/ListingForm';
 import { categoryIcon, CONDITION_LABELS, kindLabel } from '@/features/market/marketOptions';
 import { listingPhotoUrl } from '@/features/market/marketPhotos';
 import { formatLongDate, listingState, POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage, formatPrice, timeAgo } from '@/lib/utils';
 import type { ListingPhoto, MarketListing, NewMarketListing } from '@/types';
-import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
+import { ListingBadge, MyPostCard, PostPayButton, RemovePostButton } from './MyPostParts';
 
 interface Props {
   /** The logged-in member's own items: drafts, live, ended and sold. */
@@ -21,15 +23,19 @@ interface Props {
   highlightId: string | null;
   notSetUp: boolean;
   onPay: (id: string) => Promise<void>;
+  /** Publishes a draft (or an item whose time is up) with one of the member's bundle posts. */
+  onUseBundle?: (id: string) => Promise<void>;
   onUpdate: (id: string, input: NewMarketListing, photos: ListingPhoto[]) => Promise<void>;
   onSetSold: (id: string, sold: boolean) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   onViewMarket: () => void;
 }
 
-export default function MyListings({ listings, phone, highlightId, notSetUp, onPay, onUpdate, onSetSold, onRemove, onViewMarket }: Props) {
+export default function MyListings({ listings, phone, highlightId, notSetUp, onPay, onUseBundle, onUpdate, onSetSold, onRemove, onViewMarket }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
-  const fee = POSTING_FEES.listing;
+  const fees = usePostingFees();
+  const fee = { ...POSTING_FEES.listing, price: fees.fee('listing').price };
+  const bundleLeft = fees.credits.listing;
   const sorted = [...listings].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -40,6 +46,8 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
         title="My Listings"
         description={`Everything you're selling. A draft goes on the Market once its ${fee.price} fee is paid and stays there ${fee.duration}. Editing is free, and JobDrop takes no commission when it sells.`}
       />
+      <SaleTag kind="listing" />
+      {!notSetUp && <BundleOffers kind="listing" back="my-listings" />}
 
       {notSetUp ? (
         <EmptyState icon={Store} title="The Marketplace is not switched on yet" text="An admin needs to run supabase/008_marketplace.sql in Supabase to turn on the Marketplace." />
@@ -84,10 +92,10 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                   </div>
                 ) : (
                   <>
-                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this item until it's paid for.</p>}
+                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this item until it's paid for{bundleLeft > 0 ? ' (or published with your bundle)' : ''}.</p>}
                     {state === 'expired' && !sold && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This item is no longer on the Market. Pay {fee.price} to put it back up {fee.duration}.
+                        This item is no longer on the Market. {bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to put it back up {fee.duration}.
                       </p>
                     )}
                     {sold && (
@@ -96,8 +104,24 @@ export default function MyListings({ listings, phone, highlightId, notSetUp, onP
                       </p>
                     )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
-                      {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(listing.id)} />}
-                      {state === 'expired' && !sold && <PayButton label={`Pay ${fee.price} to list again`} onPay={() => onPay(listing.id)} />}
+                      {state === 'draft' && (
+                        <PostPayButton
+                          payLabel={`Pay ${fee.price} to publish`}
+                          bundleLabel="Publish with your bundle"
+                          bundleLeft={bundleLeft}
+                          onPay={() => onPay(listing.id)}
+                          onUseBundle={onUseBundle && (() => onUseBundle(listing.id))}
+                        />
+                      )}
+                      {state === 'expired' && !sold && (
+                        <PostPayButton
+                          payLabel={`Pay ${fee.price} to list again`}
+                          bundleLabel="List again with your bundle"
+                          bundleLeft={bundleLeft}
+                          onPay={() => onPay(listing.id)}
+                          onUseBundle={onUseBundle && (() => onUseBundle(listing.id))}
+                        />
+                      )}
                       {state === 'live' && !sold && (
                         <button type="button" onClick={onViewMarket} className={cx(secondaryButtonClass, 'px-3 py-2 text-xs')}>
                           <Eye className="h-3.5 w-3.5" /> View on Market

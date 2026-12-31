@@ -76,6 +76,7 @@ export const MAIN_GROUPS: NavGroup[] = [
     section: 'market',
     items: [
       { page: 'market', label: 'Market', hint: 'Browse items for sale', count: 'listings' },
+      // The listing fee in this hint is filled in by menuFor, as the team set it in Admin Control.
       { page: 'market-sell', label: 'Sell an item', hint: '£1 to list · no commission' },
       { page: 'my-listings', label: 'My Listings', hint: 'Drafts, edits and sold' },
     ],
@@ -129,8 +130,13 @@ export type MenuGroup = Omit<NavGroup, 'items'> & { items: MenuItem[]; hidden: b
 /**
  * The menu someone sees: the groups and pages their account may open. A part of the site the team
  * has hidden (Admin Control → Site sections) is left out for everyone but the team, who see it marked hidden.
+ * listingPrice: what listing a Marketplace item costs now, e.g. "£1" or "50p" (usePostingFees).
  */
-export function menuFor(profile: Viewer, isPublic: (section: SiteSection) => boolean): { groups: MenuGroup[]; systemItems: NavItem[] } {
+export function menuFor(
+  profile: Viewer,
+  isPublic: (section: SiteSection) => boolean,
+  listingPrice = '£1',
+): { groups: MenuGroup[]; systemItems: NavItem[] } {
   const isHidden = (section: SiteSection | null | undefined) => section !== null && section !== undefined && !isPublic(section);
   const groups = MAIN_GROUPS.filter((group) => !group.section || isPublic(group.section) || profile?.isAdmin)
     .map((group) => {
@@ -140,7 +146,11 @@ export function menuFor(profile: Viewer, isPublic: (section: SiteSection) => boo
         // A page of a hidden group isn't marked again: the group already says Hidden.
         items: group.items
           .filter((item) => canViewPage(item.page, profile, isPublic))
-          .map((item) => ({ ...item, hidden: !hidden && isHidden(sectionOfPage(item.page)) })),
+          .map((item) => ({
+            ...item,
+            ...(item.page === 'market-sell' ? { hint: `${listingPrice} to list · no commission` } : {}),
+            hidden: !hidden && isHidden(sectionOfPage(item.page)),
+          })),
         hidden,
       };
     })

@@ -139,7 +139,27 @@ export async function seoResponse(request: Request, env: SeoEnv): Promise<Respon
     if (section && hidden.has(section)) info.noindex = true;
     if (path === '/' && hidden.has('quick')) Object.assign(info, HOME_WITHOUT_QUICK_JOBS);
   }
+  if (path === '/market') {
+    const price = await listingPrice(env);
+    if (price) info.description = info.description.replace('£1 to list', `${price} to list`);
+  }
   return renderPage(request, env, info);
+}
+
+/** What listing an item costs now, as the team set it in Admin Control (sale included), e.g. "£1" or "50p"; null if it can't be read. */
+async function listingPrice(env: SeoEnv): Promise<string | null> {
+  try {
+    const [row] = await readPublic<{ price_pence: number; sale_pence: number | null; sale_ends_at: string | null }>(
+      env,
+      'posting_prices?kind=eq.listing&select=price_pence,sale_pence,sale_ends_at',
+    );
+    if (!row) return null;
+    const onSale = row.sale_pence !== null && (row.sale_ends_at === null || new Date(row.sale_ends_at).getTime() > Date.now());
+    const pence = onSale && row.sale_pence !== null ? row.sale_pence : row.price_pence;
+    return pence < 100 ? `${pence}p` : pence % 100 === 0 ? `£${pence / 100}` : `£${(pence / 100).toFixed(2)}`;
+  } catch {
+    return null;
+  }
 }
 
 async function pageInfo(path: string, env: SeoEnv): Promise<PageInfo | null> {

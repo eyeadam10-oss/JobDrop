@@ -65,8 +65,9 @@ export const BUY_RULES = [
   'JobDrop does not take part in sales: the deal is between you and the seller. Report any listing or seller that seems suspicious.',
 ];
 
-export const SELL_DESCRIPTION =
-  'Sell your work vehicle, tools, workwear or equipment to local people. Add photos and the details, pay the £1 listing fee, and your item stays on the Market until it sells or you remove it. JobDrop takes no commission when it sells.';
+/** The Sell an item page's introduction, with what listing costs now. */
+export const sellDescription = (price: string) =>
+  `Sell your work vehicle, tools, workwear or equipment to local people. Add photos and the details, pay the ${price} listing fee, and your item stays on the Market until it sells or you remove it. JobDrop takes no commission when it sells.`;
 
 export const SELL_RULES_TITLE = 'Rules for selling';
 

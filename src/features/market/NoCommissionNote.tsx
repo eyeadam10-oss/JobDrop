@@ -1,7 +1,9 @@
 import { BadgePoundSterling } from 'lucide-react';
+import { usePostingFees } from '@/features/fees/postingFees';
 
-/** Marketplace: JobDrop only charges the £1 listing fee, never a cut of the sale. */
+/** Marketplace: JobDrop only charges the listing fee (£1 unless the team changed it), never a cut of the sale. */
 export function NoCommissionNote() {
+  const fee = usePostingFees().fee('listing');
   return (
     <div
       role="note"
@@ -9,8 +11,8 @@ export function NoCommissionNote() {
     >
       <BadgePoundSterling aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
       <p>
-        <span className="font-semibold text-ink-900 dark:text-white">No commission on sales.</span> JobDrop never takes a cut when your item sells. You pay just £1
-        to list it, it stays on the Market until it sells or you remove it, and you keep the full price.
+        <span className="font-semibold text-ink-900 dark:text-white">No commission on sales.</span> JobDrop never takes a cut when your item sells. You pay just{' '}
+        {fee.price} to list it, it stays on the Market until it sells or you remove it, and you keep the full price.
       </p>
     </div>
   );

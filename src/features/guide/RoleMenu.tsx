@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import { canViewPage } from '@/auth/permissions';
 import { HOME_ITEM, menuFor } from '@/components/layout/menu';
+import { usePostingFees } from '@/features/fees/postingFees';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
 import type { Page } from '@/types';
@@ -12,7 +13,7 @@ import { asRole, otherRole, ROLE_SHORT_NAMES, SHARED_PAGE_NOTES, type MemberRole
  */
 export function RoleMenu({ role }: { role: MemberRole }) {
   const { isPublic } = useSiteSections();
-  const menu = menuFor(asRole(role), isPublic);
+  const menu = menuFor(asRole(role), isPublic, usePostingFees().fee('listing').price);
 
   const noteFor = (page: Page): PageNote | undefined => {
     if (!canViewPage(page, asRole(otherRole(role)), isPublic)) return { text: `Only ${ROLE_SHORT_NAMES[role]} see this` };

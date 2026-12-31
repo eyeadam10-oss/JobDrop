@@ -52,6 +52,55 @@ export function readPaymentReturn(): PaymentReturn | null {
 }
 
 // ---------------------------------------------------------------------
+// Bundles: several posts paid for together (supabase/024_posting_fees.sql)
+// ---------------------------------------------------------------------
+
+/** Pages a bundle buyer can be sent back to. Keep in step with BUNDLE_BACK_PAGES in worker/index.ts. */
+export const BUNDLE_BACK_PAGES = ['market-sell', 'my-listings', 'jobs-advertise', 'my-adverts'] as const;
+export type BundleBackPage = (typeof BUNDLE_BACK_PAGES)[number];
+const isBundleBackPage = (value: string | null): value is BundleBackPage => (BUNDLE_BACK_PAGES as readonly (string | null)[]).includes(value);
+
+/** Sends the member to Stripe's secure payment page for a bundle. Stripe sends them back to /?bundle=… afterwards, then to `back`. */
+export async function startBundleCheckout(bundleId: string, back: BundleBackPage): Promise<void> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('Please log in again to buy a bundle.');
+  const { url } = await callApi<{ url: string }>('/api/bundle-checkout', { bundleId, back }, token);
+  window.location.assign(url);
+}
+
+export interface BundlePaymentResult {
+  /** credited / already_recorded: the posts are on their account. unpaid: Stripe has not taken the money (yet). account_missing: the account was deleted. */
+  status: 'credited' | 'already_recorded' | 'unpaid' | 'account_missing';
+  kind: 'advert' | 'listing';
+  /** How many posts the bundle added. */
+  posts: number;
+  /** How many of that kind they have left now. */
+  credits: number;
+}
+
+/** After Stripe sends the buyer back: makes sure the bundle's posts were added to their account. */
+export const confirmBundlePayment = (sessionId: string) => callApi<BundlePaymentResult>('/api/bundle-confirm', { sessionId });
+
+export type BundleReturn =
+  | { outcome: 'success'; kind: 'advert' | 'listing'; back: BundleBackPage; sessionId: string }
+  | { outcome: 'cancelled'; kind: 'advert' | 'listing'; back: BundleBackPage };
+
+/** What Stripe sent a bundle buyer back with: ?bundle=success&for=…&back=…&session_id=… or ?bundle=cancelled&for=…&back=…. */
+export function readBundleReturn(): BundleReturn | null {
+  const params = new URLSearchParams(window.location.search);
+  const bundle = params.get('bundle');
+  const kind = params.get('for');
+  const sessionId = params.get('session_id');
+  const backParam = params.get('back');
+  if (kind !== 'advert' && kind !== 'listing') return null;
+  const back: BundleBackPage = isBundleBackPage(backParam) ? backParam : kind === 'advert' ? 'my-adverts' : 'my-listings';
+  if (bundle === 'success' && sessionId) return { outcome: 'success', kind, back, sessionId };
+  if (bundle === 'cancelled') return { outcome: 'cancelled', kind, back };
+  return null;
+}
+
+// ---------------------------------------------------------------------
 // JobDrop Shop
 // ---------------------------------------------------------------------
 

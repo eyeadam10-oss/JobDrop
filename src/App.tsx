@@ -25,7 +25,7 @@ import HomePage from '@/features/home/HomePage';
 import JobAdverts from '@/features/jobs/JobAdverts';
 import ListingForm from '@/features/market/ListingForm';
 import MarketPage from '@/features/market/MarketPage';
-import { isOnMarket, SELL_DESCRIPTION, SELL_RULES, SELL_RULES_TITLE } from '@/features/market/marketOptions';
+import { isOnMarket, SELL_RULES, SELL_RULES_TITLE, sellDescription } from '@/features/market/marketOptions';
 import { NoCommissionNote } from '@/features/market/NoCommissionNote';
 import MyAdverts from '@/features/myposts/MyAdverts';
 import MyListings from '@/features/myposts/MyListings';
@@ -62,6 +62,8 @@ import {
   TERMS_PATH,
   WORKERS_PATH,
 } from '@/constants';
+import { BundleOffers, SaleTag } from '@/features/fees/FeeParts';
+import { bundleLeftText, PostingFeesContext, postsText, usePostingFeesData, type PaidKind } from '@/features/fees/postingFees';
 import { displayName } from '@/features/profiles/profileText';
 import { useAppData } from '@/hooks/useAppData';
 import { useChats } from '@/hooks/useChats';
@@ -72,8 +74,10 @@ import { isLive, isPaid } from '@/lib/listing';
 import {
   cancelShopCheckout,
   clearPaymentReturn,
+  confirmBundlePayment,
   confirmPayment,
   confirmShopPayment,
+  readBundleReturn,
   readPaymentReturn,
   readShopReturn,
   startCheckout,
@@ -234,6 +238,8 @@ export default function App() {
   const buildProducts = useBuildProducts(auth.profile, auth.ready);
   /** Parts of the site the team has hidden (Quick Jobs, JobDrop Build): Admin Control → Site sections. */
   const sections = useSiteSectionsData();
+  /** Posting fees, sales, bundles and this member's bundle posts: Admin Control → Payments → Posting fees. */
+  const fees = usePostingFeesData(auth.profile?.id ?? null);
   /** The job advert shown on its own (/jobs/<id>), and the Marketplace item open (/market/<id>). */
   const [advertTarget, setAdvertTarget] = useState<string | null>(() => idFromAddress(JOBS_PATH));
   const [listingTarget, setListingTarget] = useState<string | null>(() => idFromAddress(MARKET_PATH));
@@ -257,15 +263,19 @@ export default function App() {
   const [paymentReturn] = useState(readPaymentReturn);
   /** Set when Stripe has just sent a Shop buyer back here. */
   const [shopReturn] = useState(readShopReturn);
+  /** Set when Stripe has just sent a bundle buyer back here. */
+  const [bundleReturn] = useState(readBundleReturn);
   /** The page asked for, or null to pick automatically (see landingPage). */
   const [requestedPage, setRequestedPage] = useState<Page | null>(() =>
     paymentReturn
       ? MY_POSTS[paymentReturn.kind].page
-      : shopReturn
-        ? shopReturn.outcome === 'success'
-          ? 'my-orders'
-          : 'shop-basket'
-        : (emailLink?.page ?? pageFromAddress()),
+      : bundleReturn
+        ? bundleReturn.back
+        : shopReturn
+          ? shopReturn.outcome === 'success'
+            ? 'my-orders'
+            : 'shop-basket'
+          : (emailLink?.page ?? pageFromAddress()),
   );
   /** Filters handed to a board when it is opened from the front page. */
   const [boardTrade, setBoardTrade] = useState<Trade | 'All'>('All');
@@ -442,12 +452,12 @@ export default function App() {
     if (profilePrompted.current || !profileUnfinished || !myProfile) return;
     profilePrompted.current = true;
     const isNew = Date.now() - new Date(myProfile.memberSince).getTime() < NEW_ACCOUNT_MS;
-    const busy = paymentReturn || shopReturn || emailLink || (page !== 'home' && page !== automaticPage);
+    const busy = paymentReturn || shopReturn || bundleReturn || emailLink || (page !== 'home' && page !== automaticPage);
     if (!isNew || busy || sessionStorage.getItem(PROFILE_PROMPTED_KEY) === myProfile.userId) return;
     sessionStorage.setItem(PROFILE_PROMPTED_KEY, myProfile.userId);
     setRequestedPage('my-profile');
     window.scrollTo({ top: 0 });
-  }, [profileUnfinished, myProfile, paymentReturn, shopReturn, emailLink, page, automaticPage]);
+  }, [profileUnfinished, myProfile, paymentReturn, shopReturn, bundleReturn, emailLink, page, automaticPage]);
 
   // When one of my chats changes status (picked up, agreed, withdrawn…), its quick job's status
   // may have changed too, so reload that job for the Quick Jobs dashboard.
@@ -568,6 +578,37 @@ export default function App() {
       .catch((error: unknown) => setInfo({ tone: 'red', message: errorMessage(error) }));
   }, [shopReturn, reloadShop, clearBasket]);
 
+  // Back from Stripe after buying (or not buying) a bundle of posts. Handled once.
+  const { reload: reloadFees } = fees;
+  const bundleHandled = useRef(false);
+  useEffect(() => {
+    if (!bundleReturn || bundleHandled.current) return;
+    bundleHandled.current = true;
+    clearPaymentReturn();
+
+    if (bundleReturn.outcome === 'cancelled') {
+      setInfo({ tone: 'amber', message: 'Payment cancelled, so nothing was charged. You can buy a bundle whenever you like.' });
+      return;
+    }
+
+    setInfo({ tone: 'amber', message: 'Checking your payment…' });
+    confirmBundlePayment(bundleReturn.sessionId)
+      .then((result) => {
+        if (result.status === 'credited' || result.status === 'already_recorded') {
+          void reloadFees();
+          setInfo({
+            tone: 'green',
+            message: `Payment received, thank you! ${postsText(result.kind, result.posts)} are now in your bundle. You have ${postsText(result.kind, result.credits)} to use whenever you like.`,
+          });
+        } else if (result.status === 'unpaid') {
+          setInfo({ tone: 'amber', message: "Stripe hasn't confirmed your payment yet. Your bundle will appear here as soon as it does, usually within a few minutes." });
+        } else {
+          setInfo({ tone: 'red', message: "Your payment went through, but we couldn't find your account. Email jobdrop.work@gmail.com and we'll sort it out." });
+        }
+      })
+      .catch((error: unknown) => setInfo({ tone: 'red', message: errorMessage(error) }));
+  }, [bundleReturn, reloadFees]);
+
   /** Opens Stripe's payment page for a draft. If it can't, the draft is shown on its My… page with the reason. */
   const payForNewPost = async (kind: PostKind, id: string) => {
     try {
@@ -593,14 +634,43 @@ export default function App() {
     }
   };
 
+  /**
+   * Publishes one of the member's own posts with a bundle post instead of paying, then shows it on its My… page.
+   * Throws a message to show if it can't (the post stays as it was).
+   */
+  const publishWithBundle = async (kind: PaidKind, id: string) => {
+    const left = await fees.publishWithBundle(kind, id);
+    const { page: myPage, name, liveOn } = MY_POSTS[kind];
+    if (kind === 'listing') reloadMarket();
+    else reload();
+    setMyPostHighlight(id);
+    setInfo({ tone: 'green', message: `Done! Your ${name} ${liveOn}. ${bundleLeftText(kind, left)}` });
+    navigate(myPage);
+  };
+
+  /** A new advert or item: published with a bundle post if the member has one left, otherwise paid for on Stripe. */
+  const publishNewPost = async (kind: PaidKind, id: string) => {
+    if (fees.credits[kind] < 1) return payForNewPost(kind, id);
+    try {
+      await publishWithBundle(kind, id);
+    } catch (error) {
+      const { page: myPage, name } = MY_POSTS[kind];
+      if (kind === 'listing') reloadMarket();
+      else reload();
+      setMyPostHighlight(id);
+      setInfo({ tone: 'red', message: `Your ${name} is saved as a draft, but your bundle could not be used: ${errorMessage(error)}` });
+      navigate(myPage);
+    }
+  };
+
   const postAdvert = async (input: NewJobAdvert) => {
     const draft = await data.addAdvert(input);
-    await payForNewPost('advert', draft.id);
+    await publishNewPost('advert', draft.id);
   };
 
   const postListing = async (input: NewMarketListing, photos: ListingPhoto[]) => {
     const draft = await market.addListing(input, photos);
-    await payForNewPost('listing', draft.id);
+    await publishNewPost('listing', draft.id);
   };
 
   const removeRequest = async (id: string) => {
@@ -705,6 +775,7 @@ export default function App() {
             applications={data.applications}
             highlightId={myPostHighlight}
             onPay={(id) => startCheckout('advert', id)}
+            onUseBundle={(id) => publishWithBundle('advert', id)}
             onUpdate={data.updateAdvert}
             onRemove={data.removeAdvert}
             onViewDashboard={() => navigateFromMenu('jobs-dashboard')}
@@ -769,8 +840,10 @@ export default function App() {
       case 'market-sell':
         return (
           <div className="space-y-6">
-            <PageHeader eyebrow="Marketplace" title="Sell an item" description={SELL_DESCRIPTION} />
+            <PageHeader eyebrow="Marketplace" title="Sell an item" description={sellDescription(fees.fee('listing').price)} />
+            <SaleTag kind="listing" />
             <NoCommissionNote />
+            {!market.notSetUp && <BundleOffers kind="listing" back="market-sell" />}
             <RulesCard title={SELL_RULES_TITLE} subtitle="Please read these before you list an item" rules={SELL_RULES} defaultOpen />
             {market.notSetUp ? (
               <p className={cx(cardClass, 'p-5 text-sm text-ink-600 dark:text-ink-300')}>
@@ -792,6 +865,7 @@ export default function App() {
             highlightId={myPostHighlight}
             notSetUp={market.notSetUp}
             onPay={(id) => startCheckout('listing', id)}
+            onUseBundle={(id) => publishWithBundle('listing', id)}
             onUpdate={market.updateListing}
             onSetSold={market.setSold}
             onRemove={market.removeListing}
@@ -1036,6 +1110,7 @@ export default function App() {
   if (page === 'home') {
     return (
       <SiteSectionsContext.Provider value={sections}>
+      <PostingFeesContext.Provider value={fees}>
       <ProfileLinksContext.Provider value={profileLinks}>
       <div className="min-h-screen bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-ink-100">
         <HomePage
@@ -1051,12 +1126,14 @@ export default function App() {
         {modals}
       </div>
       </ProfileLinksContext.Provider>
+      </PostingFeesContext.Provider>
       </SiteSectionsContext.Provider>
     );
   }
 
   return (
     <SiteSectionsContext.Provider value={sections}>
+    <PostingFeesContext.Provider value={fees}>
     <ProfileLinksContext.Provider value={profileLinks}>
     <FeedbackButtonContext.Provider value={changeFeedbackHiders}>
     <div className="app-backdrop min-h-screen bg-ink-50 text-ink-900 antialiased transition-colors dark:bg-ink-950 dark:text-ink-100">
@@ -1121,6 +1198,7 @@ export default function App() {
     </div>
     </FeedbackButtonContext.Provider>
     </ProfileLinksContext.Provider>
+    </PostingFeesContext.Provider>
     </SiteSectionsContext.Provider>
   );
 }

@@ -59,7 +59,7 @@ export type Page =
   | 'guide';
 export type JobView = 'dashboard' | 'advertise';
 
-/** quick: a quick job (free); advert: a job advert (£5); listing: a Marketplace item (£1). See src/lib/listing.ts. */
+/** quick: a quick job (free); advert: a job advert; listing: a Marketplace item. Their prices: src/features/fees/postingFees.ts. */
 export type PostKind = 'quick' | 'advert' | 'listing';
 
 /**

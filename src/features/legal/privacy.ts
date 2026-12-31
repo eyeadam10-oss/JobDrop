@@ -5,7 +5,7 @@
 import { BUSINESS, businessName } from './business';
 import { list, p, table, type TermsSection } from './terms';
 
-export const PRIVACY_LAST_UPDATED = '25 December 2026';
+export const PRIVACY_LAST_UPDATED = '31 December 2026';
 
 const whoWeAre = [businessName(), BUSINESS.address].filter(Boolean).join(', ');
 
@@ -68,7 +68,7 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         title: 'Payments',
         blocks: [
           p(
-            'Card payments are taken by Stripe on its own secure page. We never see or store your full card number. We keep a record of each payment: what it was for, the amount, the date and Stripe\'s reference for it.',
+            'Card payments are taken by Stripe on its own secure page. We never see or store your full card number. We keep a record of each payment: what it was for, the amount, the date and Stripe\'s reference for it. If you buy a bundle of posts, we also keep how many posts you have left and which posts you published with them.',
           ),
         ],
       },
@@ -221,7 +221,8 @@ export const PRIVACY_SECTIONS: TermsSection[] = [
         ['Posts, profiles, applications, Community posts, group chat messages, reviews and reports', 'Until you remove them or delete your account. Deleting your account removes them straight away'],
         ['Chats', 'Until either person in the chat deletes their account. Deleting a chat hides it from your own list; the other person keeps their copy'],
         ['CV and cover letter files', 'Until you delete your account. Once an advert or application is removed, the employer can no longer open them'],
-        ['Payment records for posting fees', '6 years, for tax and accounting, even if you delete your account'],
+        ['Payment records for posting fees and bundles', '6 years, for tax and accounting, even if you delete your account'],
+        ['Bundle posts you have left, and which posts you published with them', 'Until you delete your account'],
         ['JobDrop Shop orders', '6 years, for tax and accounting. If you delete your account, the order is kept without the link to it'],
         ['Emails you send us', 'Up to 2 years after we have dealt with them'],
         [

@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import {
+  BadgePoundSterling,
   BriefcaseBusiness,
   CheckCircle2,
   ChevronRight,
@@ -45,6 +46,7 @@ import { useBuildRequests } from './useBuildRequests';
 import { CommunityHub } from './CommunityAdmin';
 import { FeedbackHub } from './FeedbackAdmin';
 import { MarketHub } from './MarketAdmin';
+import { PostingFeesHub } from './PostingFeesAdmin';
 import { ProfilesHub } from './ProfilesAdmin';
 import { SiteSectionsHub } from './SiteSectionsAdmin';
 import { TeamHub } from './TeamHub';
@@ -63,6 +65,7 @@ export type AdminTab =
   | 'build-requests'
   | 'build-orders'
   | 'build-products'
+  | 'posting-fees'
   | 'complaints'
   | 'feedback'
   | 'reviews'
@@ -157,6 +160,17 @@ const GROUPS: { label: string | null; sections: Section[] }[] = [
         label: 'Ready-made products',
         icon: Layers,
         description: 'The tools and spreadsheets you have already built, with their prices. Add them here and choose which ones are shown.',
+      },
+    ],
+  },
+  {
+    label: 'Payments',
+    sections: [
+      {
+        id: 'posting-fees',
+        label: 'Posting fees',
+        icon: BadgePoundSterling,
+        description: 'What a Job Advert and a Marketplace item cost, sales, and bundles of posts paid for together.',
       },
     ],
   },
@@ -310,6 +324,8 @@ export default function AdminControl({
         return <BuildOrdersHub api={buildOrders} />;
       case 'build-products':
         return <BuildProductsHub api={buildProducts} />;
+      case 'posting-fees':
+        return <PostingFeesHub />;
       case 'feedback':
         return <FeedbackHub api={feedback} />;
       case 'complaints':

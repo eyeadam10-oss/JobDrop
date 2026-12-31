@@ -1,11 +1,12 @@
 // JobDrop's Terms and Conditions, shown at /terms and from the sign-up form.
 // When the wording changes, update TERMS_VERSION and TERMS_LAST_UPDATED: every new account
+// {advert} and {listing} show the normal posting fees the team set in Admin Control (TermsDocument fills them in).
 // records the version it accepted (see SignUpInput.termsVersion).
 
 import { BUSINESS, businessName, VAT_SENTENCE } from './business';
 
-export const TERMS_VERSION = '1.11';
-export const TERMS_LAST_UPDATED = '25 December 2026';
+export const TERMS_VERSION = '1.12';
+export const TERMS_LAST_UPDATED = '31 December 2026';
 export const TERMS_APPLIES_TO = 'United Kingdom';
 
 /** A list item: plain text, or a bold label followed by its text (with an optional link). */
@@ -134,21 +135,29 @@ export const TERMS_SECTIONS: TermsSection[] = [
           table(
             ['What you post', 'Price', 'How long it stays live'],
             ['Quick Job', 'Free', 'Until someone picks it up, or 14 days'],
-            ['Job Advert', '£5 per advert', '30 days'],
-            ['Marketplace item', '£1 per item', 'Until it sells or you remove it'],
+            ['Job Advert', '{advert} per advert', '30 days'],
+            ['Marketplace item', '{listing} per item', 'Until it sells or you remove it'],
+          ),
+          p(
+            'These are our normal prices. Sometimes we run a sale with a lower price for a limited time. The price you pay is the one shown before you pay, including any sale price and the day the sale ends.',
+          ),
+          p(
+            "You can also buy a bundle: a set number of Job Adverts or Marketplace items paid for together, at the price shown when you buy it. Each time you publish a post with your bundle, or use it to keep a Job Advert up for longer, one post is taken from it. Bundle posts never run out. They belong to your account: they can't be passed to anyone else or exchanged for money, apart from the refunds in section 9.4.",
           ),
           p(
             `${VAT_SENTENCE} You pay by card when you post, through our payment provider, Stripe. JobDrop never sees or stores your full card details.`,
           ),
           p(
-            'JobDrop takes no commission on Marketplace sales or on the price agreed for a Quick Job. For a Marketplace item, the £1 listing fee is the only charge, and the seller keeps the full price.',
+            'JobDrop takes no commission on Marketplace sales or on the price agreed for a Quick Job. For a Marketplace item, the listing fee (or one post from a bundle) is the only charge, and the seller keeps the full price.',
           ),
           p('A Quick Job goes live as soon as you post it. To keep JobDrop free of spam, each account can post up to 10 Quick Jobs a day.'),
           p('A paid post goes live once payment is confirmed. You can edit a live post for free, but a new job or item needs a new post.'),
           p(
-            'A Marketplace item has no end date: it stays on the Marketplace until you mark it as sold or remove it, with nothing more to pay. In the last 3 days before a Quick Job or Job Advert ends, you can keep it up for longer: for free for a Quick Job, or by paying the same fee again for a Job Advert. The new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
+            'A Marketplace item has no end date: it stays on the Marketplace until you mark it as sold or remove it, with nothing more to pay. In the last 3 days before a Quick Job or Job Advert ends, you can keep it up for longer: for free for a Quick Job, or by paying the fee again (or using a post from a bundle) for a Job Advert. The new time is added after its current end date. We may email you a reminder before a post ends; you can switch these reminders off in Settings.',
           ),
-          p('We will give notice before changing prices. A price change never affects an advert you have already paid for.'),
+          p(
+            "We will give at least 14 days' notice on JobDrop before we raise a normal price. Lower prices and sales can start at any time. A price change never affects a post or bundle you have already paid for.",
+          ),
           p('Refunds of posting fees are covered in section 9.4.'),
           p('Things you buy in the JobDrop Shop are paid for by card when you order. Section 8 covers delivery, collection, cancelling and returns.'),
         ],
@@ -602,13 +611,18 @@ export const TERMS_SECTIONS: TermsSection[] = [
         blocks: [
           p('We will refund a posting fee in full if:'),
           list(
-            'You were charged but your advert did not go live because of a fault on our side.',
-            'You were charged more than once for the same advert.',
+            'You were charged but your post did not go live, or your bundle posts were not added to your account, because of a fault on our side.',
+            'You were charged more than once for the same post or bundle.',
           ),
           p(
-            'If you post as an individual rather than a business, you have a legal right to cancel within 14 days. By posting, you ask us to publish your advert straight away. If you cancel within 14 days, we will refund the fee minus a fair amount for the time your advert was live.',
+            'If you post as an individual rather than a business, you have a legal right to cancel within 14 days. By posting, you ask us to publish your post straight away. If you cancel within 14 days, we will refund the fee minus a fair amount for the time your post was live.',
           ),
-          p('We do not refund fees for adverts we remove because they break these rules.'),
+          p(
+            "If you buy a bundle as an individual, you can cancel it within 14 days of buying it. We will refund what you paid minus the posts you have already used, each counted at the bundle's price per post. After 14 days, bundle posts are not refunded, but they never run out.",
+          ),
+          p(
+            'We do not refund fees, or give back bundle posts, for posts we remove because they break these rules. If we close your account because you broke these rules, any bundle posts left on it are lost. If you close your account yourself, ask us for any refund you are owed first: bundle posts left on a closed account cannot be used.',
+          ),
           p(
             'To ask for a refund, email jobdrop.work@gmail.com. Refunds go back to the card you paid with, within 14 days of our agreeing the refund.',
           ),

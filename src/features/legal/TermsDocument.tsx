@@ -1,3 +1,4 @@
+import { usePostingFees } from '@/features/fees/postingFees';
 import { cx } from '@/lib/utils';
 import { TERMS_SECTIONS, type TermsBlock, type TermsItem, type TermsPart, type TermsSection } from './terms';
 
@@ -59,13 +60,24 @@ function Part({ part, id }: { part: TermsPart; id: string }) {
   );
 }
 
+/**
+ * Puts the normal posting fees, as the team set them in Admin Control → Payments → Posting fees, where
+ * the Terms say {advert} and {listing}.
+ */
+function usePriceFiller(): (text: string) => string {
+  const fees = usePostingFees();
+  const prices = { advert: fees.fee('advert').regularPrice, listing: fees.fee('listing').regularPrice };
+  return (text) => text.replace(/\{(advert|listing)\}/g, (_match, kind: 'advert' | 'listing') => prices[kind]);
+}
+
 function Blocks({ blocks }: { blocks: TermsBlock[] }) {
+  const fill = usePriceFiller();
   return (
     <>
       {blocks.map((block, index) =>
         block.kind === 'p' ? (
           <p key={index} className="text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-            {block.text}
+            {fill(block.text)}
           </p>
         ) : block.kind === 'table' ? (
           <div key={index} className="overflow-x-auto rounded-xl border border-ink-200 dark:border-ink-700">
@@ -89,7 +101,7 @@ function Blocks({ blocks }: { blocks: TermsBlock[] }) {
                         </th>
                       ) : (
                         <td key={cellIndex} className="px-4 py-2.5 text-ink-700 dark:text-ink-300">
-                          {cell}
+                          {fill(cell)}
                         </td>
                       ),
                     )}

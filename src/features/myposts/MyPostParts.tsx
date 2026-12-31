@@ -1,6 +1,6 @@
 // Pieces shared by My Quick Jobs and My Adverts.
 import { useState, type ReactNode } from 'react';
-import { CheckCircle2, Clock3, CreditCard, FileClock, Loader2, Send, Trash2 } from 'lucide-react';
+import { CheckCircle2, Clock3, CreditCard, FileClock, Loader2, Package, Send, Trash2 } from 'lucide-react';
 import { FormError } from '@/components/ui/Field';
 import { dangerOutlineButtonClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { formatLongDate, type ListingState } from '@/lib/listing';
@@ -60,30 +60,58 @@ export function MyPostCard({ highlighted, children }: { highlighted?: boolean; c
   );
 }
 
-/** Opens Stripe's payment page. The page changes on success, so this only ever has to show a failure. */
-export function PayButton({ label, onPay, free = false }: { label: string; onPay: () => Promise<void>; free?: boolean }) {
+/**
+ * Opens Stripe's payment page; or, for a free quick job (`free`) or a post paid with a bundle post
+ * (`bundle`), publishes it here. Stripe's page replaces this one, so a card payment only ever has to
+ * show a failure.
+ */
+export function PayButton({ label, onPay, free = false, bundle = false }: { label: string; onPay: () => Promise<void>; free?: boolean; bundle?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const publishesHere = free || bundle;
 
   const pay = async () => {
     setBusy(true);
     setError('');
     try {
       await onPay();
+      if (publishesHere) setBusy(false);
     } catch (caught) {
       setError(errorMessage(caught));
       setBusy(false);
     }
   };
 
+  const Icon = busy ? Loader2 : free ? Send : bundle ? Package : CreditCard;
   return (
     <div className="flex flex-col gap-2">
       <button type="button" onClick={() => void pay()} disabled={busy} className={cx(primaryButtonClass, 'px-3.5 py-2 text-xs disabled:opacity-60')}>
-        {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : free ? <Send className="h-3.5 w-3.5" /> : <CreditCard className="h-3.5 w-3.5" />}
-        {busy ? (free ? 'Publishing…' : 'Opening secure payment…') : label}
+        <Icon className={cx('h-3.5 w-3.5', busy && 'animate-spin')} />
+        {busy ? (publishesHere ? 'Publishing…' : 'Opening secure payment…') : label}
       </button>
       <FormError message={error} />
     </div>
+  );
+}
+
+/** Pay by card; or, while the member has bundle posts of this kind left, publish with one of those instead. */
+export function PostPayButton({
+  payLabel,
+  bundleLabel,
+  bundleLeft,
+  onPay,
+  onUseBundle,
+}: {
+  payLabel: string;
+  bundleLabel: string;
+  bundleLeft: number;
+  onPay: () => Promise<void>;
+  onUseBundle?: () => Promise<void>;
+}) {
+  return bundleLeft > 0 && onUseBundle ? (
+    <PayButton bundle label={`${bundleLabel} (${bundleLeft} left)`} onPay={onUseBundle} />
+  ) : (
+    <PayButton label={payLabel} onPay={onPay} />
   );
 }
 

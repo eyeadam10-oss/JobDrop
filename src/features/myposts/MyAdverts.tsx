@@ -3,12 +3,14 @@ import { BriefcaseBusiness, ChevronDown, Download, Eye, FileText, Loader2, Penci
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { secondaryButtonClass } from '@/components/ui/styles';
+import { BundleOffers, SaleTag } from '@/features/fees/FeeParts';
+import { usePostingFees } from '@/features/fees/postingFees';
 import JobAdvertForm from '@/features/jobs/JobAdvertForm';
 import { applicationFileUrl } from '@/lib/applicationFiles';
 import { endsSoon, listingState, POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage, plural, timeAgo } from '@/lib/utils';
 import type { JobAdvert, JobApplication, NewJobAdvert } from '@/types';
-import { ListingBadge, MyPostCard, PayButton, RemovePostButton } from './MyPostParts';
+import { ListingBadge, MyPostCard, PostPayButton, RemovePostButton } from './MyPostParts';
 import { ProfileName } from '@/features/profiles/ProfileName';
 
 interface Props {
@@ -18,6 +20,8 @@ interface Props {
   applications: JobApplication[];
   highlightId: string | null;
   onPay: (id: string) => Promise<void>;
+  /** Publishes a draft (or keeps an advert up) with one of the employer's bundle posts. */
+  onUseBundle?: (id: string) => Promise<void>;
   onUpdate: (id: string, input: NewJobAdvert) => Promise<void>;
   onRemove: (id: string) => Promise<void>;
   onViewDashboard: () => void;
@@ -34,10 +38,12 @@ const toInput = (advert: JobAdvert): NewJobAdvert => ({
   requireCoverLetter: advert.requireCoverLetter,
 });
 
-export default function MyAdverts({ adverts, applications, highlightId, onPay, onUpdate, onRemove, onViewDashboard }: Props) {
+export default function MyAdverts({ adverts, applications, highlightId, onPay, onUseBundle, onUpdate, onRemove, onViewDashboard }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [openApplicants, setOpenApplicants] = useState<string | null>(null);
-  const fee = POSTING_FEES.advert;
+  const fees = usePostingFees();
+  const fee = { ...POSTING_FEES.advert, price: fees.fee('advert').price };
+  const bundleLeft = fees.credits.advert;
   const sorted = [...adverts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
   return (
@@ -48,6 +54,8 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
         title="My Adverts"
         description={`Every job advert you've posted and the people who applied. A draft goes live once its ${fee.price} fee is paid and stays live ${fee.duration}. Editing is free.`}
       />
+      <SaleTag kind="advert" />
+      <BundleOffers kind="advert" back="my-adverts" />
 
       {sorted.length === 0 ? (
         <EmptyState icon={BriefcaseBusiness} title="You haven't posted a job advert yet" text="Use Advertise a Job in the Job Adverts menu to find staff to hire." />
@@ -85,21 +93,45 @@ export default function MyAdverts({ adverts, applications, highlightId, onPay, o
                 ) : (
                   <>
                     <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-600 dark:text-ink-300">{advert.description}</p>
-                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this advert until it's paid for.</p>}
+                    {state === 'draft' && <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">Nobody else can see this advert until it's paid for{bundleLeft > 0 ? ' (or published with your bundle)' : ''}.</p>}
                     {state === 'expired' && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This advert is no longer on the dashboard. Pay {fee.price} to put it back up for another {fee.days} days.
+                        This advert is no longer on the dashboard. {bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to put it back up for another {fee.days} days.
                       </p>
                     )}
                     {ending && (
                       <p className="mt-3 text-xs text-ink-500 dark:text-ink-400">
-                        This advert ends soon. Pay {fee.price} to keep it up for another {fee.days} days, added after its current end date.
+                        This advert ends soon. {bundleLeft > 0 ? 'Use a post from your bundle' : `Pay ${fee.price}`} to keep it up for another {fee.days} days, added after its current end date.
                       </p>
                     )}
                     <div className="mt-4 flex flex-wrap items-start gap-2">
-                      {state === 'draft' && <PayButton label={`Pay ${fee.price} to publish`} onPay={() => onPay(advert.id)} />}
-                      {state === 'expired' && <PayButton label={`Pay ${fee.price} to post again`} onPay={() => onPay(advert.id)} />}
-                      {ending && <PayButton label={`Pay ${fee.price} to keep it up`} onPay={() => onPay(advert.id)} />}
+                      {state === 'draft' && (
+                        <PostPayButton
+                          payLabel={`Pay ${fee.price} to publish`}
+                          bundleLabel="Publish with your bundle"
+                          bundleLeft={bundleLeft}
+                          onPay={() => onPay(advert.id)}
+                          onUseBundle={onUseBundle && (() => onUseBundle(advert.id))}
+                        />
+                      )}
+                      {state === 'expired' && (
+                        <PostPayButton
+                          payLabel={`Pay ${fee.price} to post again`}
+                          bundleLabel="Post again with your bundle"
+                          bundleLeft={bundleLeft}
+                          onPay={() => onPay(advert.id)}
+                          onUseBundle={onUseBundle && (() => onUseBundle(advert.id))}
+                        />
+                      )}
+                      {ending && (
+                        <PostPayButton
+                          payLabel={`Pay ${fee.price} to keep it up`}
+                          bundleLabel="Keep it up with your bundle"
+                          bundleLeft={bundleLeft}
+                          onPay={() => onPay(advert.id)}
+                          onUseBundle={onUseBundle && (() => onUseBundle(advert.id))}
+                        />
+                      )}
                       {state !== 'draft' && (
                         <button
                           type="button"

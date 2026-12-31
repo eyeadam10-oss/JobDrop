@@ -29,6 +29,7 @@ import { Photo, type PhotoInfo } from '@/components/ui/Photo';
 import { Reveal } from '@/components/ui/Reveal';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { HOME_TRADES, TRADE_STYLES, TRADES, type HomeTrade } from '@/constants';
+import { usePostingFees } from '@/features/fees/postingFees';
 import { useSiteSections, type SiteSection } from '@/features/sections/siteSections';
 import { cx, formatPrice } from '@/lib/utils';
 import type { JobAdvert, MarketListing, ServiceRequest, Trade } from '@/types';
@@ -159,6 +160,7 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 export function WhatWeDo({ actions }: { actions: HomeActions }) {
   const { isPublic } = useSiteSections();
+  const listingPrice = usePostingFees().fee('listing').price;
   const quick = isPublic('quick');
   const allServices: Service[] = [
     {
@@ -190,7 +192,7 @@ export function WhatWeDo({ actions }: { actions: HomeActions }) {
       tag: 'Buy & sell work gear',
       title: 'Buy and sell what you use for work.',
       text: 'Sell the van, tractor, tools or workwear you no longer need, or find what you are after from local people and businesses. Message the seller, make an offer and arrange the sale together.',
-      points: ['£1 to list an item until it sells', 'No commission: you keep the full price', 'Browsing and messaging sellers is free'],
+      points: [`${listingPrice} to list an item until it sells`, 'No commission: you keep the full price', 'Browsing and messaging sellers is free'],
       photo: PHOTOS.marketplace,
       icon: Store,
       open: actions.openMarket,
@@ -329,7 +331,8 @@ interface Audience {
   cta: string;
 }
 
-const AUDIENCES: Audience[] = [
+/** The steps for each kind of visitor, with what posting costs now (as the team set it in Admin Control). */
+const audiencesFor = (prices: { advert: string; listing: string }): Audience[] => [
   {
     id: 'help',
     label: 'I need a hand',
@@ -347,7 +350,7 @@ const AUDIENCES: Audience[] = [
     icon: BriefcaseBusiness,
     steps: [
       { title: 'Create a free account', text: 'Sign up as a Customer / Employer for your business.' },
-      { title: 'Advertise the role', text: 'Add the job title, pay, hours and whether you need a CV or cover letter. £5 for 30 days.' },
+      { title: 'Advertise the role', text: `Add the job title, pay, hours and whether you need a CV or cover letter. ${prices.advert} for 30 days.` },
       { title: 'Receive applications', text: 'Job seekers apply from your advert, and you see their details and CVs in My Adverts.' },
     ],
     cta: 'Advertise a job',
@@ -369,7 +372,7 @@ const AUDIENCES: Audience[] = [
     icon: Tag,
     steps: [
       { title: 'Create a free account', text: 'Any account can buy and sell on the Marketplace, whether you joined as a Customer or a Worker.' },
-      { title: 'List or browse', text: 'List a van, tractor, tools or workwear for £1 with up to 6 photos. It stays up until it sells, with no commission, and browsing is free.' },
+      { title: 'List or browse', text: `List a van, tractor, tools or workwear for ${prices.listing} with up to 6 photos. It stays up until it sells, with no commission, and browsing is free.` },
       { title: 'Chat and agree', text: 'Message the seller in Chat, make an offer and arrange to see the item. You agree payment and collection together.' },
     ],
     cta: 'Open the Marketplace',
@@ -389,7 +392,8 @@ export function HowItWorks({ actions }: { actions: HomeActions }) {
   const { isPublic } = useSiteSections();
   const quick = isPublic('quick');
   const shownFor: Record<AudienceId, boolean> = { help: quick, hire: isPublic('jobs'), work: isPublic('jobs'), trade: isPublic('market') };
-  const audiences = AUDIENCES.filter((option) => shownFor[option.id]).map((option) =>
+  const fees = usePostingFees();
+  const audiences = audiencesFor({ advert: fees.fee('advert').price, listing: fees.fee('listing').price }).filter((option) => shownFor[option.id]).map((option) =>
     option.id === 'work' && !quick ? { ...option, steps: WORK_WITHOUT_QUICK_JOBS } : option,
   );
   const [chosen, setActive] = useState<AudienceId | null>(null);

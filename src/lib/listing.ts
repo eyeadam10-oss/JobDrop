@@ -1,5 +1,7 @@
 // Posting fees and how long posts stay live. Keep in step with worker/index.ts,
 // supabase/007_payments.sql, 008_marketplace.sql, 019_market_until_sold.sql and section 1.5 of the Terms (src/features/legal/terms.ts).
+// The advert and listing prices here are the standard ones: since supabase/024_posting_fees.sql the team sets
+// what they cost (and runs sales) in Admin Control, so pages show usePostingFees().fee(kind) instead.
 import type { PaymentStatus, PostKind } from '@/types';
 
 export const POSTING_FEES: Record<PostKind, { price: string; free: boolean; days: number; duration: string }> = {
@@ -10,8 +12,9 @@ export const POSTING_FEES: Record<PostKind, { price: string; free: boolean; days
   listing: { price: '£1', free: false, days: 0, duration: 'until it sells or you remove it' },
 };
 
-/** Said wherever Marketplace fees are explained. */
-export const NO_COMMISSION = 'JobDrop takes no commission when your item sells: the £1 listing fee is all you pay, and you keep the full price.';
+/** Said wherever Marketplace fees are explained, with what listing costs now. */
+export const noCommissionText = (price: string) =>
+  `JobDrop takes no commission when your item sells: the ${price} listing fee is all you pay, and you keep the full price.`;
 
 export type ListingState = 'draft' | 'live' | 'expired';
 

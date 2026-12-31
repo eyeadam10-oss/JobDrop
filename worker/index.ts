@@ -50,6 +50,8 @@ type PostKind = 'quick' | 'advert' | 'listing';
  * What each kind of post costs and how long it stays live. Keep in step with src/lib/listing.ts and the Terms.
  * Quick jobs are free since supabase/014_free_quick_jobs.sql: `free` stops new payments for them, and
  * `pence` stays so a £1 payment started before then still confirms.
+ * Since supabase/024_posting_fees.sql the team sets the advert and listing prices in Admin Control
+ * (see postingPrices); `pence` here is only used until that has been run.
  */
 const PRICES: Record<PostKind, { pence: number; days: number; free?: boolean; table: string; name: string; columns: string }> = {
   quick: {
@@ -83,6 +85,13 @@ const EXTEND_WINDOW_DAYS = 3;
 const EXTEND_WINDOW_MS = EXTEND_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 const isPostKind = (value: unknown): value is PostKind => value === 'quick' || value === 'advert' || value === 'listing';
+
+/** The posts whose fee the team sets in Admin Control, and that bundles are sold for (supabase/024_posting_fees.sql). */
+type PaidKind = 'advert' | 'listing';
+const isPaidKind = (value: unknown): value is PaidKind => value === 'advert' || value === 'listing';
+
+/** Where a bundle buyer can be sent back to after paying. Keep in step with BUNDLE_BACK_PAGES in src/lib/payments.ts. */
+const BUNDLE_BACK_PAGES = ['market-sell', 'my-listings', 'jobs-advertise', 'my-adverts'];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SESSION_ID = /^cs_(test|live)_[A-Za-z0-9]+$/;
@@ -119,6 +128,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     if (request.method !== 'POST') throw new HttpError(405, 'Method not allowed.');
     if (pathname === '/api/checkout') return await checkout(request, env);
     if (pathname === '/api/confirm') return await confirm(request, env);
+    if (pathname === '/api/bundle-checkout') return await bundleCheckout(request, env);
+    if (pathname === '/api/bundle-confirm') return await bundleConfirm(request, env);
     if (pathname === '/api/shop-checkout') return await shopCheckout(request, env);
     if (pathname === '/api/shop-confirm') return await shopConfirm(request, env);
     if (pathname === '/api/shop-cancel') return await shopCancel(request, env);
@@ -237,6 +248,38 @@ async function findPost(kind: PostKind, id: string, supabaseKey: string, env: En
   return rows[0] ?? null;
 }
 
+interface PriceRow {
+  kind: PaidKind;
+  price_pence: number;
+  sale_pence: number | null;
+  sale_ends_at: string | null;
+}
+
+/** A price row's cost right now: the sale price while a sale is on, otherwise the normal price. */
+const priceNow = (row: PriceRow, now = Date.now()) =>
+  row.sale_pence !== null && (row.sale_ends_at === null || new Date(row.sale_ends_at).getTime() > now) ? row.sale_pence : row.price_pence;
+
+/**
+ * What each paid kind of post costs now, as the team set it in Admin Control → Payments → Posting fees.
+ * Until supabase/024_posting_fees.sql has been run (or if the prices can't be read), the fixed prices in PRICES.
+ */
+async function postingPrices(env: Env, supabaseKey: string): Promise<Record<PaidKind, number>> {
+  const prices: Record<PaidKind, number> = { advert: PRICES.advert.pence, listing: PRICES.listing.pence };
+  try {
+    const response = await fetch(`${env.SUPABASE_URL}/rest/v1/posting_prices?select=kind,price_pence,sale_pence,sale_ends_at`, {
+      headers: serviceHeaders(supabaseKey),
+    });
+    if (!response.ok) {
+      console.error('Reading the posting fees failed', response.status, await response.text());
+      return prices;
+    }
+    for (const row of (await response.json()) as PriceRow[]) if (isPaidKind(row.kind)) prices[row.kind] = priceNow(row);
+  } catch (error) {
+    console.error('Reading the posting fees failed', error);
+  }
+  return prices;
+}
+
 // ---------------------------------------------------------------------
 // Stripe
 // ---------------------------------------------------------------------
@@ -316,16 +359,19 @@ async function checkout(request: Request, env: Env): Promise<Response> {
   if (kind === 'listing' && post.status === 'sold') throw new HttpError(409, 'This item is marked as sold. Mark it as available again first.');
 
   const price = PRICES[kind];
+  // The price the team set (or the sale price, while a sale is on), read here so the page can't choose its own.
+  const pence = isPaidKind(kind) ? (await postingPrices(env, supabaseKey))[kind] : price.pence;
   const description =
     kind === 'quick' ? `${post.trade} · ${post.location}` : kind === 'advert' ? `${post.title} at ${post.employer} · ${post.location}` : `${post.title} · ${post.location}`;
   const base = returnBase(request, env);
-  const metadata = { kind, post_id: post.id, user_id: user.id };
+  // pence: what this session charges, checked again when the payment is recorded.
+  const metadata = { kind, post_id: post.id, user_id: user.id, pence: String(pence) };
 
   const form: Record<string, string> = {
     mode: 'payment',
     'line_items[0][quantity]': '1',
     'line_items[0][price_data][currency]': 'gbp',
-    'line_items[0][price_data][unit_amount]': String(price.pence),
+    'line_items[0][price_data][unit_amount]': String(pence),
     'line_items[0][price_data][product_data][name]': price.name,
     'line_items[0][price_data][product_data][description]': description.slice(0, 300),
     client_reference_id: post.id,
@@ -353,7 +399,10 @@ async function publish(session: CheckoutSession, env: Env, supabaseKey: string):
   if (session.mode !== 'payment' || session.payment_status !== 'paid') {
     return { status: 'unpaid', kind, postId };
   }
-  if (session.currency !== 'gbp' || session.amount_total !== PRICES[kind].pence) {
+  // Only JobDrop's server sets a session's metadata, so its price can be trusted. Sessions started
+  // before prices could change have none: they charged the fixed price.
+  const charged = Number(session.metadata?.pence) || PRICES[kind].pence;
+  if (session.currency !== 'gbp' || session.amount_total !== charged) {
     console.error('Unexpected amount', session.id, session.amount_total, session.currency);
     throw new HttpError(400, 'The amount paid does not match the posting fee. Please contact JobDrop.');
   }
@@ -386,6 +435,114 @@ async function confirm(request: Request, env: Env): Promise<Response> {
   const { stripeKey, supabaseKey } = requireSetup(env);
   const session = await stripe<CheckoutSession>(stripeKey, `checkout/sessions/${sessionId}`);
   return json(await publish(session, env, supabaseKey));
+}
+
+// ---------------------------------------------------------------------
+// Bundles: several posts paid for together (supabase/024_posting_fees.sql)
+// ---------------------------------------------------------------------
+
+interface BundleRow {
+  id: string;
+  kind: PaidKind;
+  posts: number;
+  price_pence: number;
+  active: boolean;
+}
+
+const BUNDLE_NAMES: Record<PaidKind, string> = { advert: 'Job Adverts', listing: 'Marketplace items' };
+
+/** POST /api/bundle-checkout {bundleId, back}: opens Stripe's payment page for a bundle on offer. */
+async function bundleCheckout(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const bundleId = typeof body.bundleId === 'string' && UUID.test(body.bundleId) ? body.bundleId : null;
+  const back = typeof body.back === 'string' && BUNDLE_BACK_PAGES.includes(body.back) ? body.back : null;
+  if (!bundleId) throw new HttpError(400, 'Choose a bundle to buy.');
+
+  const { stripeKey, supabaseKey } = requireSetup(env);
+  if (!request.headers.get('Authorization')) throw new HttpError(401, 'Please log in to buy a bundle.');
+  const user = await currentUser(request, env);
+
+  const response = await fetch(`${env.SUPABASE_URL}/rest/v1/posting_bundles?id=eq.${bundleId}&select=id,kind,posts,price_pence,active`, {
+    headers: serviceHeaders(supabaseKey),
+  });
+  if (!response.ok) {
+    console.error('Reading a bundle failed', response.status, await response.text());
+    throw new HttpError(502, 'JobDrop could not find that bundle just now. Please try again.');
+  }
+  const bundle = ((await response.json()) as BundleRow[])[0];
+  if (!bundle || !bundle.active || !isPaidKind(bundle.kind)) throw new HttpError(404, 'That bundle is no longer on offer. Please choose another one.');
+
+  const base = returnBase(request, env);
+  const backParam = back ? `&back=${back}` : '';
+  const metadata = {
+    kind: 'bundle',
+    bundle_id: bundle.id,
+    post_kind: bundle.kind,
+    posts: String(bundle.posts),
+    pence: String(bundle.price_pence),
+    user_id: user.id,
+  };
+  const form: Record<string, string> = {
+    mode: 'payment',
+    'line_items[0][quantity]': '1',
+    'line_items[0][price_data][currency]': 'gbp',
+    'line_items[0][price_data][unit_amount]': String(bundle.price_pence),
+    'line_items[0][price_data][product_data][name]': `Bundle of ${bundle.posts} ${BUNDLE_NAMES[bundle.kind]}`,
+    'line_items[0][price_data][product_data][description]': 'Post whenever you like: bundle posts never run out.',
+    client_reference_id: bundle.id,
+    success_url: `${base}/?bundle=success&for=${bundle.kind}${backParam}&session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${base}/?bundle=cancelled&for=${bundle.kind}${backParam}`,
+  };
+  for (const [key, value] of Object.entries(metadata)) {
+    form[`metadata[${key}]`] = value;
+    form[`payment_intent_data[metadata][${key}]`] = value;
+  }
+  if (user.email) form.customer_email = user.email;
+
+  const session = await stripe<CheckoutSession>(stripeKey, 'checkout/sessions', form);
+  if (!session.url) throw new HttpError(502, 'The payment page could not be opened. Please try again.');
+  return json({ url: session.url });
+}
+
+/** Adds the posts a bundle payment paid for to the buyer's account. Safe to call more than once for the same session. */
+async function recordBundlePayment(
+  session: CheckoutSession,
+  env: Env,
+  supabaseKey: string,
+): Promise<{ status: string; kind: PaidKind; posts: number; credits: number }> {
+  const meta = session.metadata ?? {};
+  const kind = meta.post_kind;
+  const posts = Number(meta.posts);
+  const pence = Number(meta.pence);
+  if (meta.kind !== 'bundle' || !isPaidKind(kind) || !Number.isInteger(posts) || posts < 1 || !Number.isInteger(pence)) {
+    throw new HttpError(400, 'This payment is not for a JobDrop bundle.');
+  }
+  if (session.mode !== 'payment' || session.payment_status !== 'paid') return { status: 'unpaid', kind, posts, credits: 0 };
+  if (session.currency !== 'gbp' || session.amount_total !== pence) {
+    console.error('Unexpected bundle amount', session.id, session.amount_total, session.currency);
+    throw new HttpError(400, 'The amount paid does not match the bundle price. Please contact JobDrop.');
+  }
+
+  const result = await callRpc<{ status: string; credits: number }>(env, supabaseKey, 'record_bundle_payment', {
+    p_session: session.id,
+    p_user: meta.user_id && UUID.test(meta.user_id) ? meta.user_id : null,
+    p_bundle: meta.bundle_id && UUID.test(meta.bundle_id) ? meta.bundle_id : null,
+    p_kind: kind,
+    p_posts: posts,
+    p_amount: session.amount_total,
+    p_payment_intent: session.payment_intent,
+  });
+  return { status: result.status, kind, posts, credits: Number(result.credits) || 0 };
+}
+
+/** POST /api/bundle-confirm {sessionId}: after Stripe sends the buyer back, makes sure their bundle posts were added. */
+async function bundleConfirm(request: Request, env: Env): Promise<Response> {
+  const body = await readJson(request);
+  const sessionId = typeof body.sessionId === 'string' && SESSION_ID.test(body.sessionId) ? body.sessionId : null;
+  if (!sessionId) throw new HttpError(400, 'That payment could not be found.');
+  const { stripeKey, supabaseKey } = requireSetup(env);
+  const session = await stripe<CheckoutSession>(stripeKey, `checkout/sessions/${sessionId}`);
+  return json(await recordBundlePayment(session, env, supabaseKey));
 }
 
 // ---------------------------------------------------------------------
@@ -428,13 +585,14 @@ async function webhook(request: Request, env: Env): Promise<Response> {
   const event = JSON.parse(payload) as { type: string; data: { object: CheckoutSession } };
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const sent = event.data.object;
-    // Checkout sessions from anything other than a JobDrop post, Shop order or JobDrop Build order are none of our business.
+    // Checkout sessions from anything other than a JobDrop post, bundle, Shop order or JobDrop Build order are none of our business.
     if (sent.metadata?.kind && SESSION_ID.test(sent.id)) {
       // Never trust the message alone: ask Stripe for the session itself, so even a leaked
       // webhook secret can't be used to record a payment that wasn't made.
       const session = await stripe<CheckoutSession>(env.STRIPE_SECRET_KEY, `checkout/sessions/${sent.id}`);
       if (session.metadata?.kind === 'shop') await recordShopPayment(session, env, env.SUPABASE_SECRET_KEY);
       else if (session.metadata?.kind === 'build') await recordBuildPayment(session, env, env.SUPABASE_SECRET_KEY);
+      else if (session.metadata?.kind === 'bundle') await recordBundlePayment(session, env, env.SUPABASE_SECRET_KEY);
       else await publish(session, env, env.SUPABASE_SECRET_KEY);
     }
   }
@@ -666,6 +824,9 @@ async function sendNotificationEmails(env: Env): Promise<void> {
   const sent: string[] = [];
   const failed: string[] = [];
   let problem = '';
+  // Reminders quote what keeping a post up costs today (the team may have changed it, or a sale may be on).
+  const now = await postingPrices(env, supabaseKey);
+  const fees = { ...PRICES, advert: { ...PRICES.advert, pence: now.advert }, listing: { ...PRICES.listing, pence: now.listing } };
 
   for (const item of due) {
     // Stopped early (e.g. Resend said "too many"): the rest wait for the next run.
@@ -673,7 +834,7 @@ async function sendNotificationEmails(env: Env): Promise<void> {
       failed.push(item.id);
       continue;
     }
-    const email = buildEmail(item, env.SITE_URL, PRICES);
+    const email = buildEmail(item, env.SITE_URL, fees);
     if (!email) {
       failed.push(item.id);
       problem = 'The email could not be written.';

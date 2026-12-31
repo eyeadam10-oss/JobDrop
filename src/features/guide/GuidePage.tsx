@@ -5,12 +5,13 @@ import { MEMBER_MIN_PASSWORD } from '@/auth/codeHelpers';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { MAX_PROFILE_TRADES, ROLE_LABELS } from '@/constants';
+import { usePostingFees } from '@/features/fees/postingFees';
 import { BUSINESS } from '@/features/legal/business';
 import { MAX_PROFILE_PHOTOS } from '@/features/profiles/profilePhotos';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { POSTING_FEES } from '@/lib/listing';
 import { cx, scrollToId } from '@/lib/utils';
-import { CAN_DO, type MemberRole } from './guideData';
+import { canDo, type MemberRole } from './guideData';
 import { RoleMenu } from './RoleMenu';
 
 // The full "How to use JobDrop" guide, at /guide. It follows the team's PDF guide, part by part. The pictures are
@@ -100,6 +101,10 @@ export default function GuidePage() {
   // A part the team has hidden (Admin Control → Site sections) is left out of the guide with it.
   const quick = isPublic('quick');
   const jobs = isPublic('jobs');
+  // What posting costs now, as the team set it (Admin Control → Payments → Posting fees).
+  const fees = usePostingFees();
+  const advertPrice = fees.fee('advert').price;
+  const listingPrice = fees.fee('listing').price;
   const [preparingPrint, setPreparingPrint] = useState(false);
   usePrintInLightColours();
 
@@ -115,7 +120,7 @@ export default function GuidePage() {
     window.print();
   };
 
-  const abilities = CAN_DO.filter((line) => !line.section || isPublic(line.section));
+  const abilities = canDo({ advert: advertPrice, listing: listingPrice }).filter((line) => !line.section || isPublic(line.section));
 
   return (
     <div className="space-y-6">
@@ -267,7 +272,7 @@ export default function GuidePage() {
                 ...(jobs
                   ? [
                       <>
-                        <Name>Advertise a Job</Name>: write your advert and pay {POSTING_FEES.advert.price}. It stays live {POSTING_FEES.advert.duration}.
+                        <Name>Advertise a Job</Name>: write your advert and pay {advertPrice}. It stays live {POSTING_FEES.advert.duration}.
                       </>,
                       <>
                         <Name>My Adverts</Name>: see who applied, open their CVs and edit your advert for free.
@@ -367,7 +372,7 @@ export default function GuidePage() {
         <Picture image={IMAGES.market} />
         <Steps columns items={['Pick a type of item', 'Search or sort the list']} />
         <Note>
-          To sell, log in and open <Name>Marketplace</Name>, then <Name>Sell an item</Name>. It costs {POSTING_FEES.listing.price} to list an item, with
+          To sell, log in and open <Name>Marketplace</Name>, then <Name>Sell an item</Name>. It costs {listingPrice} to list an item, with
           no commission when it sells.
         </Note>
           </>

@@ -6,6 +6,7 @@ import { EmptyState, NoResults } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { RulesCard } from '@/components/ui/Rules';
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
+import { BundleOffers, SaleTag } from '@/features/fees/FeeParts';
 import { cx, plural } from '@/lib/utils';
 import type { ApplicationFiles, JobAdvert, JobView, NewJobAdvert, NewJobApplication } from '@/types';
 import JobAdvertCard from './JobAdvertCard';
@@ -151,7 +152,11 @@ export default function JobAdverts({ adverts, view, onViewChange, onAddAdvert, o
           )}
         </section>
       ) : (
-        <JobAdvertForm onSubmit={onAddAdvert} />
+        <>
+          <SaleTag kind="advert" />
+          <BundleOffers kind="advert" back="jobs-advertise" />
+          <JobAdvertForm onSubmit={onAddAdvert} />
+        </>
       )}
 
       {selectedJob && profile && (

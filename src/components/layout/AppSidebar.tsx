@@ -3,6 +3,7 @@ import { ChevronRight, LogIn, LogOut, Menu, UserPlus, X } from 'lucide-react';
 import { useAuth } from '@/auth/authContext';
 import { primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { ROLE_LABELS } from '@/constants';
+import { usePostingFees } from '@/features/fees/postingFees';
 import { useSiteSections } from '@/features/sections/siteSections';
 import { cx } from '@/lib/utils';
 import { ThemePicker } from '@/theme/ThemePicker';
@@ -116,8 +117,9 @@ interface GroupToggle {
 function SidebarPanel({ page, counts, profile, ready, signedIn, onSelect, onOpenAuth, onSignOut }: PanelProps) {
   const [toggles, setToggles] = useState<Record<string, GroupToggle>>({});
   const { isPublic } = useSiteSections();
+  const listingPrice = usePostingFees().fee('listing').price;
   // A hidden part of the site leaves the menu for everyone but the team, who see it marked "Hidden".
-  const { groups, systemItems } = menuFor(profile, isPublic);
+  const { groups, systemItems } = menuFor(profile, isPublic, listingPrice);
 
   // A group opens by itself when you go to one of its pages, unless you closed it while on that page.
   const isOpen = (group: NavGroup) => {

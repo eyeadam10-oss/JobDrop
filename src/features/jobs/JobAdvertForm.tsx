@@ -1,11 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { CreditCard, Save } from 'lucide-react';
+import { CreditCard, Package, Save } from 'lucide-react';
 import { CheckOption } from '@/components/ui/CheckOption';
 import { FeeNote } from '@/components/ui/FeeNote';
 import { Field, FormError } from '@/components/ui/Field';
 import { AgreeCheckbox } from '@/components/ui/Rules';
 import { cardClass, inputClass, primaryButtonClass, secondaryButtonClass } from '@/components/ui/styles';
 import { JOB_TYPES } from '@/constants';
+import { FeePrice } from '@/features/fees/FeeParts';
+import { postsText, usePostingFees } from '@/features/fees/postingFees';
 import { POSTING_FEES } from '@/lib/listing';
 import { cx, errorMessage } from '@/lib/utils';
 import type { JobType, NewJobAdvert } from '@/types';
@@ -33,7 +35,10 @@ interface Props {
 
 export default function JobAdvertForm({ onSubmit, initial, onCancel }: Props) {
   const editing = initial !== undefined;
-  const fee = POSTING_FEES.advert;
+  const fees = usePostingFees();
+  const fee = { ...POSTING_FEES.advert, price: fees.fee('advert').price };
+  /** Bundle posts left: a new advert is published with one of these instead of paying (see postAdvert in App.tsx). */
+  const bundleLeft = editing ? 0 : fees.credits.advert;
   const [form, setForm] = useState<FormState>(() => (initial ? { ...initial, pay: initial.pay ?? '' } : EMPTY_FORM));
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -131,11 +136,18 @@ export default function JobAdvertForm({ onSubmit, initial, onCancel }: Props) {
           <AgreeCheckbox checked={agreed} onChange={setAgreed} error={agreeError}>
             I have read and agree to the {ADVERTISE_RULES_TITLE.toLowerCase()} above.
           </AgreeCheckbox>
-          <FeeNote>
-            Posting a job advert costs <strong>{fee.price}</strong> and it stays live {fee.duration}. You pay by card on Stripe's secure page, and
-            your advert goes live as soon as the payment goes through. You can edit it for free while it's live. If you don't finish paying, it's
-            saved as a draft in My Adverts.
-          </FeeNote>
+          {bundleLeft > 0 ? (
+            <FeeNote>
+              You have <strong>{postsText('advert', bundleLeft)}</strong> left in your bundle, so this one is already paid for: it goes live as
+              soon as you post it and stays live {fee.duration}. You can edit it for free while it's live.
+            </FeeNote>
+          ) : (
+            <FeeNote>
+              Posting a job advert costs <FeePrice kind="advert" /> and it stays live {fee.duration}. You pay by card on Stripe's secure page,
+              and your advert goes live as soon as the payment goes through. You can edit it for free while it's live. If you don't finish
+              paying, it's saved as a draft in My Adverts.
+            </FeeNote>
+          )}
         </div>
       )}
 
@@ -145,6 +157,10 @@ export default function JobAdvertForm({ onSubmit, initial, onCancel }: Props) {
           {editing ? (
             <>
               <Save className="h-4 w-4" /> {submitting ? 'Saving…' : 'Save changes'}
+            </>
+          ) : bundleLeft > 0 ? (
+            <>
+              <Package className="h-4 w-4" /> {submitting ? 'Publishing…' : `Post with your bundle (${bundleLeft} left)`}
             </>
           ) : (
             <>
